@@ -1,0 +1,38 @@
+﻿name: Verify Phase 2
+on:
+  pull_request:
+    branches: [my-main]
+    paths:
+      - 'version.properties'
+      - 'app/build.gradle.kts'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@910b061d4d71ad2d7a2a777230a98a00638d34e0
+      - run: |
+          source version.properties
+          echo "VERSION_CODE=$VERSION_CODE" >> $GITHUB_ENV
+      - env:
+          CI_UNSIGNED: "true"
+        run: ./gradlew :app:assembleRelease --no-daemon
+      - run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          set +e
+          "$APKSIGNER" verify "$APK" 2>&1 | tee /tmp/out.log
+          RC=$?
+          set -e
+          [ "$RC" -eq 0 ] && { echo "FAIL: signed"; exit 1; }
+          grep -qE "does not verify|no signature|not signed" /tmp/out.log || { echo "FAIL: unexpected"; exit 1; }
+          echo "OK: unsigned"
+      - run: |
+          grep -qE "\"versionCode"\s*:\s*$VERSION_CODE" app/build/outputs/apk/release/output-metadata.json
