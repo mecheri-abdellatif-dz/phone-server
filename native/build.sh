@@ -95,7 +95,7 @@ for abi in "${abis[@]}"; do
   ts_version="${TAILSCALE_VERSION#v}"
   gobuild "$abi" "$work/tailscale-$TAILSCALE_VERSION" ./cmd/tailscaled tailscaled \
     "-X tailscale.com/version.longStamp=$ts_version -X tailscale.com/version.shortStamp=$ts_version" "$TAILSCALE_TAGS"
-  gobuild "$abi" "$work/dnsproxy-$DNSPROXY_VERSION" ./cmd/dnsproxy dnsproxy
+  gobuild "$abi" "$work/dnsproxy-$DNSPROXY_VERSION" . dnsproxy
 done
 
 ls -lh "$out"/*/
