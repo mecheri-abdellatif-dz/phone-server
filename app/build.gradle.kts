@@ -1,4 +1,5 @@
-import java.util.Properties
+﻿import java.util.Properties
+import org.gradle.api.GradleException
 
 plugins {
     id("com.android.application")
@@ -18,7 +19,9 @@ dependencies {
 val releaseKey: Map<String, String>? = run {
     val file = rootProject.file("keystore.properties")
     if (file.exists()) {
-        val p = Properties().apply { file.inputStream().use(::load) }
+        val p = Properties().apply {
+            file.inputStream().use { this@apply.load(it) }
+        }
         p.stringPropertyNames().associateWith { p.getProperty(it) }
     } else {
         System.getenv("HOMEDROID_KEYSTORE")?.let { path ->
@@ -32,6 +35,19 @@ val releaseKey: Map<String, String>? = run {
     }
 }
 
+// Signing fingerprint baked into BuildConfig so the app can detect a mismatched key.
+// Resolved here because escaped quotes are not valid inside a Kotlin string template.
+val signingFingerprint: String = System.getenv("SIGNING_FINGERPRINT").orEmpty()
+
+// versionProps at top level (outside android {}) - single source of truth for version
+val versionProps = Properties().apply {
+    val versionFile = rootProject.file("version.properties")
+    if (!versionFile.exists()) {
+        throw GradleException("version.properties not found at ${versionFile.absolutePath}")
+    }
+    load(versionFile.inputStream())
+}
+
 android {
     namespace = "dev.homedroid"
     compileSdk = 36
@@ -42,8 +58,8 @@ android {
         minSdk = 29
         targetSdk = 36
         // From 0.9.6.1 the code is the version times 10 (0.9.6.9 = 9069, 0.9.7 = 9070), so a point release never blocks the next one.
-        versionCode = 9069
-        versionName = "0.9.6.9-beta"
+        versionCode = versionProps.getProperty("VERSION_CODE").toInt()
+        versionName = versionProps.getProperty("VERSION_NAME")
         testInstrumentationRunner = "dev.homedroid.CameraHardwareTest"
     }
 
@@ -58,16 +74,25 @@ android {
         }
     }
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            signingConfig = if (System.getenv("CI_UNSIGNED") == "true") null
+                else signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            buildConfigField(
+                "String",
+                "EXPECTED_SIGNING_SHA256",
+                "\"$signingFingerprint\""
+            )
         }
     }
 
-    // One APK per ABI keeps downloads small; the universal APK is for convenience.
     splits {
         abi {
             isEnable = true
