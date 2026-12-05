@@ -186,6 +186,11 @@ class ServerService : Service() {
             { runCatching { AdGuardClients.sync(Paths(this), Config(this)) } },
             20, 60, TimeUnit.SECONDS,
         )
+        // Promote highly-available apps on whichever cluster node is the current leader.
+        scheduler.scheduleWithFixedDelay(
+            { runCatching { Ha(this, Config(this), Apps(this, Paths(this))).watch() } },
+            45, 30, TimeUnit.SECONDS,
+        )
         // Notice new releases even when nobody has the dashboard open; the pref picks the interval.
         scheduler.scheduleWithFixedDelay(
             { runCatching { Updater.maybeCheckAsync(this) } },

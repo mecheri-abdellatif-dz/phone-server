@@ -48,7 +48,7 @@ Status: `[x]` done, `[~]` partial, `[ ]` to do.
 - [x] Strict per-module update drivers with schema tests.
 
 ## High availability
-- [ ] Choose what is HA per node, with health checks and failover across the cluster.
+- [~] Choose what is HA per cluster node: leader election and promotion (automatic failover to the next online node, dashboard + MCP). Full single-active start/stop needs two phones to validate.
 
 ## Interface & localisation
 - [x] Arabic for the Android app with Latin digits.
