@@ -1473,13 +1473,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         </div>
         <input type="file" id="backupPick" accept=".psbackup,.bin,application/octet-stream" class="hidden">
       </div>
-      <h2>Encrypted DNS</h2>
-      <div class="card pad ipcam-stack" id="dnsTlsBox">
-        <div class="hint">AdGuard Home over HTTPS with DNS-over-HTTPS and DNS-over-TLS, using a free Tailscale certificate. Turn on Tailscale with MagicDNS and HTTPS Certificates first.</div>
-        <div class="hint" id="dnsTlsStatus">Loading…</div>
-        <div class="row ipcam-actions"><button class="btn primary" type="button" data-act="dnsTlsOn">Enable encrypted DNS</button><button class="btn" type="button" data-act="dnsTlsOff">Disable</button></div>
-      </div>
-      <input type="file" id="aiRuntimePick" accept=".gz,application/gzip" class="hidden">
+<input type="file" id="aiRuntimePick" accept=".gz,application/gzip" class="hidden">
       <input type="file" id="apkPick" accept=".apk,application/vnd.android.package-archive" class="hidden">
 <input type="file" id="modImportPick" accept=".psapp,.tar,.bin,application/octet-stream" class="hidden">
       <h2>Connections</h2>
@@ -2480,6 +2474,29 @@ async function showModuleConnection(id) {
   dialog.onclose = () => form.replaceChildren();
   dialog.showModal();
 }
+/** The AdGuard card's encrypted-DNS dialog: shows the state and enables/disables it. */
+async function showDnsTls() {
+  let s;
+  try { s = await api('adguard/tls'); } catch (e) { toast(e.message, true); return; }
+  const dialog = $('#modal'), form = $('#modalForm');
+  form.innerHTML = `<div class="dlg-head"><h3 id="modalTitle">Encrypted DNS</h3></div>
+    <div class="dlg-body stack">
+      <div class="hint"><b>Current:</b> ${s.enabled ? 'On' : 'Off'} · HTTPS port ${s.httpsPort}, DoT port ${s.dotPort} · ${s.certs ? 'certificate ready' : 'no certificate yet'}${s.dnsName ? ` · ${esc(s.dnsName)}` : ''}</div>
+      <div class="hint">AdGuard serves its admin UI over HTTPS and answers DNS-over-HTTPS and DNS-over-TLS with a free certificate from Tailscale. First turn on <b>MagicDNS</b> and <b>HTTPS Certificates</b> for your tailnet (Tailscale admin → DNS). ${s.dnsName ? '' : '<b>Tailscale is not running with a name yet.</b>'}</div>
+      <div class="hint">On the tailnet: DoH <span class="mono">https://${esc(s.dnsName || '<phone>.ts.net')}:${s.httpsPort}/dns-query</span> · DoT <span class="mono">${esc(s.dnsName || '<phone>.ts.net')}:${s.dotPort}</span>.</div>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn primary" value="enable">${s.enabled ? 'Re-apply certificate' : 'Enable'}</button>
+      ${s.enabled ? '<button class="btn danger" value="disable">Disable</button>' : ''}
+      <button class="btn" value="cancel">Close</button>
+    </div>`;
+  const choice = await new Promise(resolve => { dialog.onclose = () => resolve(dialog.returnValue); dialog.returnValue = ''; dialog.showModal(); });
+  if (choice !== 'enable' && choice !== 'disable') return;
+  try {
+    await api('adguard/tls/' + choice, {method: 'POST'});
+    toast(choice === 'enable' ? 'Encrypted DNS enabled' : 'Encrypted DNS disabled');
+  } catch (e) { toast(e.message, true); }
+}
 function modCard(x) {
   const busy = modules.job.running;
   const locale = moduleConnectionLocale(), copy = moduleConnectionCopy[locale];
@@ -2511,6 +2528,7 @@ function modCard(x) {
       ${x.hasConnection ? `<button class="btn sm" lang="${locale}" data-act="modConnection" data-id="${esc(x.id)}">${esc(copy.connection)}</button>` : ''}
       ${x.id === 'tailscale' && x.enabled ? `<button class="btn sm" data-act="tsSettings">${icon('settings')}Settings</button>` : ''}
       ${x.id === 'tailscale' && x.tailscale?.status?.state === 'Running' ? `<button class="btn ghost sm" data-act="tsLogout">Log out</button>` : ''}
+      ${x.id === 'adguard' && x.installed ? `<button class="btn sm" data-act="dnsTls" title="Serve AdGuard over HTTPS with DNS-over-HTTPS and DNS-over-TLS using a Tailscale certificate">${icon('shield')}Encrypted DNS</button>` : ''}
       ${GUIDES[x.id] ? `<button class="btn ghost sm" data-act="guide" data-id="${esc(x.id)}">${icon('book')}Setup guide</button>` : ''}
       ${videoGuideLink(x.id)}
       ${x.kind === 'app' && x.installed ? `
@@ -4094,12 +4112,7 @@ const ACT = {
       try { await api('emergency/update-latest', {method: 'POST'}); toast('Downloading the latest version'); } catch (e) { toast(e.message, true); }
     }
   },
-  async dnsTlsOn() {
-    try { await api('adguard/tls/enable', {method: 'POST'}); toast('Encrypted DNS enabled'); renderDnsTls(); } catch (e) { toast(e.message, true); }
-  },
-  async dnsTlsOff() {
-    try { await api('adguard/tls/disable', {method: 'POST'}); toast('Encrypted DNS disabled'); renderDnsTls(); } catch (e) { toast(e.message, true); }
-  },
+  dnsTls: () => showDnsTls(),
   async backupDownload() {
     try {
       await saveDownload('phone-server-backup.psbackup',
@@ -7643,19 +7656,9 @@ async function renderEmergency() {
   } catch (_) { el.textContent = 'Recovery status unavailable'; }
 }
 
-/** Shows the encrypted-DNS state on the Settings page; quiet if AdGuard isn't installed. */
-async function renderDnsTls() {
-  const el = $('#dnsTlsStatus'); if (!el) return;
-  try {
-    const s = await api('adguard/tls');
-    el.innerHTML = `${s.enabled ? '<b style="color:var(--ok)">On</b>' : 'Off'} · HTTPS ${s.httpsPort}, DoT ${s.dotPort} · ${s.certs ? 'certificate ready' : 'no certificate yet'}${s.dnsName ? ` · ${esc(s.dnsName)}` : ' · Tailscale HTTPS name not ready'}`;
-  } catch (_) { el.textContent = 'Encrypted DNS status unavailable'; }
-}
-
 async function renderSettings() {
   renderUpdate();
   renderEmergency();
-  renderDnsTls();
   if (settingsLoaded) return;
   try {
     const data = await api('settings');
