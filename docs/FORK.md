@@ -1,6 +1,6 @@
-# Homedroid fork — what we changed and why it survives upstream
+# Phone Server fork — what we changed and why it survives upstream
 
-This repository is a fork of <https://github.com/sudiptacmd/homedroid>. It keeps the upstream
+This repository is a fork of <https://github.com/mecheri-abdellatif-dz/phone-server>. It keeps the upstream
 project's features and adds a few of our own. This file is the inventory: if a change looks
 mysterious, a `// FORK:` comment in the code points here, and every feature has a test so a
 merge that quietly drops it fails CI.

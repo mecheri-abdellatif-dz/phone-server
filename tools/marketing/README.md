@@ -2,7 +2,7 @@
 
 `site/` is the complete, buildless GitHub Pages artifact. Edit its HTML, `styles.css` and
 `main.js` directly. No npm install, bundler or third-party font service is needed.
-The canonical origin is https://homedroid.seltiv.com/. Do not prefix assets with `/homedroid/`.
+The canonical origin is https://mecheri-abdellatif-dz.github.io/phone-server/. Do not prefix assets with `/homedroid/`.
 
 ## Preview and checks
 
@@ -81,4 +81,4 @@ Cloudflare, Tailscale and Alpine Linux come from [Simple Icons](https://simpleic
 16.38.1 (CC0). Prowlarr (its Safari pinned-tab icon), Seerr (`public/os_icon.svg`), Stalwart
 (`img/logo-red.svg`, cropped to the mark) and llama.cpp (its web UI favicon) come from the
 projects' own repositories. The marks belong to their projects; they identify software that
-Homedroid installs and runs.
+Phone Server installs and runs.

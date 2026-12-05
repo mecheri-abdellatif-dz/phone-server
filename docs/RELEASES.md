@@ -44,7 +44,7 @@ disabled. The local fallback is:
 ```sh
 dist/build-release.sh            # signed APK, refuses a debug-signed build
 gh release create vX.Y.Z dist/release-X.Y.Z/*.apk dist/release-X.Y.Z/SHA256SUMS \
-  --title "Homedroid X.Y.Z" --generate-notes --latest
+  --title "Phone Server X.Y.Z" --generate-notes --latest
 ```
 
 `dist/build-release.sh` signs with the maintainer key (`CN=Mecheri Abdellatif`) and fails if the
