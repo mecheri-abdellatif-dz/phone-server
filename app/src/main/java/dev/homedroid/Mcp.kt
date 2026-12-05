@@ -42,6 +42,7 @@ class Mcp(
     private val sessions = ConcurrentHashMap<String, Session>()
     private val pending = LinkedHashMap<String, Pending>()
     private val rnd = SecureRandom()
+    private val projects by lazy { Projects(ctx, Paths(ctx)) }
 
     private class Session(val token: String) {
         val queue = LinkedBlockingQueue<String>(64)
@@ -251,6 +252,24 @@ class Mcp(
             else "/api/emergency/$action"
             call(if (action == "status") "GET" else "POST", path)
         }
+        "list_projects" -> projects.list().toString()
+        "list_project_files" -> projects.listDir(a.getString("project"), a.optString("path")).toString()
+        "read_project_file" -> projects.read(
+            a.getString("project"), a.getString("path"), a.optLong("offset", 0), a.optInt("maxBytes", 65536),
+        ).toString()
+        "write_project_file" -> projects.write(
+            a.getString("project"), a.getString("path"), a.getString("content"), a.optBoolean("append", false),
+        ).toString()
+        "apply_patch" -> projects.patch(
+            a.getString("project"), a.getString("path"), a.getString("oldText"), a.getString("newText"),
+        ).toString()
+        "search_project" -> projects.search(a.getString("project"), a.getString("query"), a.optInt("maxResults", 100)).toString()
+        "run_command" -> projects.exec(
+            a.getString("project"), a.getString("command"), a.optLong("timeoutSec", 120),
+        ).toString()
+        "git" -> projects.git(
+            a.getString("project"), a.getString("action"), a.optString("args"),
+        ).toString()
         else -> throw McpCore.ToolError("Unknown tool ${tool.name}")
     }
 
