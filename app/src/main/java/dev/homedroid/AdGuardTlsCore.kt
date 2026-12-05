@@ -25,7 +25,6 @@ object AdGuardTlsCore {
             append("  port_dns_over_quic: 0\n")
             append("  certificate_path: ").append(scalar(certPath)).append('\n')
             append("  private_key_path: ").append(scalar(keyPath)).append('\n')
-            append("  allow_unencrypted_doh: false\n")
         }
         return replace(yaml, block)
     }

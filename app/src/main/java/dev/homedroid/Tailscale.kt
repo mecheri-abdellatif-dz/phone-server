@@ -89,10 +89,11 @@ class Tailscale(private val p: Paths, private val c: Config) {
                 val served = cli(listOf("serve", "--bg", "--yes", port), 20)
                 // DNS-over-HTTPS on the same name, for phones that set a DoH profile.
                 if (c.tailscaleDoh) cli(listOf("serve", "--bg", "--yes", "--set-path=${DohCore.PATH}", "http://127.0.0.1:${Doh.PORT}"), 20)
-                // Map the well-known DoT (853) and DoH (/dns-query on 443) to AdGuard's ports.
+                // Map the well-known DoT (853) and DoH (/dns-query) to AdGuard's ports. DoT is raw TCP
+// pass-through, so AdGuard's own TLS stays end to end; DoH is mapped onto the tailnet name.
                 if (c.adguardTls) {
-                    cli(listOf("serve", "--bg", "--yes", "--tls-terminated-tcp=853", "tcp://127.0.0.1:${AdGuardTls.DOT_PORT}"), 20)
-                    cli(listOf("serve", "--bg", "--yes", "--set-path=/dns-query", "http://127.0.0.1:${AdGuardTls.HTTPS_PORT}/dns-query"), 20)
+                    cli(listOf("serve", "--bg", "--yes", "--tcp=853", "tcp://127.0.0.1:${AdGuardTls.DOT_PORT}"), 20)
+                    cli(listOf("serve", "--bg", "--yes", "--set-path=/dns-query", "http://127.0.0.1:${AdGuardTls.HTTPS_PORT}"), 20)
                 }
                 served
             }
