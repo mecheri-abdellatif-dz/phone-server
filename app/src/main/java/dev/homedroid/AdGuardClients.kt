@@ -1,5 +1,6 @@
 package dev.homedroid
 
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -26,13 +27,28 @@ object AdGuardClients {
         if (peers.isEmpty()) return
         val auth = "Basic " + Base64.getEncoder().encodeToString("admin:$password".toByteArray())
         val known = existingIds(auth)
+        val knownDomains = existingRewrites(auth)
         for ((name, ip) in peers) {
             val synthetic = AdGuardClientsCore.synthetic(ip) ?: continue
-            if (synthetic in known) continue
-            val body = JSONObject().put("name", name).put("ids", listOf(synthetic)).toString()
-            runCatching { post("/control/clients/add", auth, body) }
+            if (synthetic !in known) {
+                val body = JSONObject().put("name", name).put("ids", listOf(synthetic)).toString()
+                runCatching { post("/control/clients/add", auth, body) }
+            }
+            // Give each device a stable name under home.arpa when AdGuard answers its DNS.
+            val domain = AdGuardClientsCore.domain(name) ?: continue
+            if (domain !in knownDomains) {
+                val body = JSONObject().put("domain", domain).put("answer", ip).put("enabled", true).toString()
+                runCatching { post("/control/rewrite/add", auth, body) }
+            }
         }
     }
+
+    /** Domains already in AdGuard's DNS rewrites, so we don't re-add them each run. */
+    private fun existingRewrites(auth: String): Set<String> = runCatching {
+        val text = get("/control/rewrite/list", auth) ?: return emptySet()
+        val arr = JSONArray(text)
+        (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.optString("domain") }.toSet()
+    }.getOrDefault(emptySet())
 
     /** All client ids already configured in AdGuard, so we don't re-add them each run. */
     private fun existingIds(auth: String): Set<String> = runCatching {

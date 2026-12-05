@@ -17,4 +17,15 @@ object AdGuardClientsCore {
         if (n.any { it !in 0..255 }) return null
         return "127.${n[1]}.${n[2]}.${n[3]}"
     }
+
+    /**
+     * A stable, DNS-safe name for a tailnet device: lowercase letters/digits with single dashes,
+     * under [suffix] (home.arpa by default). Null when nothing usable is left.
+     */
+    fun domain(name: String, suffix: String = "home.arpa"): String? {
+        val label = buildString {
+            for (c in name.trim().lowercase()) append(if (c in 'a'..'z' || c in '0'..'9') c else '-')
+        }.trim('-').replace(Regex("-{2,}"), "-").take(63).trim('-')
+        return if (label.isEmpty()) null else "$label.$suffix"
+    }
 }
