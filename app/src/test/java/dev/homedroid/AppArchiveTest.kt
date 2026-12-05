@@ -43,6 +43,30 @@ class AppArchiveTest {
         assertFalse("library skipped", File(dApp, "storage").exists())
     }
 
+    @Test fun aWholeServerManifestIsEmbeddedAndReadBack() {
+        val data = tree("m-data")
+        val out = ByteArrayOutputStream()
+        val manifest = """{"format":1,"apps":[{"id":"gitea","enabled":true}]}""".toByteArray()
+        AppArchive.write(listOf(AppArchive.Root("data0", data)), out, manifest)
+
+        val bytes = out.toByteArray()
+        assertArrayEquals("peek finds it without unpacking", manifest, AppArchive.peekManifest(ByteArrayInputStream(bytes)))
+        val dst = tmp.newFolder("m-dst")
+        val result = AppArchive.readWithManifest(listOf(AppArchive.Root("data0", dst)), ByteArrayInputStream(bytes))
+        assertArrayEquals(manifest, result.manifest)
+        assertEquals("<config/>", File(dst, "config/system.xml").readText())
+    }
+
+    @Test fun anArchiveWithoutAManifestPeeksNull() {
+        val data = tree("nm-data")
+        val out = ByteArrayOutputStream()
+        AppArchive.write(listOf(AppArchive.Root("data0", data)), out)
+        val bytes = out.toByteArray()
+        assertNull(AppArchive.peekManifest(ByteArrayInputStream(bytes)))
+        val dst = tmp.newFolder("nm-dst")
+        assertNull(AppArchive.readWithManifest(listOf(AppArchive.Root("data0", dst)), ByteArrayInputStream(bytes)).manifest)
+    }
+
     @Test fun libraryIsItsOwnPart() {
         val lib = tmp.newFolder("lib").apply { File(this, "Movies/a.mkv").apply { parentFile.mkdirs(); writeText("film") } }
         val out = ByteArrayOutputStream()

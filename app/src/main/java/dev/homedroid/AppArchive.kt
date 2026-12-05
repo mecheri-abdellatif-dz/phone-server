@@ -26,6 +26,9 @@ import java.nio.file.attribute.PosixFilePermission
 object AppArchive {
     class Root(val name: String, val dir: File, val skip: File? = null)
 
+    /** [bytes] of file content written, and the [manifest] a whole-server backup embedded (null otherwise). */
+    class ReadResult(val bytes: Long, val manifest: ByteArray?)
+
     private val MAGIC = "HDMOVE1\n".toByteArray()
 
     /** Bytes of regular files under [roots]. */
@@ -35,9 +38,12 @@ object AppArchive {
         return total
     }
 
-    fun write(roots: List<Root>, out: OutputStream, progress: (Long) -> Unit = {}) {
+    fun write(roots: List<Root>, out: OutputStream, manifest: ByteArray? = null, progress: (Long) -> Unit = {}) {
         val data = DataOutputStream(out.buffered(1 shl 16))
         data.write(MAGIC)
+        // A whole-server backup carries a manifest so a restore knows which modules to bring back.
+        // It goes first so [peekManifest] can read it without scanning the (possibly huge) payload.
+        if (manifest != null) { data.writeByte('M'.code); data.writeInt(manifest.size); data.write(manifest) }
         val buf = ByteArray(1 shl 16)
         var sent = 0L
         walk(roots) { name, path, attrs ->
@@ -72,10 +78,15 @@ object AppArchive {
      * that would land outside their root (through "..", or a link in the way), fail the whole read.
      * Returns the bytes of file content written.
      */
-    fun read(roots: List<Root>, input: InputStream, progress: (Long) -> Unit = {}): Long {
+    fun read(roots: List<Root>, input: InputStream, progress: (Long) -> Unit = {}): Long =
+        readWithManifest(roots, input, progress).bytes
+
+    /** Like [read] but also returns the embedded whole-server manifest, if the archive has one. */
+    fun readWithManifest(roots: List<Root>, input: InputStream, progress: (Long) -> Unit = {}): ReadResult {
         val data = DataInputStream(input.buffered(1 shl 16))
         val magic = ByteArray(MAGIC.size).also(data::readFully)
         if (!magic.contentEquals(MAGIC)) throw IOException("not an app archive")
+        var manifest: ByteArray? = null
         val byName = roots.associateBy { it.name }
         val dirTimes = mutableListOf<Pair<File, Long>>()
         val buf = ByteArray(1 shl 16)
@@ -83,6 +94,12 @@ object AppArchive {
         while (true) {
             val type = data.readUnsignedByte().toChar()
             if (type == 'E') break
+            if (type == 'M') {
+                val n = data.readInt()
+                if (n < 0 || n > 1 shl 20) throw IOException("bad manifest")
+                manifest = ByteArray(n).also(data::readFully)
+                continue
+            }
             val name = data.readUTF()
             val target = resolve(byName, name)
             when (type) {
@@ -122,7 +139,22 @@ object AppArchive {
         }
         // Folders last: writing their contents changed their times.
         for ((dir, time) in dirTimes.asReversed()) dir.setLastModified(time)
-        return written
+        return ReadResult(written, manifest)
+    }
+
+    /**
+     * Reads only the whole-server manifest from [input], without writing anything; null if the
+     * archive has none. Used to know which modules to install before restoring their data.
+     */
+    fun peekManifest(input: InputStream): ByteArray? {
+        val data = DataInputStream(input.buffered(1 shl 16))
+        val magic = ByteArray(MAGIC.size).also(data::readFully)
+        if (!magic.contentEquals(MAGIC)) throw IOException("not an app archive")
+        val type = data.readUnsignedByte().toChar()
+        if (type != 'M') return null
+        val n = data.readInt()
+        if (n < 0 || n > 1 shl 20) throw IOException("bad manifest")
+        return ByteArray(n).also(data::readFully)
     }
 
     /** Calls [visit] with each entry's stream name, root first, never following links. */
