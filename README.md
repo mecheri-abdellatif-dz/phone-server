@@ -202,6 +202,8 @@ each module card, and the phone app on each app.
 | Gitea | 60-150 MB | low | Grows with repositories, issues and web traffic; indexing a large repository is briefly busier. |
 | Navidrome | 40-120 MB | medium | Grows with the library size; scanning tags and transcoding keep a core busy for a while. |
 | MinIO | 100-300 MB | low | Keeps object metadata in memory; uploading large backups or photos uses more. |
+| Prometheus | 80-200 MB | medium | Grows with the number of metrics and how long they are kept; scraping this phone is light. |
+| Grafana | 120-350 MB | medium | Grows with the number of dashboards and the panels loading at once. |
 | Mail (Stalwart) | 80–200 MB | low | Spam checks add a little for each message. |
 | Syncthing | 40–150 MB | medium | Grows with the number of files it keeps in sync. Scanning and hashing new or changed files keeps a core busy for a while. |
 | Vaultwarden | 30–90 MB | low | About 32 MB idle; rises briefly during Argon2 logins or vault sync. |
