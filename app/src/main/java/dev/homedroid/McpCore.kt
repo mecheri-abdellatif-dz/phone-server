@@ -51,6 +51,9 @@ object McpCore {
     private fun integer(description: String, min: Int, max: Int, default: Int) = JSONObject()
         .put("type", "integer").put("description", description).put("minimum", min).put("maximum", max).put("default", default)
 
+    private fun bool(description: String, default: Boolean) = JSONObject()
+        .put("type", "boolean").put("description", description).put("default", default)
+
     private const val NAME = "^[A-Za-z0-9._-]{1,64}$"
 
     val TOOLS = listOf(
@@ -91,6 +94,46 @@ object McpCore {
         Tool("emergency", "Emergency recovery", "Recovers from a bad release or a module that broke the panel: status, safe-mode, exit-safe-mode, reset-ui, snapshot, restore-settings or update-latest. Works even when the dashboard page is broken.", schema(
             "action" to string("status, safe-mode, exit-safe-mode, reset-ui, snapshot, restore-settings or update-latest", "^(status|safe-mode|exit-safe-mode|reset-ui|snapshot|restore-settings|update-latest)$", 24),
             required = listOf("action")), write = true),
+
+        // --- developer workspace: OpenCode and other MCP clients build projects here -------------
+        Tool("list_projects", "List projects", "Folders in the developer workspace (the managed folder, plus the shared folder if set in Settings).", schema()),
+        Tool("list_project_files", "List project files", "Lists a folder inside one project.", schema(
+            "project" to string("Project name, from list_projects", "^[A-Za-z0-9._-]{1,64}$", 64),
+            "path" to string("Folder inside the project; empty for its root", maxLength = 1024),
+            required = listOf("project"))),
+        Tool("read_project_file", "Read project file", "Reads a slice of a text file in a project.", schema(
+            "project" to string("Project name", "^[A-Za-z0-9._-]{1,64}$", 64),
+            "path" to string("File inside the project", maxLength = 1024),
+            "offset" to integer("Byte offset to start at", 0, 2_000_000_000, 0),
+            "maxBytes" to integer("Most bytes to return", 1, 262144, 65536),
+            required = listOf("project", "path"))),
+        Tool("write_project_file", "Write project file", "Creates or replaces a file in a project (or appends to it).", schema(
+            "project" to string("Project name", "^[A-Za-z0-9._-]{1,64}$", 64),
+            "path" to string("File inside the project", maxLength = 1024),
+            "content" to string("Full file content", maxLength = 1_000_000),
+            "append" to bool("Append instead of replacing", false),
+            required = listOf("project", "path", "content")), write = true),
+        Tool("apply_patch", "Patch project file", "Replaces one exact occurrence of oldText with newText in a file.", schema(
+            "project" to string("Project name", "^[A-Za-z0-9._-]{1,64}$", 64),
+            "path" to string("File inside the project", maxLength = 1024),
+            "oldText" to string("Exact text to replace", maxLength = 500_000),
+            "newText" to string("Replacement text", maxLength = 500_000),
+            required = listOf("project", "path", "oldText", "newText")), write = true),
+        Tool("search_project", "Search project", "Regex search across a project's text files (skips .git, node_modules, build).", schema(
+            "project" to string("Project name", "^[A-Za-z0-9._-]{1,64}$", 64),
+            "query" to string("Regular expression or text", maxLength = 256),
+            "maxResults" to integer("Most matches to return", 1, 1000, 100),
+            required = listOf("project", "query"))),
+        Tool("run_command", "Run a command", "Runs a shell command in a project inside Alpine (needs a toolchain module for builds).", schema(
+            "project" to string("Project name", "^[A-Za-z0-9._-]{1,64}$", 64),
+            "command" to string("Command line", maxLength = 4096),
+            "timeoutSec" to integer("Timeout in seconds", 1, 1800, 120),
+            required = listOf("project", "command")), write = true),
+        Tool("git", "Git", "Runs a git action in a project: status, diff, log, add, commit, checkout, push, pull…", schema(
+            "project" to string("Project name", "^[A-Za-z0-9._-]{1,64}$", 64),
+            "action" to string("status, diff, log, add, commit, checkout, branch, switch, push, pull, fetch, init, show, rev-parse or stash", maxLength = 24),
+            "args" to string("Extra arguments (quoted for you)", maxLength = 1024),
+            required = listOf("project", "action")), write = true),
     )
 
     /** Tools a client may see and call. */
