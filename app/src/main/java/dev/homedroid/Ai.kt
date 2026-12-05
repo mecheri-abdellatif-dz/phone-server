@@ -482,7 +482,7 @@ class Ai(context: Context) {
 
     /** Downloads llama.cpp for this phone from this version's release. */
     private fun installRuntime(): Response {
-        if (!llama.supported) return Response.error(409, "llama.cpp isn't available for this phone's CPU in this build")
+        if (!llama.supported) return Response.error(409, "llama.cpp isn't available for this phone's CPU (${llama.abi}) in this build")
         return job("Installing llama.cpp for this phone") {
             Jobs.line("Downloading ${llama.bundle?.optString("file")} (${(llama.bundle?.optLong("bytes") ?: 0) shr 20} MB)")
             llama.download()?.also { Jobs.line(it) } ?: run {
