@@ -1465,10 +1465,11 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       </div>
       <h2>Backup &amp; restore</h2>
       <div class="card pad ipcam-stack" id="backupBox">
-        <div class="hint">One file with every module's data, the Tailscale identity and settings. Restoring installs missing modules, puts the data back and restarts them — no re-registration.</div>
+        <div class="hint"><b>Save full backup:</b> one file with every installed module's data, the Tailscale identity and settings. You choose where to save it.</div>
+        <div class="hint"><b>Restore from a file:</b> missing modules are installed, their data is put back and the server restarts — no re-registration.</div>
         <div class="row ipcam-actions" style="flex-wrap:wrap">
-          <button class="btn" type="button" data-act="backupDownload">Download full backup</button>
-          <button class="btn" type="button" data-act="backupRestore">Restore from backup…</button>
+          <button class="btn primary" type="button" data-act="backupDownload" title="Choose where to save the full backup file">Save full backup…</button>
+          <button class="btn" type="button" data-act="backupRestore" title="Restore every module from a backup file">Restore from a file…</button>
         </div>
         <input type="file" id="backupPick" accept=".psbackup,.bin,application/octet-stream" class="hidden">
       </div>
@@ -1480,7 +1481,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       </div>
       <input type="file" id="aiRuntimePick" accept=".gz,application/gzip" class="hidden">
       <input type="file" id="apkPick" accept=".apk,application/vnd.android.package-archive" class="hidden">
-<input type="file" id="modImportPick" accept=".tar,.bin,application/octet-stream" class="hidden">
+<input type="file" id="modImportPick" accept=".psapp,.tar,.bin,application/octet-stream" class="hidden">
       <h2>Connections</h2>
       <div class="card pad hint" id="settingsConnections"></div>
     </section>
@@ -1834,6 +1835,28 @@ function toast(msg, bad = false) {
 async function run(promise, done) {
   try { await promise; if (done) toast(done); refresh(); return true; }
   catch (e) { toast(e.message, true); refresh(); return false; }
+}
+/**
+ * Saves a download, letting the user pick the folder and file name when the browser supports the
+ * File System Access API (Chrome on Android and desktop). Falls back to a normal download.
+ * The picker is opened before the fetch so the click still counts as the user gesture.
+ */
+async function saveDownload(filename, getResponse, types) {
+  let handle = null;
+  if (window.showSaveFilePicker) {
+    try { handle = await window.showSaveFilePicker({suggestedName: filename, types}); }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const res = await getResponse();
+  if (!res.ok) throw new Error('Export failed');
+  const blob = await res.blob();
+  if (handle) {
+    const w = await handle.createWritable(); await w.write(blob); await w.close();
+    toast(`Saved ${filename}`); return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.append(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
+  toast(`Downloaded ${filename}`);
 }
 
 // ---- Dialogs and menus -----------------------------------------------------------------
@@ -2492,8 +2515,8 @@ function modCard(x) {
       ${videoGuideLink(x.id)}
       ${x.kind === 'app' && x.installed ? `
         ${modUpdateBtn(x, busy)}
-        <button class="btn ghost sm" data-act="modExport" data-id="${esc(x.id)}" title="Download this app's data">${icon('download')}Export data</button>
-        <button class="btn ghost sm" data-act="modImport" data-id="${esc(x.id)}" title="Restore this app's data from a file">${icon('upload')}Import data</button>
+        <button class="btn ghost sm" data-act="modExport" data-id="${esc(x.id)}" title="Save this app's data to a file you choose">${icon('download')}Export data…</button>
+        <button class="btn ghost sm" data-act="modImport" data-id="${esc(x.id)}" title="Restore this app's data from a .psapp file">${icon('upload')}Import data…</button>
         <button class="btn ghost sm" style="margin-left:auto" data-act="clearMod" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}>Clear data</button>
         <button class="btn ghost sm danger" data-act="removeMod" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}>${icon('trash')}Remove</button>` : ''}
     </div></div>`;
@@ -4079,20 +4102,18 @@ const ACT = {
   },
   async backupDownload() {
     try {
-      const res = await fetch(apiBase() + 'backup', {headers: {'X-Homedroid-Request': '1'}});
-      if (!res.ok) throw new Error('Backup failed');
-      const blob = await res.blob();
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'phone-server-backup.psbackup'; a.click(); URL.revokeObjectURL(a.href);
+      await saveDownload('phone-server-backup.psbackup',
+        () => fetch(apiBase() + 'backup', {headers: {'X-Homedroid-Request': '1'}}),
+        [{description: 'Phone Server backup', accept: {'application/octet-stream': ['.psbackup', '.bin']}}]);
     } catch (e) { toast(e.message, true); }
   },
   backupRestore: () => $('#backupPick').click(),
   async modExport(b) {
     const id = b.dataset.id;
     try {
-      const res = await fetch(apiBase() + `modules/${encodeURIComponent(id)}/export`, {headers: {'X-Homedroid-Request': '1'}});
-      if (!res.ok) throw new Error('Export failed');
-      const blob = await res.blob();
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${id}-data.tar`; a.click(); URL.revokeObjectURL(a.href);
+      await saveDownload(`${id}-data.psapp`,
+        () => fetch(apiBase() + `modules/${encodeURIComponent(id)}/export`, {headers: {'X-Homedroid-Request': '1'}}),
+        [{description: 'App data', accept: {'application/octet-stream': ['.psapp', '.tar', '.bin']}}]);
     } catch (e) { toast(e.message, true); }
   },
   modImport: b => { modImportTarget = b.dataset.id; $('#modImportPick').click(); },
@@ -7710,8 +7731,16 @@ function releaseNotesHtml(notes, version, url) {
     if (text) groups[kind].push({text, pr, url});
   }
   const total = groups.new.length + groups.fix.length + groups.other.length;
-  if (!total) return '';
   const block = (title, items) => items.length ? `<div class="wn-group"><div class="wn-title">${title}</div><ul>${items.map(i => `<li>${esc(i.text)}${i.pr ? ` <a class="wn-pr" href="${esc(i.url || '') || 'https://github.com'}" target="_blank" rel="noopener">#${i.pr}</a>` : ''}</li>`).join('')}</ul></div>` : '';
+  // A hand-written release body is prose, not a bullet list: show it as-is so the update always
+  // tells the user what it carries (the auto-generated changelog only covers bullet bodies).
+  if (!total) {
+    const prose = String(notes || '').trim();
+    if (!prose) return '';
+    const html = prose.split(/\n{2,}/).map(p => `<p>${esc(p.replace(/^#+\s*/gm, ''))}</p>`).join('');
+    return `<div class="wn"><div class="wn-text">${html}</div>`
+      + (changelog ? `<a class="wn-changelog" href="${esc(changelog)}" target="_blank" rel="noopener">Full changelog</a>` : '') + '</div>';
+  }
   return `<div class="wn"><div class="wn-head">${total} change${total === 1 ? '' : 's'}${version ? ` in ${esc(version)}` : ''}</div>`
     + block('New', groups.new) + block('Fixes', groups.fix) + block('Other', groups.other)
     + (changelog ? `<a class="wn-changelog" href="${esc(changelog)}" target="_blank" rel="noopener">Full changelog</a>` : '') + '</div>';
