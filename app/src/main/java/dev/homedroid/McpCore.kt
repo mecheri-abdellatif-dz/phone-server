@@ -91,6 +91,9 @@ object McpCore {
             "action" to string("install, update or remove", "^(install|update|remove)$", 16),
             required = listOf("id", "action")), write = true),
         Tool("restart_server", "Restart the server", "Restarts the daemon supervisor and every service. The dashboard and this MCP connection stay up.", schema(), write = true),
+        Tool("encrypted_dns", "Encrypted DNS (AdGuard)", "AdGuard Home over HTTPS with DNS-over-HTTPS and DNS-over-TLS, using the phone's Tailscale certificate: status, enable or disable.", schema(
+            "action" to string("status, enable or disable", "^(status|enable|disable)$", 16),
+            required = listOf("action")), write = true),
         Tool("emergency", "Emergency recovery", "Recovers from a bad release or a module that broke the panel: status, safe-mode, exit-safe-mode, reset-ui, snapshot, restore-settings or update-latest. Works even when the dashboard page is broken.", schema(
             "action" to string("status, safe-mode, exit-safe-mode, reset-ui, snapshot, restore-settings or update-latest", "^(status|safe-mode|exit-safe-mode|reset-ui|snapshot|restore-settings|update-latest)$", 24),
             required = listOf("action")), write = true),
@@ -268,6 +271,12 @@ object McpCore {
         private val run: (Tool, JSONObject) -> String,
         /** Called for a call refused before running (unknown tool, bad arguments), for the audit log. */
         private val rejected: (String, JSONObject, String) -> Unit = { _, _, _ -> },
+        /** MCP resources: read-only context (repo tree, README, service catalog) clients fetch directly. */
+        private val resources: () -> JSONArray = { JSONArray() },
+        private val readResource: (String) -> JSONObject? = { null },
+        /** MCP prompts: reusable templates a client offers the user. */
+        private val prompts: () -> JSONArray = { JSONArray() },
+        private val getPrompt: (String, JSONObject) -> JSONObject? = { _, _ -> null },
     ) {
         /** A POST body: one message or a batch. Returns the reply, or null when none is due (HTTP 202). */
         fun handle(body: String): String? {
@@ -299,12 +308,29 @@ object McpCore {
                 when (method) {
                     "initialize" -> result(id, JSONObject()
                         .put("protocolVersion", negotiate(params.opt("protocolVersion") as? String))
-                        .put("capabilities", JSONObject().put("tools", JSONObject().put("listChanged", false)))
-                        .put("serverInfo", JSONObject().put("name", "homedroid").put("title", "Homedroid").put("version", serverVersion))
-                        .put("instructions", "Tools to check on and manage a Homedroid home server running on an Android phone."))
+                        .put("capabilities", JSONObject()
+                            .put("tools", JSONObject().put("listChanged", false))
+                            .put("resources", JSONObject().put("listChanged", false).put("subscribe", false))
+                            .put("prompts", JSONObject().put("listChanged", false)))
+                        .put("serverInfo", JSONObject().put("name", "phone-server").put("title", "Phone Server").put("version", serverVersion))
+                        .put("instructions", "Tools and resources to check on and manage a Phone Server home server, and to develop projects on it (files, search, run_command, git)."))
                     "ping" -> result(id, JSONObject())
                     "tools/list" -> result(id, JSONObject().put("tools", JSONArray().apply { tools().forEach { put(it.json()) } }))
                     "tools/call" -> call(id, params)
+                    "resources/list" -> result(id, JSONObject().put("resources", resources()))
+                    "resources/read" -> {
+                        val uri = params.optString("uri")
+                        val content = readResource(uri)
+                        if (content == null) error(id, INVALID_PARAMS, "Unknown resource: $uri")
+                        else result(id, JSONObject().put("contents", JSONArray().put(content)))
+                    }
+                    "prompts/list" -> result(id, JSONObject().put("prompts", prompts()))
+                    "prompts/get" -> {
+                        val name = params.optString("name")
+                        val args = params.opt("arguments") as? JSONObject ?: JSONObject()
+                        val prompt = getPrompt(name, args)
+                        if (prompt == null) error(id, INVALID_PARAMS, "Unknown prompt: $name") else result(id, prompt)
+                    }
                     else -> error(id, METHOD_NOT_FOUND, "Method not found: $method")
                 }
             } catch (_: Exception) {
