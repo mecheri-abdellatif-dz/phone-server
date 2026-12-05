@@ -297,6 +297,12 @@ r.method == "GET" && seg == listOf("backup") -> backup()
                 Response.json(updatePrefsJson(cfg))
             }
             seg.firstOrNull() == "emergency" -> emergencyRoute(r, seg.drop(1))
+            r.method == "GET" && seg == listOf("ha") -> Response.json(Ha(ctx, cfg, apps).status())
+            r.method == "POST" && seg == listOf("ha") -> {
+                val id = r.json().optString("id")
+                if (apps.catalog.none { it.id == id }) Response.error(404, "no module $id")
+                else { cfg.setHa(id, r.json().optBoolean("on")); Response.json(Ha(ctx, cfg, apps).status()) }
+            }
             seg.firstOrNull() == "adguard" && seg.getOrNull(1) == "tls" -> when {
                 r.method == "GET" -> Response.json(AdGuardTls.status(ctx))
                 r.method == "POST" && seg.getOrNull(2) == "enable" -> AdGuardTls.enable(ctx)?.let { Response.error(409, it) } ?: Response.ok()
