@@ -1463,6 +1463,15 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
           <button class="btn primary" type="button" data-act="emUpdate">Update to latest</button>
         </div>
       </div>
+      <h2>Backup &amp; restore</h2>
+      <div class="card pad ipcam-stack" id="backupBox">
+        <div class="hint">One file with every module's data, the Tailscale identity and settings. Restoring installs missing modules, puts the data back and restarts them — no re-registration.</div>
+        <div class="row ipcam-actions" style="flex-wrap:wrap">
+          <button class="btn" type="button" data-act="backupDownload">Download full backup</button>
+          <button class="btn" type="button" data-act="backupRestore">Restore from backup…</button>
+        </div>
+        <input type="file" id="backupPick" accept=".psbackup,.bin,application/octet-stream" class="hidden">
+      </div>
       <input type="file" id="aiRuntimePick" accept=".gz,application/gzip" class="hidden">
       <input type="file" id="apkPick" accept=".apk,application/vnd.android.package-archive" class="hidden">
 <input type="file" id="modImportPick" accept=".tar,.bin,application/octet-stream" class="hidden">
@@ -3336,6 +3345,16 @@ async function pollTransfers() {
 }
 $('#fPick').onchange = e => { queueUploads([...e.target.files].map(file => ({file}))); e.target.value = ''; };
 $('#fPickDir').onchange = e => { queueUploads([...e.target.files].map(file => ({file, rel: file.webkitRelativePath}))); e.target.value = ''; };
+$('#backupPick').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const res = await fetch(apiBase() + 'backup/restore', {method: 'POST', body: f, headers: {'X-Homedroid-Request': '1'}});
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(d.error || 'Restore failed');
+    toast('Restoring in the background — watch the job');
+  } catch (err) { toast(err.message, true); }
+};
 $('#fBox .ftable thead').onclick = e => {
   const th = e.target.closest('th[data-sort]'); if (!th) return;
   files.desc = files.sort === th.dataset.sort ? !files.desc : th.dataset.sort !== 'name';
@@ -4046,6 +4065,15 @@ const ACT = {
       try { await api('emergency/update-latest', {method: 'POST'}); toast('Downloading the latest version'); } catch (e) { toast(e.message, true); }
     }
   },
+  async backupDownload() {
+    try {
+      const res = await fetch(apiBase() + 'backup', {headers: {'X-Homedroid-Request': '1'}});
+      if (!res.ok) throw new Error('Backup failed');
+      const blob = await res.blob();
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'phone-server-backup.psbackup'; a.click(); URL.revokeObjectURL(a.href);
+    } catch (e) { toast(e.message, true); }
+  },
+  backupRestore: () => $('#backupPick').click(),
   async modExport(b) {
     const id = b.dataset.id;
     try {
