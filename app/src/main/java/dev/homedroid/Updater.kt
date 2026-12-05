@@ -318,12 +318,14 @@ object Updater {
     }
 
     private fun install(ctx: Context, apk: File) {
+        // Keep the dashboard layout and tailnet identity so the emergency restore can put them back.
+        runCatching { Backup.snapshotSettings(Paths(ctx)) }
         val pm = ctx.packageManager
         @Suppress("DEPRECATION")
         // Android 10 leaves signingInfo empty for archives unless GET_SIGNATURES is asked for too.
         val info = pm.getPackageArchiveInfo(apk.path, PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES)
             ?: throw IOException("That file isn't an Android app")
-        if (info.packageName != ctx.packageName) throw IOException("That APK is ${info.packageName}, not Homedroid")
+        if (info.packageName != ctx.packageName) throw IOException("That APK is ${info.packageName}, not Phone Server")
         val mine = installed(ctx)
         // A lower versionCode is a downgrade. Stock Android only accepts one from adb (`-d`), so
         // keep a copy the user can install that way, and still try in case this phone allows it.

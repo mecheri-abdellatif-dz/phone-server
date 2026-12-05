@@ -39,4 +39,35 @@ object Backup {
      */
     fun manifest(apps: Apps, cfg: Config): ByteArray =
         BackupCore.manifest(apps.installed().map { BackupCore.Entry(it.id, !cfg.isDisabled(it.id)) }, System.currentTimeMillis())
+
+    /** Where automatic pre-update snapshots and safe-mode state live. */
+    fun dir(paths: Paths) = File(paths.root, "backups").also { it.mkdirs() }
+
+    /** The last settings snapshot, taken just before an update; see [snapshotSettings]. */
+    fun snapshotFile(paths: Paths) = File(dir(paths), "pre-update.psbackup")
+
+    /**
+     * The small, high-value settings a broken release most often corrupts: the dashboard layout
+     * and the tailnet identity. Module data is not included, so this stays tiny and fast.
+     */
+    fun settingsRoots(paths: Paths): List<AppArchive.Root> = listOf(
+        AppArchive.Root("uiprefs", File(paths.root, "ui-prefs.json")),
+        AppArchive.Root("tailscale", File(paths.root, "tailscale")),
+    )
+
+    /** Best-effort snapshot taken before an update, so the emergency restore has something to put back. */
+    fun snapshotSettings(paths: Paths): Boolean = try {
+        snapshotFile(paths).outputStream().use { AppArchive.write(settingsRoots(paths), it) }
+        true
+    } catch (_: Exception) {
+        false
+    }
+
+    /** Restores the last pre-update settings snapshot; false if there is none. */
+    fun restoreSettings(paths: Paths): Boolean {
+        val f = snapshotFile(paths)
+        if (!f.isFile) return false
+        f.inputStream().use { AppArchive.read(settingsRoots(paths), it) }
+        return true
+    }
 }

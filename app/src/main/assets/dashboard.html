@@ -212,7 +212,7 @@ pre { margin: 0; background: var(--code); border-radius: var(--r-sm); padding: 1
 .two > * { min-width: 0; }
 
 /* Modules and deployments */
-.mod { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+.mod { display: flex; flex-direction: column; gap: 10px; padding: 16px; min-width: 0; }
 .mod-head { display: flex; align-items: center; gap: 12px; }
 .avatar { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: calc(15px * var(--fs)); color: #fff; flex: none; }
 .module-avatar { background: var(--accent-soft); color: var(--accent); }
@@ -220,7 +220,7 @@ pre { margin: 0; background: var(--code); border-radius: var(--r-sm); padding: 1
 .module-avatar.module-logo-bare { background: transparent; }
 .module-avatar img { width: 28px; height: 28px; object-fit: contain; }
 .mod .title { font-weight: 650; font-size: calc(15px * var(--fs)); line-height: 1.3; margin-bottom: 2px; }
-.mod .desc { color: var(--text-2); font-size: calc(13px * var(--fs)); }
+.mod .desc { color: var(--text-2); font-size: calc(13px * var(--fs)); overflow-wrap: anywhere; }
 .mod-res { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: calc(12px * var(--fs)); color: var(--text-2); }
 .mod-res > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 .mod-res .i { width: 14px; height: 14px; opacity: .75; }
@@ -620,6 +620,8 @@ h1, .stat .v, .brand { font-weight: var(--hw); }
 .grid, .two, .stats { gap: var(--gap); }
 .item { min-height: var(--row-h); }
 @media (max-width: 860px) { .pad, .mod, .stat { padding: max(14px, calc(var(--pad) - 4px)); } }
+/* Keep a long module description from stretching its card past the others on a phone. */
+@media (max-width: 640px) { .mod .desc { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; } }
 .btn.danger.solid, .toast.bad, .live-badge { color: var(--on-danger); }
 
 /* ===== Navigation groups (see "How to add a page") ===== */
@@ -1448,6 +1450,19 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       </div>
       <h2>App updates</h2>
       <div class="card pad ipcam-stack" id="updateBox"><div class="skeleton" style="width:40%"></div></div>
+      <h2>Emergency &amp; recovery</h2>
+      <div class="card pad ipcam-stack" id="emergencyBox">
+        <div class="hint">Use these if a release or a module broke the panel or a service. Nothing here deletes module data.</div>
+        <div class="hint" id="emergencyStatus">Loading…</div>
+        <div class="row ipcam-actions" style="flex-wrap:wrap">
+          <button class="btn" type="button" data-act="emSafe">Enter safe mode</button>
+          <button class="btn" type="button" data-act="emExit">Leave safe mode</button>
+          <button class="btn" type="button" data-act="emResetUi">Reset panel layout</button>
+          <button class="btn" type="button" data-act="emSnapshot">Snapshot settings</button>
+          <button class="btn" type="button" data-act="emRestore">Restore settings snapshot</button>
+          <button class="btn primary" type="button" data-act="emUpdate">Update to latest</button>
+        </div>
+      </div>
       <input type="file" id="aiRuntimePick" accept=".gz,application/gzip" class="hidden">
       <input type="file" id="apkPick" accept=".apk,application/vnd.android.package-archive" class="hidden">
 <input type="file" id="modImportPick" accept=".tar,.bin,application/octet-stream" class="hidden">
@@ -4011,6 +4026,26 @@ const ACT = {
   },
   updUpload: () => $('#apkPick').click(),
   updApply: () => run(api('update/apply', {method: 'POST'}), 'Installing the downloaded update'),
+  async emSafe() {
+    if (await ask({title: 'Enter safe mode?', text: 'Every module is turned off and the server restarts. The dashboard stays up so you can fix things, then leave safe mode.', confirm: 'Safe mode', danger: true}))
+      run(api('emergency/safe-mode', {method: 'POST'}), 'Safe mode on: every module is off');
+  },
+  emExit: () => run(api('emergency/safe-mode/exit', {method: 'POST'}), 'Leaving safe mode'),
+  async emResetUi() {
+    if (await ask({title: 'Reset the panel layout?', text: 'Restores the default dashboard layout. Your modules and data are untouched.', confirm: 'Reset layout', danger: true})) {
+      try { await api('emergency/reset-ui', {method: 'POST'}); location.reload(); } catch (e) { toast(e.message, true); }
+    }
+  },
+  emSnapshot: () => run(api('emergency/snapshot', {method: 'POST'}), 'Settings snapshot saved'),
+  async emRestore() {
+    if (await ask({title: 'Restore the settings snapshot?', text: 'Puts back the dashboard layout and tailnet identity saved before the last update.', confirm: 'Restore', danger: true}))
+      run(api('emergency/restore-settings', {method: 'POST'}), 'Settings restored');
+  },
+  async emUpdate() {
+    if (await ask({title: 'Update to the latest version?', text: 'Downloads and installs the newest published build. Your data is kept.', confirm: 'Update'})) {
+      try { await api('emergency/update-latest', {method: 'POST'}); toast('Downloading the latest version'); } catch (e) { toast(e.message, true); }
+    }
+  },
   async modExport(b) {
     const id = b.dataset.id;
     try {
@@ -7538,8 +7573,18 @@ function cameraAction(path, opts, done) { return run(api(path, {method: 'POST', 
 let settingsLoaded = false;
 const settingsDirty = new Set();
 $('#settingsForm').oninput = e => { if (e.target.id) settingsDirty.add(e.target.id); };
+/** Shows the recovery state on the Settings page; quiet if the phone is unreachable. */
+async function renderEmergency() {
+  const el = $('#emergencyStatus'); if (!el) return;
+  try {
+    const s = await api('emergency');
+    el.innerHTML = `Version ${esc(s.version)} · ${s.enabled}/${s.installed} modules on · snapshot ${s.snapshot ? 'available' : 'none'}${s.safeMode ? ' · <b style="color:var(--warn)">SAFE MODE</b>' : ''}`;
+  } catch (_) { el.textContent = 'Recovery status unavailable'; }
+}
+
 async function renderSettings() {
   renderUpdate();
+  renderEmergency();
   if (settingsLoaded) return;
   try {
     const data = await api('settings');
