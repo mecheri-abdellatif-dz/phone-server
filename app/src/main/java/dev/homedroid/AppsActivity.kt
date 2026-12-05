@@ -467,7 +467,7 @@ class AppsActivity : MobileActivity() {
         val volumes = Storage.volumes(this)
         val current = cfg.storageDir(app)
         val options = listOf<Pair<String, String?>>("Inside the app" to "Default · no permission needed") +
-            volumes.map { it.label to "${formatSize(it.free)} free" + if (it.appDirOnly) " · deleted if Homedroid is uninstalled" else "" }
+            volumes.map { it.label to "${formatSize(it.free)} free" + if (it.appDirOnly) " · deleted if Phone Server is uninstalled" else "" }
         val selected = if (current == null) 0 else volumes.indexOfFirst { Storage.folderOn(it, app).path == current }.let { if (it < 0) -1 else it + 1 }
         design.choose("${app.storageLabel} location", options, selected, "Where ${app.name} keeps its ${app.storageLabel?.lowercase()}. Existing files are not moved.") { i ->
             if (i == 0) { setStorage(app, null); return@choose }

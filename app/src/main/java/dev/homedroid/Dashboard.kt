@@ -296,6 +296,7 @@ r.method == "GET" && seg == listOf("backup") -> backup()
                 saveUpdatePrefs(cfg, r.json())
                 Response.json(updatePrefsJson(cfg))
             }
+            seg.firstOrNull() == "emergency" -> emergencyRoute(r, seg.drop(1))
             else -> Response.error(404, "no such endpoint")
         }
     }
@@ -633,6 +634,25 @@ r.method == "GET" && seg == listOf("backup") -> backup()
         return Response(200, ByteArray(0), "application/octet-stream", stream = { AppArchive.write(roots, it) })
     }
 
+    /** Recovery actions that work from the dashboard and MCP even when a module is misbehaving. */
+    private fun emergencyRoute(r: Request, seg: List<String>): Response = when {
+        r.method == "GET" && seg.isEmpty() -> Response.json(Emergency.status(ctx))
+        r.method == "POST" && seg == listOf("safe-mode") ->
+            Response.json(JSONObject().put("ok", true).put("disabled", org.json.JSONArray(Emergency.enterSafeMode(ctx))))
+        r.method == "POST" && seg == listOf("safe-mode", "exit") ->
+            Response.json(JSONObject().put("ok", true).put("enabled", Emergency.exitSafeMode(ctx)))
+        r.method == "POST" && seg == listOf("reset-ui") ->
+            Response.json(JSONObject().put("ok", Emergency.resetDashboardLayout(paths)))
+        r.method == "POST" && seg == listOf("snapshot") ->
+            Response.json(JSONObject().put("ok", Backup.snapshotSettings(paths)))
+        r.method == "POST" && seg == listOf("restore-settings") ->
+            Response.json(JSONObject().put("ok", Emergency.restoreSettings(ctx)))
+        r.method == "POST" && seg == listOf("update-latest") ->
+            Updater.installLatest(ctx)?.let { Response.error(409, it) }
+                ?: Response.json(JSONObject().put("ok", true).put("queued", true))
+        else -> Response.error(404, "unknown emergency action")
+    }
+
     /** Streams one archive: every installed app's data, the Tailscale state, the app prefs and a manifest. */
     private fun backup(): Response {
         val roots = Backup.roots(apps, cfg, alpine, paths)
@@ -853,7 +873,7 @@ r.method == "GET" && seg == listOf("backup") -> backup()
         }
         if (body.has("sshPort")) {
             val port = body.optInt("sshPort", -1)
-            if (!Config.validPort(port)) return Response.error(400, "Choose a port between 1024 and 65535 that Homedroid doesn't use")
+            if (!Config.validPort(port)) return Response.error(400, "Choose a port between 1024 and 65535 that Phone Server doesn't use")
             if (port != cfg.sshPort) {
                 if (!portFree(port) || deploys.usesPort(port)) return Response.error(409, "Another app on the phone is already using port $port")
                 cfg.sshPort = port

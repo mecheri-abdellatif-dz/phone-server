@@ -109,7 +109,7 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
     private fun pairRequest(r: Request, fp: String): Response {
         val body = r.json()
         if (body.optInt("protocol") != ClusterState.PROTOCOL) {
-            return Response.error(409, "Update both phones to the same Homedroid version first (this one runs ${version()})")
+            return Response.error(409, "Update both phones to the same Phone Server version first (this one runs ${version()})")
         }
         state.byFingerprint(fp)?.let { return Response.json(self().put("state", "approved")) }
         val peer = Peer.from(JSONObject().put("id", body.optString("id")).put("name", body.optString("name"))
@@ -143,7 +143,7 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
                 Triple(res.status, try { JSONObject(res.text()) } catch (_: Exception) { JSONObject() }, res.fingerprint)
             }
         } catch (e: Exception) {
-            return Response.error(502, "Couldn't reach Homedroid at $host:$port. Is its server running on the same network? (${e.message ?: e.javaClass.simpleName})")
+            return Response.error(502, "Couldn't reach Phone Server at $host:$port. Is its server running on the same network? (${e.message ?: e.javaClass.simpleName})")
         }
         if (status != 200) return Response.error(status, reply.optString("error", "The other phone refused"))
         if (fp == identity.fingerprint) return Response.error(400, "That's this phone")

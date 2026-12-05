@@ -87,6 +87,10 @@ object McpCore {
             "id" to string("Module id, from list_modules", "^[a-z0-9-]{1,64}$", 64),
             "action" to string("install, update or remove", "^(install|update|remove)$", 16),
             required = listOf("id", "action")), write = true),
+        Tool("restart_server", "Restart the server", "Restarts the daemon supervisor and every service. The dashboard and this MCP connection stay up.", schema(), write = true),
+        Tool("emergency", "Emergency recovery", "Recovers from a bad release or a module that broke the panel: status, safe-mode, exit-safe-mode, reset-ui, snapshot, restore-settings or update-latest. Works even when the dashboard page is broken.", schema(
+            "action" to string("status, safe-mode, exit-safe-mode, reset-ui, snapshot, restore-settings or update-latest", "^(status|safe-mode|exit-safe-mode|reset-ui|snapshot|restore-settings|update-latest)$", 24),
+            required = listOf("action")), write = true),
     )
 
     /** Tools a client may see and call. */
