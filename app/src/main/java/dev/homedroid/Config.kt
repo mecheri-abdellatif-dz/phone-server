@@ -199,6 +199,14 @@ class Config(ctx: Context) {
         get() = prefs.getBoolean("adguard_tls", false)
         set(v) = prefs.edit().putBoolean("adguard_tls", v).apply()
 
+    /** Apps the cluster runs highly-available: one active node, automatic failover to the next. */
+    val haApps: Set<String>
+        get() = prefs.getString("ha_apps", "").orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+
+    fun setHa(app: String, on: Boolean) = prefs.edit().apply {
+        val set = haApps.toMutableSet(); if (on) set.add(app) else set.remove(app); putString("ha_apps", set.joinToString(","))
+    }.apply()
+
     /** Whether AdGuard Home is installed and enabled. */
     val isAdguardEnabled: Boolean
         get() = !isDisabled("adguard") && prefs.getBoolean("adguard_enabled", false)

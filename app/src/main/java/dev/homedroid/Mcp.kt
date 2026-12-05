@@ -335,6 +335,11 @@ class Mcp(
             call("POST", "/api/update/prefs", body = body)
             "Update preferences saved"
         }
+        "ha_status" -> call("GET", "/api/ha")
+        "set_ha" -> {
+            call("POST", "/api/ha", body = JSONObject().put("id", a.getString("id")).put("on", a.optBoolean("on", true)))
+            "High availability " + (if (a.optBoolean("on", true)) "enabled" else "disabled") + " for ${a.getString("id")}"
+        }
         "emergency" -> {
             val action = a.getString("action")
             val path = if (action == "status") "/api/emergency"

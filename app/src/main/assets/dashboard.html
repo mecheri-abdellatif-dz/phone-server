@@ -1276,6 +1276,13 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         <div class="card" style="overflow-x:auto"><table class="ftable placement" id="clPlacement"></table></div>
         <div class="hint" style="margin-top:8px">Move an app to run it on another phone: its settings and database go with it, and its library if you choose. Deployments are rebuilt from Git on the new phone.</div>
       </div>
+      <div id="clHaBox" class="hidden">
+        <h2>High availability</h2>
+        <div class="card pad stack">
+          <div class="hint" id="clHaStatus"></div>
+          <div id="clHaApps" class="grid"></div>
+        </div>
+      </div>
       <div class="row" style="margin-top:20px"><div class="grow hint">Phones find each other on the same Wi-Fi network. Traffic between them is encrypted, and each phone only trusts the others it was paired with.</div>
         <button class="btn ghost sm danger hidden" data-act="leaveCluster" id="clLeave">Leave the cluster</button></div>
     </section>
@@ -3613,6 +3620,21 @@ async function renderCluster() {
       <div style="margin-top:12px"><button class="btn primary" data-act="addPhone">${icon('plus')}Add a phone</button></div></div>`);
   $('#clLeave').classList.toggle('hidden', !c.members.length);
   await renderPlacement(c);
+  await renderHa();
+}
+
+// Pick which apps run highly-available across the cluster (leader + failover).
+async function renderHa() {
+  const box = $('#clHaBox'); if (!box) return;
+  let s;
+  try { s = await api('ha'); } catch { box.classList.add('hidden'); return; }
+  box.classList.toggle('hidden', !s.inCluster);
+  if (!s.inCluster) return;
+  $('#clHaStatus').innerHTML = `Leader: <b>${esc(s.leader || '—')}</b>${s.isLeader ? ' (this phone)' : ''} · ${s.members} phones online. A marked app runs on the leader and starts on the next phone if the leader goes offline.`;
+  let apps = [];
+  try { apps = (await api('modules')).apps.filter(a => a.installed); } catch (_) {}
+  const on = new Set((s.apps || []).map(a => a.id));
+  $('#clHaApps').innerHTML = apps.map(a => `<div class="card pad row"><div class="grow"><b>${esc(a.name)}</b><div class="hint">${on.has(a.id) ? 'Highly available' : 'Runs on this phone only'}</div></div><button class="btn sm ${on.has(a.id) ? 'danger' : ''}" data-act="toggleHa" data-id="${esc(a.id)}" data-on="${on.has(a.id) ? '0' : '1'}">${on.has(a.id) ? 'Stop HA' : 'Make HA'}</button></div>`).join('') || '<div class="hint">No apps installed on this phone.</div>';
 }
 
 // Which phone runs what: every app and deployment against every phone. Each phone's lists
@@ -4113,6 +4135,9 @@ const ACT = {
     }
   },
   dnsTls: () => showDnsTls(),
+  async toggleHa(b) {
+    try { await api('ha', {method: 'POST', body: {id: b.dataset.id, on: b.dataset.on === '1'}}); toast(b.dataset.on === '1' ? 'High availability on' : 'High availability off'); renderHa(); } catch (e) { toast(e.message, true); }
+  },
   async backupDownload() {
     try {
       await saveDownload('phone-server-backup.psbackup',

@@ -98,6 +98,11 @@ object McpCore {
             "autostart" to bool("Start the server when the phone boots", false),
             "sshPort" to integer("SSH port (1024-65535)", 1024, 65535, 8022),
             "appsDns" to string("Comma-separated DNS servers for app installs, or empty for automatic", maxLength = 128)), write = true),
+        Tool("ha_status", "High availability", "Which cluster node currently runs each highly-available app, and who is the leader.", schema()),
+        Tool("set_ha", "Set high availability", "Marks an app highly-available (run on one cluster node, fail over to the next) or not.", schema(
+            "id" to string("Module id, from list_modules", "^[a-z0-9-]{1,64}$", 64),
+            "on" to bool("True to make it highly available", true),
+            required = listOf("id")), write = true),
         Tool("set_update_prefs", "Change update preferences", "Updates how Phone Server checks and installs its own updates. Omitted fields are left unchanged.", schema(
             "channel" to string("stable or beta", "^(stable|beta)?$", 16),
             "checkEveryHours" to integer("Hours between checks", 1, 168, 12),
