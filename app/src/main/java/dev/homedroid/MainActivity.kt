@@ -312,6 +312,8 @@ class MainActivity : MobileActivity() {
     }
 
     override fun onResumeUnlocked() {
+        // A quick check for a new release whenever the app comes to the foreground.
+        runCatching { Updater.triggerCheck(this, "start") }
         // Holding the screen on is opt-in (Settings → Display); otherwise it times out as usual.
         if (cfg.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

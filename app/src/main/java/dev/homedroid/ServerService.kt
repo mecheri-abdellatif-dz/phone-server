@@ -9,6 +9,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.wifi.WifiManager
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -165,6 +168,31 @@ class ServerService : Service() {
         scheduler.scheduleWithFixedDelay({ runCatching { DeployOps(this, Paths(this)).refreshBalancer() } }, 1, AUTO_DEPLOY_MINUTES, TimeUnit.MINUTES)
         // Home-screen widgets, if any are placed. A failure must not cancel the schedule.
         scheduler.scheduleWithFixedDelay({ runCatching { StatusWidget.refresh(this) } }, 5, 60, TimeUnit.SECONDS)
+        // Keep AdGuard Home's named clients in step with the tailnet devices.
+        scheduler.scheduleWithFixedDelay(
+            { runCatching { AdGuardClients.sync(Paths(this), Config(this)) } },
+            20, 60, TimeUnit.SECONDS,
+        )
+        // Notice new releases even when nobody has the dashboard open; the pref picks the interval.
+        scheduler.scheduleWithFixedDelay(
+            { runCatching { Updater.maybeCheckAsync(this) } },
+            90, 30, TimeUnit.MINUTES,
+        )
+        // Also check the moment the server comes up and when the phone joins Wi-Fi.
+        runCatching { Updater.triggerCheck(this, "start") }
+        runCatching { watchWifiForUpdates() }
+    }
+
+    /** Asks for an update check when the phone joins a Wi-Fi network. Best-effort. */
+    private fun watchWifiForUpdates() {
+        val cm = getSystemService(ConnectivityManager::class.java) ?: return
+        cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
+                    runCatching { Updater.triggerCheck(this@ServerService, "wifi") }
+                }
+            }
+        })
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -232,7 +260,7 @@ class ServerService : Service() {
         if (alpine.installed) paths.writeShellRc(alpine.shellCommand(), alpine.shellPrefix())
         else paths.writeShellRc(null, null)
         val cfg = Config(this)
-        supervisor = Supervisor(paths, Services.enabled(this, paths, cfg)).also { it.start() }
+        supervisor = Supervisor(paths, Services.enabled(this, paths, cfg).filter { it.name !in cfg.servicesStopped }).also { it.start() }
         // tailscaled keeps its own state, but settings changed while it was off still need applying.
         if (cfg.tailscaleEnabled) Thread({ Tailscale(paths, cfg).apply() }, "tailscale-up").apply { isDaemon = true; start() }
     }

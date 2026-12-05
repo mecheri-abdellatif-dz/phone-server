@@ -1,6 +1,8 @@
---- a/wgengine/netstack/netstack.go	2026-10-02 04:37:06.404790300 +0600
-+++ b/wgengine/netstack/netstack.go	2026-10-02 04:37:07.181828800 +0600
-@@ -16,6 +16,7 @@
+diff --git a/wgengine/netstack/netstack.go b/wgengine/netstack/netstack.go
+index 17ba3df..58aca8f 100644
+--- a/wgengine/netstack/netstack.go
++++ b/wgengine/netstack/netstack.go
+@@ -16,6 +16,7 @@ import (
  	"net/netip"
  	"runtime"
  	"strconv"
@@ -8,7 +10,7 @@
  	"sync"
  	"sync/atomic"
  	"time"
-@@ -1527,6 +1528,33 @@
+@@ -1527,6 +1528,49 @@ var (
  	ipv6Loopback = netip.MustParseAddr("::1")
  )
  
@@ -39,10 +41,26 @@
 +	return p
 +}
 +
++// homedroidClientLoopback derives a stable loopback address from a Tailscale
++// client's address so that a local service (for example AdGuard Home listening
++// on 127.0.0.1:1053) can tell clients apart instead of seeing 127.0.0.1 for
++// every device. 127.0.0.0/8 is entirely local, so binding these addresses needs
++// no privileges. Tailnet IPv4s live in 100.64.0.0/10, so the last three octets
++// are unique per address.
++func homedroidClientLoopback(client netip.Addr) net.IP {
++	a := client.Unmap()
++	if a.Is4() {
++		b := a.As4()
++		return net.IPv4(127, b[1], b[2], b[3])
++	}
++	b := a.As16()
++	return net.IPv4(127, b[13], b[14], b[15])
++}
++
  func (ns *Impl) acceptTCP(r *tcp.ForwarderRequest) {
  	reqDetails := r.ID()
  	if debugNetstack() {
-@@ -1727,7 +1755,11 @@
+@@ -1727,7 +1771,11 @@ func (ns *Impl) acceptTCP(r *tcp.ForwarderRequest) {
  	case isTailscaleIP:
  		dialIP = ipv4Loopback
  	}
@@ -55,12 +73,27 @@
  
  	if !ns.forwardTCP(getConnOrReset, clientRemoteIP, &wq, dialAddr, isLocal) {
  		r.Complete(true) // sends a RST
-@@ -2066,7 +2098,7 @@
+@@ -1774,6 +1822,12 @@ func (ns *Impl) forwardTCP(getClient func(...tcpip.SettableSocketOption) *gonet.
+ 		dialFunc = ns.forwardDialFunc
+ 	} else {
+ 		var stdDialer net.Dialer
++		if isLocal {
++			// Dial loopback services (e.g. AdGuard Home) from a per-client
++			// loopback address so they can tell clients apart. See
++			// homedroidClientLoopback.
++			stdDialer.LocalAddr = &net.TCPAddr{IP: homedroidClientLoopback(clientRemoteIP)}
++		}
+ 		dialFunc = stdDialer.DialContext
+ 	}
+ 
+@@ -2066,8 +2120,8 @@ func (ns *Impl) forwardUDP(client *gonet.UDPConn, clientAddr, dstAddr netip.Addr
  	isLocal := ns.isLocalIP(dstAddr.Addr())
  	isLoopback := dstAddr.Addr() == ipv4Loopback || dstAddr.Addr() == ipv6Loopback
  	if isLocal {
 -		backendRemoteAddr = &net.UDPAddr{IP: net.ParseIP("127.0.0.1"), Port: int(port)}
+-		backendListenAddr = &net.UDPAddr{IP: net.ParseIP("127.0.0.1"), Port: int(srcPort)}
 +		backendRemoteAddr = &net.UDPAddr{IP: net.ParseIP("127.0.0.1"), Port: int(mapLocalPort(port))}
- 		backendListenAddr = &net.UDPAddr{IP: net.ParseIP("127.0.0.1"), Port: int(srcPort)}
++		backendListenAddr = &net.UDPAddr{IP: homedroidClientLoopback(clientAddr.Addr()), Port: int(srcPort)}
  	} else if isLoopback {
  		ip := net.IP(ipv4Loopback.AsSlice())
+ 		if dstAddr.Addr() == ipv6Loopback {

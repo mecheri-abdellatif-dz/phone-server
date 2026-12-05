@@ -1,6 +1,8 @@
 package dev.homedroid
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import org.json.JSONObject
 import java.security.MessageDigest
 
@@ -38,9 +40,14 @@ class Dashboard(private val ctx: Context) {
     private val domains: Domains = Domains(ctx, paths, deploys, apps) { firewall.rules }
     private val ddns = Ddns(ctx)
     private val uiPrefs = UiPrefs(java.io.File(paths.root, "ui-prefs.json"))
+private val directShare = DirectShare(lanNetworks = ::shareNetworks)
+    // DNS-over-HTTPS bound to loopback only: Tailscale Serve is the only way in, with its
+    // .ts.net certificate terminating TLS in front of it.
+    private val doh = Http(Doh.PORT, threads = 4, bindAddress = java.net.InetAddress.getLoopbackAddress(), handler = Doh::route)
 
     fun start() {
         http.start()
+        runCatching { doh.start() }
         phoneInstance = this
         ai.start()
         solver.start()
@@ -67,18 +74,41 @@ class Dashboard(private val ctx: Context) {
         cluster.stop()
         DesktopLink.closeIfInitialized()
         http.stop()
+        doh.stop()
     }
+
+    private fun shareNetworks(): List<Cidr> = runCatching {
+        val connectivity = ctx.getSystemService(ConnectivityManager::class.java)
+        connectivity.allNetworks.flatMap { network ->
+            val capabilities = connectivity.getNetworkCapabilities(network)
+            if (capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) != true &&
+                capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) != true) return@flatMap emptyList()
+            connectivity.getLinkProperties(network)?.linkAddresses.orEmpty().mapNotNull { link ->
+                FirewallCore.parseCidr("${link.address.hostAddress}/${link.prefixLength}")?.takeIf { it.prefix > 0 }
+            }
+        }
+    }.getOrDefault(emptyList())
 
     private fun handle(r: Request): Response {
         // Loopback (the phone itself) is never blocked; see FirewallCore.allows.
         if (!firewall.allows(r)) return Response.error(403, "This address is blocked by the dashboard firewall")
+        if (r.path == DirectShare.API || r.path.startsWith("${DirectShare.API}/")) {
+            return directShare.handle(r) { authorized(r) }
+        }
+        if (r.method == "GET") when (r.path) {
+            "/share", "/share/" -> return Response(200, sharePage, "text/html; charset=utf-8", DirectShare.PAGE_HEADERS)
+            "/share/app.js" -> return Response(200, shareScript, "text/javascript; charset=utf-8", DirectShare.PAGE_HEADERS)
+        }
         if (r.method == "GET" && (r.path == "/" || r.path == "/index.html")) return page(r)
         if (r.method == "GET" && r.path == "/favicon.svg") {
             val svg = ctx.assets.open("favicon.svg").use { it.readBytes() }
             return Response(200, svg, "image/svg+xml", mapOf("Cache-Control" to "max-age=86400"))
         }
         if (r.method == "GET" && r.path.startsWith("/vendor/")) return vendor(r)
-        if (r.method == "GET" && r.path.startsWith("/guides/")) return guideImage(r.path.removePrefix("/guides/"))
+        if (r.method == "GET" && r.path.startsWith("/guides/")) return pngAsset("guides", r.path.removePrefix("/guides/"))
+        if (r.method == "GET" && r.path.startsWith("/module-icons/")) {
+            return pngAsset("module-icons", r.path.removePrefix("/module-icons/"))
+        }
         if (r.path.startsWith("/desktop/v1/")) return DesktopLink.get(ctx).handle(r)
         // MCP clients use their own token, not a dashboard session.
         if (r.path == "/mcp" || r.path.startsWith("/mcp/")) return mcp.handle(r)
@@ -164,11 +194,11 @@ class Dashboard(private val ctx: Context) {
         else Response(200, ctx.assets.open("vendor/$name").use { it.readBytes() }, type, headers)
     }
 
-    /** Screenshots for the setup guides; they change only with the app. */
-    private fun guideImage(name: String): Response {
+    /** Bundled guide screenshots and module logos change only with the app. */
+    private fun pngAsset(directory: String, name: String): Response {
         if (!Regex("[a-z0-9-]+\\.png").matches(name)) return Response.error(404, "not found")
         val bytes = try {
-            ctx.assets.open("guides/$name").use { it.readBytes() }
+            ctx.assets.open("$directory/$name").use { it.readBytes() }
         } catch (_: java.io.IOException) {
             return Response.error(404, "not found")
         }
@@ -176,6 +206,8 @@ class Dashboard(private val ctx: Context) {
     }
 
     private val pageRaw by lazy { ctx.assets.open("dashboard.html").use { it.readBytes() } }
+    private val sharePage by lazy { ctx.assets.open("direct-share.html").use { it.readBytes() } }
+    private val shareScript by lazy { ctx.assets.open("direct-share.js").use { it.readBytes() } }
     private val pageGzip by lazy {
         java.io.ByteArrayOutputStream().also { out -> java.util.zip.GZIPOutputStream(out).use { it.write(pageRaw) } }.toByteArray()
     }
@@ -216,6 +248,10 @@ class Dashboard(private val ctx: Context) {
             r.method == "POST" && seg == listOf("modules", "check-updates") -> checkModuleUpdates()
             r.method == "POST" && seg == listOf("modules", "update-all") -> updateAllModules(r)
             r.method == "GET" && seg.size == 3 && seg[0] == "modules" && seg[2] == "export" -> exportApp(seg[1], r, peer)
+            r.method == "POST" && seg.size == 3 && seg[0] == "modules" && seg[2] == "import" -> importApp(seg[1], r)
+r.method == "GET" && seg == listOf("backup") -> backup()
+            r.method == "POST" && seg == listOf("backup", "restore") -> restore(r)
+            r.method == "GET" && seg.size == 3 && seg[0] == "modules" && seg[2] == "connection" -> moduleConnection(seg[1])
             r.method == "POST" && seg.size == 3 && seg[0] in setOf("modules", "deploys") && seg[2] == "move" -> startMove(seg[0], seg[1], r)
             seg[0] == "deploys" && seg.size >= 3 && seg[2] in DeployApi.ACTIONS -> deployApi.handle(r, seg[1], seg[2], seg.drop(3), peer)
             r.method == "GET" && seg.size == 3 && seg[0] == "deploys" && seg[2] == "config" -> {
@@ -226,6 +262,8 @@ class Dashboard(private val ctx: Context) {
             r.method == "POST" && seg.size == 3 && seg[0] == "modules" -> moduleAction(seg[1], seg[2], r)
             r.method == "GET" && seg.size == 3 && seg[0] == "services" && seg[2] == "logs" -> logs(seg[1])
             r.method == "POST" && seg.size == 3 && seg[0] == "services" && seg[2] == "restart" -> restart(seg[1])
+            r.method == "POST" && seg.size == 3 && seg[0] == "services" && seg[2] == "start" -> startService(seg[1])
+            r.method == "POST" && seg.size == 3 && seg[0] == "services" && seg[2] == "stop" -> stopService(seg[1])
             r.method == "POST" && seg == listOf("server", "restart") -> {
                 ServerService.restart(ctx)
                 Response.ok()
@@ -246,10 +284,18 @@ class Dashboard(private val ctx: Context) {
             seg[0] == "tailscale" -> tailscaleRoute(r, seg.drop(1))
             r.method == "GET" && seg == listOf("update") -> Response.json(Updater.json(ctx, r.query["refresh"] == "1"))
             r.method == "POST" && seg == listOf("update", "install") ->
-                Updater.installLatest(ctx)?.let { Response.error(409, it) } ?: Response.ok()
+                Updater.installVersion(ctx, r.query["version"] ?: r.json().optString("version").ifBlank { null })
+                    ?.let { Response.error(409, it) } ?: Response.ok()
+            r.method == "POST" && seg == listOf("update", "apply") ->
+                Updater.applyDownloaded(ctx)?.let { Response.error(409, it) } ?: Response.ok()
             r.method == "POST" && seg == listOf("update", "upload") ->
                 Updater.installUpload(ctx, r)?.let { Response.error(409, it) }
                     ?: Updater.error?.let { Response.error(400, it) } ?: Response.ok()
+            r.method == "GET" && seg == listOf("update", "prefs") -> Response.json(updatePrefsJson(cfg))
+            r.method == "POST" && seg == listOf("update", "prefs") -> {
+                saveUpdatePrefs(cfg, r.json())
+                Response.json(updatePrefsJson(cfg))
+            }
             else -> Response.error(404, "no such endpoint")
         }
     }
@@ -358,6 +404,7 @@ class Dashboard(private val ctx: Context) {
                 .put("description", a.description)
                 .put("port", a.port)
                 .put("openable", a.openable)
+                .put("hasConnection", installed && a.connection != null)
                 .put("size", a.size)
                 .put("kind", "app")
                 .put("installed", installed)
@@ -430,6 +477,22 @@ class Dashboard(private val ctx: Context) {
         return Response.ok()
     }
 
+    /** Starts a service the user had stopped; keeps it across server restarts. */
+    private fun startService(name: String): Response {
+        val d = daemon(name) ?: return Response.error(404, "$name is not running")
+        cfg.servicesStopped = cfg.servicesStopped - name
+        d.startNow()
+        return Response.ok()
+    }
+
+    /** Stops a service and remembers it, so the supervisor does not bring it back. */
+    private fun stopService(name: String): Response {
+        val d = daemon(name) ?: return Response.error(404, "$name is not running")
+        cfg.servicesStopped = cfg.servicesStopped + name
+        d.stopNow()
+        return Response.ok()
+    }
+
     private fun checkModuleUpdates(): Response {
         if (Jobs.running) return Response.error(409, "another install is running")
         AppUpdates.maybeCheckAsync(ctx, force = true)
@@ -448,6 +511,15 @@ class Dashboard(private val ctx: Context) {
         if (ids.isEmpty()) return Response.error(409, "No apps have updates available")
         ServerService.updateAll(ctx, ids)
         return Response.json(JSONObject().put("ok", true).put("ids", jsonArray(ids)))
+    }
+
+    private fun moduleConnection(id: String): Response {
+        val app = apps.catalog.firstOrNull { it.id == id && it.connection != null && apps.isInstalled(it) }
+            ?: return Response.error(404, "No module connection details")
+        val connection = checkNotNull(app.connection)
+        val password = connection.password(alpine.root) ?: return Response.error(404, "Default credentials are unavailable")
+        return Response.json(JSONObject().put("port", app.port).put("username", connection.username).put("password", password),
+            headers = mapOf("Cache-Control" to "no-store"))
     }
 
     private fun moduleAction(id: String, action: String, r: Request): Response {
@@ -527,6 +599,21 @@ class Dashboard(private val ctx: Context) {
      * An app's data for the phone taking it over (see [ServerService.move]); ?size=1 only
      * measures it. The app must be off, so its database isn't copied mid-write.
      */
+    /** Restores one module's data from an archive uploaded from the dashboard. */
+    private fun importApp(id: String, r: Request): Response {
+        val app = apps.catalog.firstOrNull { it.id == id } ?: return Response.error(404, "no module $id")
+        if (!apps.isInstalled(app)) return Response.error(409, "${app.name} isn't installed on this phone")
+        val roots = apps.archiveRoots(app, cfg, alpine, library = false)
+        val tmp = java.io.File.createTempFile("import", ".bin", ctx.cacheDir)
+        val written = try {
+            tmp.outputStream().use { if (!r.bodyTo(it)) throw java.io.IOException("upload interrupted") }
+            AppArchive.read(roots, tmp.inputStream())
+        } finally {
+            tmp.delete()
+        }
+        return Response.json(JSONObject().put("ok", true).put("bytes", written))
+    }
+
     private fun exportApp(id: String, r: Request, peer: Peer?): Response {
         if (peer == null) return Response.error(403, "Only other phones in the cluster can copy an app's data")
         val app = apps.catalog.firstOrNull { it.id == id } ?: return Response.error(404, "no module $id")
@@ -544,6 +631,73 @@ class Dashboard(private val ctx: Context) {
             return Response.error(409, "Turn ${app.name} off on ${cluster.name} first")
         }
         return Response(200, ByteArray(0), "application/octet-stream", stream = { AppArchive.write(roots, it) })
+    }
+
+    /** Streams one archive: every installed app's data, the Tailscale state and the app prefs. */
+    private fun backup(): Response {
+        val roots = Backup.roots(apps, cfg, alpine, paths)
+        return Response(200, ByteArray(0), "application/octet-stream", stream = { AppArchive.write(roots, it) })
+    }
+
+    /** Restores an archive from [backup] (or the phone's own export). Overwrites module data. */
+    private fun restore(r: Request): Response {
+        val roots = Backup.roots(apps, cfg, alpine, paths)
+        val tmp = java.io.File.createTempFile("restore", ".bin", ctx.cacheDir)
+        val written = try {
+            tmp.outputStream().use { r.bodyTo(it) }
+            AppArchive.read(roots, tmp.inputStream())
+        } finally {
+            tmp.delete()
+        }
+        return Response.json(JSONObject().put("ok", true).put("bytes", written))
+    }
+
+    /** The update preferences, plus the recommended values so the UI can offer a reset. */
+    private fun updatePrefsJson(cfg: Config): JSONObject {
+        val p = cfg.updatePrefs
+        val r = UpdatePrefsCore.RECOMMENDED
+        return JSONObject()
+            .put("channel", p.channel)
+            .put("checkEveryHours", p.checkEveryHours)
+            .put("notify", p.notify)
+            .put("autoDownload", p.autoDownload)
+            .put("autoInstall", p.autoInstall)
+            .put("checkOnStart", p.checkOnStart)
+            .put("checkOnWifi", p.checkOnWifi)
+            .put("wifiOnly", p.wifiOnly)
+            .put("keepApk", p.keepApk)
+            .put("sound", p.sound)
+            .put("intervals", org.json.JSONArray(UpdatePrefsCore.INTERVALS))
+            .put(
+                "recommended",
+                JSONObject().put("channel", r.channel).put("checkEveryHours", r.checkEveryHours)
+                    .put("notify", r.notify).put("autoDownload", r.autoDownload).put("autoInstall", r.autoInstall)
+                    .put("checkOnStart", r.checkOnStart).put("checkOnWifi", r.checkOnWifi)
+                    .put("wifiOnly", r.wifiOnly).put("keepApk", r.keepApk).put("sound", r.sound),
+            )
+    }
+
+    /** Applies a partial update; `{ "reset": true }` restores the recommended values. */
+    private fun saveUpdatePrefs(cfg: Config, body: JSONObject) {
+        if (body.optBoolean("reset")) {
+            cfg.updatePrefs = UpdatePrefsCore.RECOMMENDED
+            return
+        }
+        val cur = cfg.updatePrefs
+        cfg.updatePrefs = UpdatePrefsCore.normalize(
+            UpdatePrefs(
+                channel = body.optString("channel", cur.channel),
+                checkEveryHours = body.optInt("checkEveryHours", cur.checkEveryHours),
+                notify = body.optBoolean("notify", cur.notify),
+                autoDownload = body.optBoolean("autoDownload", cur.autoDownload),
+                autoInstall = body.optBoolean("autoInstall", cur.autoInstall),
+                checkOnStart = body.optBoolean("checkOnStart", cur.checkOnStart),
+                checkOnWifi = body.optBoolean("checkOnWifi", cur.checkOnWifi),
+                wifiOnly = body.optBoolean("wifiOnly", cur.wifiOnly),
+                keepApk = body.optBoolean("keepApk", cur.keepApk),
+                sound = body.optBoolean("sound", cur.sound),
+            ),
+        )
     }
 
     /** Takes over app or deployment [id] from another phone; runs as a job on this phone. */
@@ -603,12 +757,16 @@ class Dashboard(private val ctx: Context) {
         .put("tags", cfg.tailscaleTags)
         .put("serve", cfg.tailscaleServe)
         .put("proxy", cfg.tailscaleProxy)
+        .put("doh", cfg.tailscaleDoh)
+        .put("dohPath", DohCore.PATH)
         .put("proxyPort", Tailscale.PROXY_PORT)
         .put("status", if (cfg.tailscaleEnabled) tailscale.status() else JSONObject().put("state", "Stopped"))
 
     private fun tailscaleRoute(r: Request, seg: List<String>): Response {
         if (r.method == "GET" && seg.isEmpty()) return Response.json(tailscaleJson())
         if (r.method != "POST") return Response.error(404, "No such Tailscale endpoint")
+        // The DoH self-test only needs AdGuard Home, so it runs even before Tailscale is up.
+        if (seg == listOf("doh-test")) return dohTest()
         if (!cfg.tailscaleEnabled || daemon("tailscaled") == null) return Response.error(409, "Turn on the Tailscale module first")
         when (seg) {
             emptyList<String>() -> {
@@ -626,6 +784,16 @@ class Dashboard(private val ctx: Context) {
     }
 
     private fun background(block: () -> Unit) = Thread(block, "tailscale-up").apply { isDaemon = true; start() }
+
+    /** Sends a real query through the DoH path (AdGuard Home) so the user can check it works. */
+    private fun dohTest(): Response {
+        val query = DohCore.query("example.com")
+        val answer = Doh.forward(query, Doh.UPSTREAM_PORT)
+            ?: return Response.error(502, "AdGuard Home didn't answer on 127.0.0.1:${Doh.UPSTREAM_PORT}")
+        val rcode = DohCore.rcode(answer)
+        if (rcode != 0) return Response.error(502, "The DNS server answered with error code $rcode")
+        return Response.json(JSONObject().put("ok", true).put("bytes", answer.size).put("rcode", rcode).put("path", DohCore.PATH))
+    }
 
     /** Validates and saves Tailscale settings present in [body]; returns an error, or null. */
     private fun saveTailscale(body: JSONObject): Response? {
@@ -646,6 +814,7 @@ class Dashboard(private val ctx: Context) {
         cfg.tailscaleServe = serve
         if (body.has("exitNode")) cfg.tailscaleExitNode = body.optBoolean("exitNode")
         if (body.has("proxy")) cfg.tailscaleProxy = body.optBoolean("proxy")
+        if (body.has("doh")) cfg.tailscaleDoh = body.optBoolean("doh")
         // An empty key keeps the saved one; "clearAuthKey" forgets it.
         body.optString("authKey").trim().takeIf { it.isNotEmpty() }?.let { cfg.tailscaleAuthKey = it }
         if (body.optBoolean("clearAuthKey")) cfg.tailscaleAuthKey = ""

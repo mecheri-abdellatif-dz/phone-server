@@ -17,6 +17,96 @@ test('module update calls the selected-phone API and recovers its button after f
   assert.equal(calls[0].path, 'modules/jellyfin/update'); assert.equal(calls[0].options.method, 'POST');
   assert.equal(button.disabled, false);
 });
+test('release notes become a tidy grouped changelog', () => {
+  const start = script.indexOf('function releaseNotesHtml(notes, version, url)');
+  const fn = script.slice(start, script.indexOf('\n}', start) + 2);
+  const context = vm.createContext({esc: s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]))});
+  vm.runInContext(fn + '\nthis.releaseNotesHtml = releaseNotesHtml;', context);
+  const body = [
+    "## What's Changed",
+    '* fix: serialize apk runs by @beta700 in https://github.com/beta700/homedroid/pull/21',
+    '* feat: update center by @beta700 in https://github.com/beta700/homedroid/pull/22',
+    '* chore: release 0.9.8.2 (9082) by @beta700 in https://github.com/beta700/homedroid/pull/24',
+    '**Full Changelog**: https://github.com/beta700/homedroid/compare/v0.9.8.1...v0.9.8.2',
+  ].join('\n');
+  const html = context.releaseNotesHtml(body, '0.9.8.2', 'https://github.com/beta700/homedroid/releases/tag/v0.9.8.2');
+  assert.match(html, /3 changes in 0\.9\.8\.2/);
+  assert.match(html, />New</);
+  assert.match(html, />Fixes</);
+  assert.match(html, /serialize apk runs/);
+  assert.match(html, /#21/);
+  assert.doesNotMatch(html, /@beta700/);
+  assert.match(html, /Full changelog/);
+  assert.equal(context.releaseNotesHtml('', 'x'), '');
+});
+test('app updater flags older versions as downgrades', () => {
+  const start = script.indexOf('function verNewer(a, b)');
+  const fn = script.slice(start, script.indexOf('\n}', start) + 2);
+  const context = vm.createContext({});
+  vm.runInContext(fn + '\nthis.verNewer = verNewer;', context);
+  assert.equal(context.verNewer('0.9.7.1', '0.9.7'), true);
+  assert.equal(context.verNewer('0.9.7', '0.9.7.1'), false);
+  assert.equal(context.verNewer('0.9.5', '0.9.3'), true);
+  assert.equal(context.verNewer('0.9.3', '0.9.5'), false);
+  assert.equal(context.verNewer('0.9.3', '0.9.3'), false);
+});
+test('the author signature renders the monogram and name', () => {
+  const start = script.indexOf('function authorSignature(compact)');
+  const fn = script.slice(start, script.indexOf('\n}', start) + 2);
+  const context = vm.createContext({});
+  vm.runInContext(fn + '\nthis.authorSignature = authorSignature;', context);
+  const html = context.authorSignature();
+  assert.match(html, /Mecheri Abdellatif/);
+  assert.match(html, /sig-mono/);
+  assert.match(html, />MA</);
+  assert.match(html, /Maintained by/);
+});
+test('the update card offers the full update settings form', () => {
+  assert.match(script, /id="updatePrefsForm"/);
+  assert.match(script, /api\('update\/prefs'/);
+  assert.match(script, /id="updPrefsReset"/);
+  for (const field of ['channel', 'checkEveryHours', 'notify', 'autoDownload', 'wifiOnly', 'autoInstall', 'keepApk', 'sound']) {
+    assert.ok(script.includes(`'${field}'`) || script.includes(`name="${field}"`), field);
+  }
+});
+test('installing a chosen older version confirms the downgrade first', async () => {
+  const start = script.indexOf('  async updInstallVersion()');
+  const method = script.slice(start, script.indexOf('\n  updUpload:', start));
+  const fnStart = script.indexOf('function verNewer(a, b)');
+  const fn = script.slice(fnStart, script.indexOf('\n}', fnStart) + 2);
+  const calls = [], asked = [];
+  const context = vm.createContext({
+    update: {version: '0.9.5', releases: [{version: '0.9.3'}, {version: '0.9.5'}]},
+    $: () => ({value: '0.9.3'}),
+    ask: async q => { asked.push(q); return true; },
+    api: async (path, options) => { calls.push({path, options}); },
+    toast: () => {}, renderUpdate: () => {},
+  });
+  vm.runInContext(fn, context);
+  await vm.runInContext(`const ACT = {${method}}; ACT.updInstallVersion()`, context);
+  assert.equal(asked.length, 1);
+  assert.match(asked[0].title, /Downgrade to 0\.9\.3/);
+  assert.equal(calls[0].path, 'update/install?version=0.9.3');
+  assert.equal(calls[0].options.method, 'POST');
+});
+test('installing the newest version skips the downgrade prompt', async () => {
+  const start = script.indexOf('  async updInstallVersion()');
+  const method = script.slice(start, script.indexOf('\n  updUpload:', start));
+  const fnStart = script.indexOf('function verNewer(a, b)');
+  const fn = script.slice(fnStart, script.indexOf('\n}', fnStart) + 2);
+  const calls = [], asked = [];
+  const context = vm.createContext({
+    update: {version: '0.9.5', releases: [{version: '0.9.5'}]},
+    $: () => ({value: '0.9.5'}),
+    ask: async q => { asked.push(q); return true; },
+    api: async (path, options) => { calls.push({path, options}); },
+    toast: () => {}, renderUpdate: () => {},
+  });
+  vm.runInContext(fn, context);
+  await vm.runInContext(`const ACT = {${method}}; ACT.updInstallVersion()`, context);
+  assert.equal(asked.length, 0);
+  assert.equal(calls[0].path, 'update/install?version=0.9.5');
+});
 test('SSH command and setup guides use the selected phone port', async () => {
   const elements = new Map();
   const element = s => { if (!elements.has(s)) elements.set(s, {textContent: ''}); return elements.get(s); };
@@ -29,6 +119,35 @@ test('SSH command and setup guides use the selected phone port', async () => {
   vm.runInContext(guides, context);
   const tunnel = vm.runInContext('GUIDES.tunnel.steps.at(-1).html()', context); // ext is needed by this step
   assert.match(tunnel, /port 2222/);
+});
+test('the Mosquitto card localizes connection details and reads them on demand', async () => {
+  const start = script.indexOf('// ---- Modules');
+  const end = script.indexOf('const findMod =', start);
+  const requests = [], errors = [], form = {innerHTML: '', replaceChildren() { this.innerHTML = ''; }};
+  const dialog = {showModal() { this.open = true; }};
+  const ctx = vm.createContext({
+    esc: s => String(s ?? '').replaceAll('<', '&lt;'), icon: () => '', badge: () => '', GUIDES: {},
+    hostFor: () => 'remote-phone.local', toast: message => errors.push(message), navigator: {language: 'pt-BR'},
+    api: async path => { requests.push(path); return {port: 18830, username: 'homedroid', password: '<secret>'}; },
+    $: selector => selector === '#modal' ? dialog : form,
+  });
+  vm.runInContext(script.slice(start, end), ctx);
+  const card = vm.runInContext(`modules = {job: {running: false}}; modCard({id: 'mosquitto', name: 'Eclipse Mosquitto',
+    kind: 'app', installed: true, enabled: true, port: 18830, openable: false, hasConnection: true})`, ctx);
+  assert.match(card, /Broker MQTT.*automação residencial/);
+  assert.match(card, /Dados de conexão/);
+  assert.doesNotMatch(card, />Open</);
+  assert.deepEqual(requests, []);
+  const action = script.slice(script.indexOf('  modConnection: b =>'), script.indexOf('  async updateMod(b)'));
+  await vm.runInContext(`const testActions = {${action}}; testActions.modConnection({dataset: {id: 'mosquitto'}})`, ctx);
+  assert.deepEqual(requests, ['modules/mosquitto/connection']);
+  assert.equal(dialog.open, true);
+  assert.match(form.innerHTML, /remote-phone\.local/);
+  assert.match(form.innerHTML, /Senha padrão/);
+  assert.match(form.innerHTML, /&lt;secret>/);
+  assert.deepEqual(errors, []);
+  dialog.onclose();
+  assert.equal(form.innerHTML, '');
 });
 test('module cards render all five update states and header Update all controls', () => {
   const start = script.indexOf('// ---- Modules');
@@ -98,11 +217,32 @@ test('module cards render all five update states and header Update all controls'
   assert.match(actsCur, /All up to date/);
   assert.match(actsCur, /data-act="updateAllMods" disabled>/);
 });
+test('the module catalog uses bundled app logos and meaningful fallback glyphs', () => {
+  const start = script.indexOf('// ---- Modules');
+  const end = script.indexOf('const findMod =', start);
+  const context = vm.createContext({icon: name => `<i-${name}/>`});
+  vm.runInContext(script.slice(start, end) + '\nthis.exports = {moduleAvatar, MODULE_LOGOS};', context);
+  const {moduleAvatar, MODULE_LOGOS} = context.exports;
+  const logoDir = 'app/src/main/assets/module-icons';
+  const apps = JSON.parse(fs.readFileSync('app/src/main/assets/apps.json', 'utf8'));
+  for (const {id} of apps) assert.match(moduleAvatar(id), /<img |<i-[a-z]+\/>/);
+  const bundled = fs.readdirSync(logoDir).filter(name => name.endsWith('.png')).sort();
+  assert.deepEqual(bundled, [...MODULE_LOGOS].map(id => `${id}.png`).sort());
+  assert.match(moduleAvatar('jellyfin'), /src="\/module-icons\/jellyfin\.png" alt=""/);
+  assert.match(moduleAvatar('aria2'), /<i-download\/>/);
+  assert.match(moduleAvatar('ssh'), /<i-terminal\/>/);
+  assert.match(moduleAvatar('"/untrusted'), /<i-modules\/>/);
+});
 test('renderModules triggers ?check=1 once per selected phone and retries after failure', async () => {
   const start = script.indexOf('// ---- Modules');
   const end = script.indexOf('const findMod =', start);
   const modSlice = script.slice(start, end);
   const calls = [];
+  const elements = new Map();
+  function element(id) {
+    if (!elements.has(id)) elements.set(id, {value: '', classList: {toggle(_, hidden) { this.hidden = hidden; }}});
+    return elements.get(id);
+  }
   let failNext = true;
   const ctx = vm.createContext({
     esc: String,
@@ -111,26 +251,39 @@ test('renderModules triggers ?check=1 once per selected phone and retries after 
     appUrl: p => `http://host:${p}`,
     GUIDES: {},
     tailscaleInfo: () => '',
-    setHTML() {},
+    setHTML(el, html) { el.html = html; },
     renderJob() {},
-    $: () => ({}),
+    $: element,
     node: null,
     api: async path => {
       calls.push(path);
       if (failNext) { failNext = false; throw new Error('Offline'); }
-      return {core: [], apps: [], job: {running: false}, updateChecking: false};
+      return {core: [{name: "Zulu", id: "z"}, {name: "alpha", id: "a"}], apps: [{name: "Beta", id: "app-z"}], job: {running: false}, updateChecking: false};
     },
   });
-  vm.runInContext(modSlice + '\nthis.exports = {renderModules, setNodeVal: n => { node = n; }};', ctx);
+  vm.runInContext(modSlice + '\nmodCard = x => x.name + "|"; this.exports = {drawModuleList, renderModules, setNodeVal: n => { node = n; }};', ctx);
   const {renderModules, setNodeVal} = ctx.exports;
 
   await assert.rejects(() => renderModules(), /Offline/);
   await renderModules();
   await renderModules();
+  assert.equal(element('#modCore').html, 'alpha|Zulu|');
+  assert.equal(element('#modApps').html, 'Beta|');
+  element('#modSearch').value = ' Z ';
+  ctx.exports.drawModuleList();
+  assert.equal(element('#modCore').html, 'Zulu|');
+  assert.equal(element('#modApps').html, 'Beta|');
+  element('#modSearch').value = 'missing';
   setNodeVal('phone-2');
   await renderModules();
   await renderModules();
 
+  assert.equal(element('#modCoreHeading').classList.hidden, true);
+  assert.equal(element('#modAppsHeading').classList.hidden, true);
+  assert.equal(element('#modNoMatches').classList.hidden, false);
+  element('#modSearch').value = '';
+  ctx.exports.drawModuleList();
+  assert.equal(element('#modCore').html, 'alpha|Zulu|');
   assert.deepEqual(calls, ['modules?check=1', 'modules?check=1', 'modules', 'modules?check=1', 'modules']);
 });
 test('checkModUpdates and updateAllMods call expected APIs, prompt cleanly and recover button state', async () => {
@@ -151,8 +304,7 @@ test('checkModUpdates and updateAllMods call expected APIs, prompt cleanly and r
     modules: {core: [], job: {running: false}, apps},
     $: () => ({}),
     setHTML() {},
-    modCard: () => '',
-    renderModAppsActsMarkup: () => '',
+    drawModuleList() {},
     toast: (msg, bad) => toasts.push({msg, bad: !!bad}),
     refresh: () => { refreshed++; },
     ask: async opts => { prompts.push(opts); return askResult; },

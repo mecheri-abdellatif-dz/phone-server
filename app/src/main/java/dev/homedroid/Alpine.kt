@@ -8,6 +8,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import kotlin.concurrent.withLock
 
 /**
  * Alpine Linux userland run through proot. Nothing is downloaded until something needs it.
@@ -50,7 +51,7 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
             if (File(LINKER_CONFIG).canRead()) addAll(listOf("-b", LINKER_CONFIG))
             addAll(listOf("-b", paths.libDir.path))
         }
-        // With storage access, every volume shows up at its usual /storage/... path.
+        // With storage access, expose each volume at the path Android makes accessible.
         if (Storage.hasAccess(ctx)) for (v in Storage.volumes(ctx)) addAll(listOf("-b", v.root.path))
         for ((host, guest) in binds) addAll(listOf("-b", "$host:$guest"))
         add("/usr/bin/env")
@@ -118,19 +119,29 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
      * ([repairTrust]) and the script runs once more.
      */
     fun run(script: String, log: (String) -> Unit, env: Map<String, String> = emptyMap()): Int {
-        val seen = StringBuilder()
-        val tee: (String) -> Unit = { line -> if (seen.length < 64 * 1024) seen.append(line).append('\n'); log(line) }
-        var rc = runOnce(script, tee, env)
-        var stage = 0
-        while (rc != 0 && stage < 2 && AlpineTrustCore.runsApk(script) &&
-            AlpineTrustCore.isTlsTrustError(seen.toString())
-        ) {
-            stage++
-            if (!repairTrust(stage, log)) continue
-            seen.setLength(0)
-            rc = runOnce(script, tee, env)
+        val needsLock = AlpineTrustCore.runsApk(script)
+        var attempt = 0
+        while (true) {
+            val seen = StringBuilder()
+            val tee: (String) -> Unit = { line -> if (seen.length < 64 * 1024) seen.append(line).append('\n'); log(line) }
+            val work = {
+                var rc = runOnce(script, tee, env)
+                var stage = 0
+                while (rc != 0 && stage < 2 && needsLock && AlpineTrustCore.isTlsTrustError(seen.toString())) {
+                    stage++
+                    if (!repairTrust(stage, log)) continue
+                    seen.setLength(0)
+                    rc = runOnce(script, tee, env)
+                }
+                rc
+            }
+            // One apk at a time: the update check, an install script and an upgrade share the database.
+            val rc = if (needsLock) apkLock.withLock { work() } else work()
+            if (rc == 0 || !needsLock || attempt >= APK_LOCK_RETRIES || !ApkLockCore.isLockError(seen.toString())) return rc
+            attempt++
+            log("apk's database is busy; retrying (${attempt}/$APK_LOCK_RETRIES)…")
+            Thread.sleep(400L * attempt)
         }
-        return rc
     }
 
     private fun runOnce(script: String, log: (String) -> Unit, env: Map<String, String>): Int {
@@ -334,6 +345,15 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
     companion object {
         private const val BRANCH = "3.24"
         private const val VERSION = "3.24.2"
+
+        /**
+         * apk keeps a single database per rootfs, so two apk runs at once fail with
+         * "Unable to lock database: Resource temporarily unavailable". Every apk script in the
+         * process shares this lock, and [run] retries on top if another process (a stale one)
+         * still holds it.
+         */
+        private val apkLock = java.util.concurrent.locks.ReentrantLock()
+        private const val APK_LOCK_RETRIES = 4
 
         @Volatile
         private var cachedSeccomp: Boolean? = null

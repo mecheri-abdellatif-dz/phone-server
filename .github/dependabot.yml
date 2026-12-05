@@ -1,0 +1,14 @@
+version: 2
+# Dependabot alerts and update PRs for the few ecosystems this project uses.
+# The release workflow (release.yml) additionally runs govulncheck before publishing
+# any release the app can auto-update to.
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5

@@ -12,7 +12,17 @@ async function fixture(t) {
     const res = await fetch(base + '/api/' + route, {method, headers: {...(auth ? {Authorization: 'Bearer demo'} : {}), ...(body === undefined ? {} : {'Content-Type': 'application/json'})}, body: body === undefined ? undefined : JSON.stringify(body)});
     return {status: res.status, data: await res.json(), headers: res.headers};
   };
-  return {base, server, request, logs};
+  async function waitFor(route, ready) {
+    const deadline = performance.now() + 5000;
+    do {
+      const {status, data} = await request(route);
+      assert.equal(status, 200, route);
+      if (ready(data)) return data;
+      await sleep(15);
+    } while (performance.now() < deadline);
+    assert.fail(`${route} did not reach the expected state`);
+  }
+  return {base, server, request, logs, waitFor};
 }
 test('mock serves CSP dashboard/vendor assets, login cookies, and explicit unknown-route errors', async t => {
   const f = await fixture(t);
@@ -25,6 +35,83 @@ test('mock serves CSP dashboard/vendor assets, login cookies, and explicit unkno
   assert.equal((await fetch(f.base + '/api/status', {headers: {Cookie: cookie}})).status, 200);
   assert.equal((await f.request('missing')).status, 404); assert.match(f.logs[0], /Unhandled GET \/api\/missing/);
   assert.equal((await fetch(f.base + '/vendor/%2e%2e%2fDashboard.kt')).status, 404);
+});
+test('mock direct share uses one-use invites and exchanges only browser descriptions', async t => {
+  const f = await fixture(t);
+  const request = async (action, body, headers = {}, route = `direct-share/${action}`) => {
+    const res = await fetch(`${f.base}/api/${route}`, {method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-Homedroid-Request': '1', ...headers}, body: JSON.stringify(body)});
+    return {status: res.status, data: await res.json(), headers: res.headers};
+  };
+  const admin = {Authorization: 'Bearer demo'};
+  assert.equal((await request('create', {})).status, 401);
+  assert.equal((await request('create', {}, {...admin, Origin: 'https://example.org'})).status, 403);
+  assert.equal((await request('create', {}, {...admin, 'Content-Type': 'text/plain'})).status, 400);
+  assert.equal((await request('create', {}, admin, 'direct-share/create?token=not-accepted')).status, 400);
+  assert.equal((await request('create', {file: 'x'.repeat(65_536)}, admin)).status, 400);
+  const created = await request('create', {}, admin);
+  assert.equal(created.status, 200);
+  assert.equal(created.headers.get('cache-control'), 'no-store');
+  assert.match(created.data.room, /^[a-f0-9]{32}$/);
+  assert.match(created.data.token, /^[a-f0-9]{64}$/);
+  const {room, invite} = created.data;
+  const host = {room, token: created.data.token};
+  const access = {room, token: invite};
+  assert.deepEqual((await request('poll', host)).data, {joined: false, description: null, closed: false});
+  assert.equal((await request('poll', access)).status, 404);
+  assert.equal((await request('join', access, {'X-Homedroid-Request': ''})).status, 403);
+  const joined = await request('join', access);
+  assert.equal(joined.status, 200);
+  assert.notEqual(joined.data.token, invite);
+  const guest = {room, token: joined.data.token};
+  assert.equal((await request('join', access)).status, 404);
+  const sdp = ['v=0', 'm=application 9 UDP/DTLS/SCTP webrtc-datachannel',
+    `a=fingerprint:sha-256 ${Array(32).fill('C4').join(':')}`, ''].join('\r\n');
+  const offer = {type: 'offer', sdp}, answer = {type: 'answer', sdp};
+  assert.equal((await request('signal', {...guest, description: answer})).status, 409);
+  assert.equal((await request('signal', {...host, description: offer, file: 'file upload'})).status, 400);
+  assert.equal((await request('signal', {...host, description: offer})).status, 200);
+  assert.deepEqual((await request('poll', guest)).data.description, offer);
+  assert.equal((await request('poll', host)).data.description, null);
+  assert.equal((await request('signal', {...guest, description: answer})).status, 200);
+  assert.deepEqual((await request('poll', host)).data.description, answer);
+  assert.equal((await request('leave', guest)).status, 200);
+  assert.deepEqual((await request('poll', host)).data, {joined: true, description: null, closed: true});
+  const {members} = (await f.request('cluster')).data;
+  assert.equal((await request('poll', host, admin, `nodes/${members[0].id}/direct-share/poll`)).status, 404);
+});
+test('mock guest devices only discover active browsers on the sharing origin', async t => {
+  const f = await fixture(t);
+  async function call(action, body, headers = {}) {
+    const response = await fetch(f.base + '/api/direct-share/' + action, {
+      method: 'POST', headers: {Origin: f.base, 'Content-Type': 'application/json', 'X-Homedroid-Request': '1', ...headers},
+      body: JSON.stringify(body),
+    });
+    return {status: response.status, data: await response.json()};
+  }
+  assert.equal((await call('enter', {kind: 'computer'}, {Origin: 'http://alien.test'})).status, 403);
+  const first = (await call('enter', {kind: 'computer'})).data;
+  const second = (await call('enter', {kind: 'phone'})).data;
+  const observed = await call('devices', first);
+  assert.deepEqual(observed.data.peers, [{id: second.device, kind: 'phone', busy: false}]);
+  const host = (await call('connect', {...first, peer: second.device})).data;
+  const guest = (await call('devices', second)).data.connection;
+  assert.equal(host.host, true);
+  assert.equal(guest.host, false);
+  assert.equal(guest.room, host.room);
+  assert.notEqual(guest.token, host.token);
+  assert.equal((await call('depart', first)).status, 200);
+  assert.deepEqual((await call('devices', second)).data, {peers: [], connection: null});
+});
+
+test('mock serves bundled module logo PNGs on the dashboard origin', async t => {
+  const f = await fixture(t);
+  const response = await fetch(f.base + '/module-icons/jellyfin.png');
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('content-type'), 'image/png');
+  assert.equal(Buffer.from(await response.arrayBuffer()).subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+  assert.equal((await fetch(f.base + '/module-icons/missing.png')).status, 404);
+  assert.equal((await fetch(f.base + '/module-icons/%2e%2e%2fapps.json')).status, 404);
 });
 test('mock reads every dashboard page with Kotlin-shaped fixtures and independent phones', async t => {
   const f = await fixture(t);
@@ -53,16 +140,93 @@ test('mock validates and persists SSH/DNS settings, including server errors and 
   const changed = await f.request('settings', 'POST', {password: 'new-demo-password', currentPassword: 'demo'}); assert.equal(changed.status, 200); assert.ok(changed.headers.get('set-cookie'));
   assert.equal((await f.request('status')).status, 401);
 });
+test('Mosquitto keeps its connection credentials out of polled status', async t => {
+  const f = await fixture(t);
+  const route = 'modules/mosquitto/connection';
+  assert.equal((await f.request(route, 'GET', undefined, false)).status, 401);
+  assert.equal((await f.request(route)).status, 404);
+  assert.equal((await f.request('modules/mosquitto/install', 'POST')).status, 200);
+  await f.waitFor('job', data => !data.running);
+  const broker = (await f.request('modules')).data.apps.find(a => a.id === 'mosquitto');
+  assert.equal(broker.hasConnection, true);
+  assert.equal(broker.openable, false);
+  assert.equal(broker.password, undefined);
+  const connection = await f.request(route);
+  assert.equal(connection.status, 200);
+  assert.equal(connection.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(connection.data, {port: 18830, username: 'homedroid', password: 'mock-default-password'});
+});
+test('the DoH self-test reports a working resolver', async t => {
+  const f = await fixture(t);
+  const r = await f.request('tailscale/doh-test', 'POST');
+  assert.equal(r.status, 200);
+  assert.equal(r.data.ok, true);
+  assert.equal(r.data.rcode, 0);
+});
+test('services can be stopped and started from the overview controls', async t => {
+  const f = await fixture(t);
+  const svcs = (await f.request('services')).data;
+  const svc = svcs.find(s => s.state === 'running') || svcs[0];
+  assert.equal((await f.request(`services/${svc.name}/stop`, 'POST')).status, 200);
+  assert.equal((await f.request('services')).data.find(s => s.name === svc.name).state, 'stopped');
+  assert.equal((await f.request(`services/${svc.name}/start`, 'POST')).status, 200);
+  assert.equal((await f.request('services')).data.find(s => s.name === svc.name).state, 'running');
+  assert.equal((await f.request('services/nope/stop', 'POST')).status, 404);
+});
 test('module update shares the install progress job and rejects overlapping work', async t => {
   const f = await fixture(t);
   assert.equal((await f.request('modules/jellyfin/update', 'POST')).status, 200);
   const started = (await f.request('job')).data; assert.equal(started.running, true); assert.match(started.title, /Updating Jellyfin/);
   assert.equal((await f.request('modules/jellyfin/update', 'POST')).status, 409);
-  await sleep(40);
-  const finished = (await f.request('job')).data; assert.equal(finished.running, false); assert.ok(finished.log.includes('Done'));
+  const finished = await f.waitFor('job', data => !data.running);
+  assert.ok(finished.log.includes('Done'));
   assert.ok(f.server.state.self.apps.find(a => a.def.id === 'jellyfin').updatedAt);
   assert.equal(f.server.state.self.apps.find(a => a.def.id === 'jellyfin').update.status, 'current');
   assert.equal((await f.request('modules/immich/update', 'POST')).status, 409);
+});
+test('app updater lists every release and installs a chosen older one', async t => {
+  const f = await fixture(t);
+  const view = (await f.request('update')).data;
+  assert.equal(view.version, '0.9.4');
+  assert.deepEqual(view.releases.map(r => r.version), ['0.9.5', '0.9.4', '0.9.3']);
+  assert.equal(view.latest.version, '0.9.5');
+  assert.equal(view.available, true);
+  assert.equal((await f.request('update/install?version=0.9.3', 'POST')).status, 200);
+  assert.equal((await f.request('update/install?version=0.9.3', 'POST')).status, 409);
+  await sleep(60);
+  assert.equal((await f.request('status')).data.version, '0.9.3');
+  assert.equal((await f.request('update')).data.available, true);
+  assert.equal((await f.request('update/install?version=1.2.3', 'POST')).status, 404);
+});
+test('a download-only update waits until it is installed', async t => {
+  const f = await fixture(t);
+  assert.equal((await f.request('update/apply', 'POST')).status, 409);
+  assert.equal((await f.request('update/install?download=1', 'POST')).status, 200);
+  await sleep(50);
+  assert.equal((await f.request('update')).data.ready, true);
+  assert.equal((await f.request('update/apply', 'POST')).status, 200);
+  await sleep(50);
+  const done = (await f.request('update')).data;
+  assert.equal(done.ready, false);
+  assert.equal(done.version, '0.9.5');
+});
+test('update preferences round-trip with recommended defaults', async t => {
+  const f = await fixture(t);
+  const d = (await f.request('update/prefs')).data;
+  assert.equal(d.channel, 'stable');
+  assert.equal(d.checkEveryHours, 6);
+  assert.equal(d.notify, true);
+  assert.equal(d.autoDownload, false);
+  assert.equal(d.wifiOnly, true);
+  assert.deepEqual(d.intervals, [0, 1, 3, 6, 12, 24]);
+  const saved = (await f.request('update/prefs', 'POST', {autoDownload: true, channel: 'beta', checkEveryHours: 3})).data;
+  assert.equal(saved.autoDownload, true);
+  assert.equal(saved.channel, 'beta');
+  assert.equal(saved.checkEveryHours, 3);
+  assert.equal(saved.wifiOnly, true);
+  const reset = (await f.request('update/prefs', 'POST', {reset: true})).data;
+  assert.equal(reset.channel, 'stable');
+  assert.equal(reset.autoDownload, false);
 });
 test('module check-updates and update-all update only eligible outdated apps sequentially', async t => {
   const f = await fixture(t);
@@ -79,9 +243,7 @@ test('module check-updates and update-all update only eligible outdated apps seq
   assert.deepEqual(batch.data.ids, ['jellyfin', 'adguard']);
   assert.equal((await f.request('modules/update-all', 'POST', {})).status, 409);
   assert.equal((await f.request('modules/check-updates', 'POST')).status, 409);
-  await sleep(80);
-  const after = (await f.request('modules')).data;
-  assert.equal(after.job.running, false);
+  const after = await f.waitFor('modules', data => !data.job.running);
   assert.ok(after.job.log.some(l => l.includes('Updating (1/2): Jellyfin')));
   assert.ok(after.job.log.some(l => l.includes('Updating (2/2): AdGuard Home')));
   assert.equal(after.apps.find(a => a.id === 'jellyfin').update.status, 'current');
@@ -92,9 +254,7 @@ test('module check-updates and update-all update only eligible outdated apps seq
   const check = await f.request('modules/check-updates', 'POST');
   assert.equal(check.status, 200);
   assert.equal(check.data.updateChecking, true);
-  await sleep(40);
-  const rechecked = (await f.request('modules')).data;
-  assert.equal(rechecked.updateChecking, false);
+  const rechecked = await f.waitFor('modules', data => !data.updateChecking);
   assert.equal(rechecked.apps.find(a => a.id === 'homeassistant').update.status, 'outdated');
 });
 test('mock file upload, collision, move, cross-phone transfer, download and delete mutate memory', async t => {
@@ -126,19 +286,25 @@ test('mock camera provides decodable media, state transitions, audio chunks and 
 });
 test('mock network jobs, AI streaming/downloads/routines and deployments complete', async t => {
   const f = await fixture(t);
-  await f.request('network/run/http', 'POST', {url: 'https://example.com'}); await sleep(30);
-  assert.equal((await f.request('network')).data.jobs[0].result.Status, 200);
-  await f.request('network/run/ping', 'POST', {host: 'denied'}); await sleep(30);
-  assert.equal((await f.request('network')).data.jobs.find(j => j.kind === 'ping').tcpFallback, true);
+  const {waitFor} = f;
+  assert.equal((await f.request('network/run/http', 'POST', {url: 'https://example.com'})).status, 200);
+  const http = await waitFor('network', data => data.jobs[0]?.result);
+  assert.equal(http.jobs[0].result.Status, 200);
+  assert.equal((await f.request('network/run/ping', 'POST', {host: 'denied'})).status, 200);
+  const ping = await waitFor('network', data => data.jobs.some(j => j.kind === 'ping' && !j.running));
+  assert.equal(ping.jobs.find(j => j.kind === 'ping').tcpFallback, true);
   const ai = (await f.request('ai')).data;
   const chat = await fetch(f.base + '/api/ai/chat', {method: 'POST', headers: {Authorization: 'Bearer demo', 'Content-Type': 'application/json'}, body: JSON.stringify({model: ai.models[0].id, messages: [{role: 'user', content: 'Hello'}]})});
   assert.equal(chat.headers.get('content-type'), 'text/event-stream'); assert.match(await chat.text(), /data: \[DONE\]/);
-  await f.request('ai/download', 'POST', {id: 'qwen2.5-0.5b'}); await sleep(100);
-  assert.equal((await f.request('ai')).data.download.state, 'done');
+  assert.equal((await f.request('ai/download', 'POST', {id: 'qwen2.5-0.5b'})).status, 200);
+  await waitFor('ai', data => data.download.state === 'done');
   const id = (await f.request('ai/routines')).data.routines[0].id;
-  await f.request(`ai/routines/${id}/run`, 'POST'); await sleep(30); assert.match((await f.request('ai/briefs')).data[0].text, /Demo brief/);
+  const previousBrief = (await f.request('ai/briefs')).data[0]?.id;
+  assert.equal((await f.request(`ai/routines/${id}/run`, 'POST')).status, 200);
+  const briefs = await waitFor('ai/briefs', data => data[0] && data[0].id !== previousBrief);
+  assert.match(briefs[0].text, /Demo brief/);
   assert.equal((await f.request('deploys', 'POST', {name: 'test', repo: 'https://example.com/test', port: 3300, runtime: 'node', env: {}})).status, 200);
-  await sleep(40); assert.ok((await f.request('deploys')).data.find(d => d.id === 'test').commit);
+  await waitFor('deploys', data => data.find(d => d.id === 'test')?.commit);
 });
 test('mock refuses to delete a library without the typed confirmation word', async t => {
   const f = await fixture(t);
@@ -159,7 +325,7 @@ test('mock includes Vaultwarden and supports installing, running, notice and log
   assert.equal(before.openable, false);
   assert.ok(before.resources?.ram);
   assert.equal((await f.request('modules/vaultwarden/install', 'POST')).status, 200);
-  await sleep(40);
+  await f.waitFor('job', data => !data.running);
   const after = (await f.request('modules')).data.apps.find(a => a.id === 'vaultwarden');
   assert.equal(after.installed, true);
   assert.ok(['starting', 'running'].includes(after.state));

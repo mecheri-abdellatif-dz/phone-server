@@ -19,7 +19,7 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" android:maxSdkVersion="32" />
     <uses-feature android:name="android.hardware.wifi.direct" android:required="false" />
-    <!-- Finding other Homedroid phones on the network (mDNS) for a cluster. -->
+    <!-- Finding other Phone Server phones on the network (mDNS) for a cluster. -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Optional fingerprint or face unlock for the app lock. -->
@@ -48,6 +48,7 @@
          blocked these silently, so on-phone AI never became ready in 0.9.0. -->
     <application
         android:allowBackup="false"
+        android:supportsRtl="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:requestLegacyExternalStorage="true"
         android:usesCleartextTraffic="true"
@@ -133,6 +134,7 @@
         </receiver>
 
         <receiver android:name=".Updater$UpdateReceiver" android:exported="false" />
+        <receiver android:name=".UpdateActionReceiver" android:exported="false" />
         <receiver android:name=".ClusterReceiver" android:exported="false" />
 
         <receiver android:name=".StatusWidget" android:exported="true" android:label="@string/widget_status_label">

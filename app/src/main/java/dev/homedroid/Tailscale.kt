@@ -27,9 +27,11 @@ class Tailscale(private val p: Paths, private val c: Config) {
         val proxy = if (c.tailscaleProxy) listOf(
             "--socks5-server=127.0.0.1:$PROXY_PORT", "--outbound-http-proxy-listen=127.0.0.1:$PROXY_PORT",
         ) else emptyList()
-        // DNS Proxy port: if AdGuard is enabled, route 53→5353 (dnsproxy) which adds ECS and forwards to AdGuard on 1053.
-        // Otherwise, route 53 directly to AdGuard (1053) as before.
-        val dnsProxyPort = if (c.isAdguardEnabled) 5353 else DNS_PORT
+        // Route DNS (53) straight to AdGuard Home (1053). The patched tailscaled
+        // dials the loopback backend from a per-client loopback address (derived
+        // from the client's tailnet IP) so AdGuard can tell tailnet clients apart
+        // instead of seeing 127.0.0.1 for every device.
+        val dnsProxyPort = DNS_PORT
         return Spec(
             "tailscaled",
             listOf(
@@ -82,7 +84,13 @@ class Tailscale(private val p: Paths, private val c: Config) {
         if (state().optString("BackendState") != "Running") return null
         val port = c.dashboardPort.toString()
         val (rc, out) = when (c.tailscaleServe) {
-            "tailnet" -> { cli(listOf("funnel", "reset"), 15); cli(listOf("serve", "--bg", "--yes", port), 20) }
+            "tailnet" -> {
+                cli(listOf("funnel", "reset"), 15)
+                val served = cli(listOf("serve", "--bg", "--yes", port), 20)
+                // DNS-over-HTTPS on the same name, for phones that set a DoH profile.
+                if (c.tailscaleDoh) cli(listOf("serve", "--bg", "--yes", "--set-path=${DohCore.PATH}", "http://127.0.0.1:${Doh.PORT}"), 20)
+                served
+            }
             "funnel" -> cli(listOf("funnel", "--bg", "--yes", port), 20)
             else -> { cli(listOf("serve", "reset"), 15); return null }
         }
@@ -126,13 +134,37 @@ class Tailscale(private val p: Paths, private val c: Config) {
             .put("peersOnline", online)
             .put("version", s.optString("Version"))
         if (dns.isNotEmpty() && c.tailscaleServe != "off" && s.optString("BackendState") == "Running") o.put("serveUrl", "https://$dns")
+        if (dns.isNotEmpty() && c.tailscaleServe == "tailnet" && c.tailscaleDoh) o.put("dohUrl", "https://$dns${DohCore.PATH}")
         s.optJSONArray("Health")?.let { o.put("health", it) }
         return o
     }
 
+    /**
+     * Tailnet devices that have an IPv4 address, as (name, 100.x.y.z). Read-only; used to
+     * register each device as a named client in AdGuard Home. Empty if tailscaled is down.
+     */
+    fun peerAddresses(): List<Pair<String, String>> {
+        val s = get("/localapi/v0/status")?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return emptyList()
+        val out = ArrayList<Pair<String, String>>()
+        fun add(o: JSONObject?) {
+            if (o == null) return
+            val name = o.optString("HostName").ifBlank {
+                o.optString("DNSName").trimEnd('.').substringBefore('.')
+            }
+            val ips = o.optJSONArray("TailscaleIPs") ?: return
+            for (i in 0 until ips.length()) {
+                val ip = ips.optString(i)
+                if (ip.isEmpty() || ip.contains(':')) continue // IPv4 only
+                out += (name.ifBlank { ip }) to ip
+            }
+        }
+        add(s.optJSONObject("Self"))
+        s.optJSONObject("Peer")?.let { peers -> peers.keys().forEach { add(peers.optJSONObject(it)) } }
+        return out
+    }
+
     /** GET on the local API over the Unix socket; null if tailscaled isn't answering. */
-    private fun get(path: String): String? = try {
-        LocalSocket().use { s ->
+    private fun get(path: String): String? = try {        LocalSocket().use { s ->
             s.connect(LocalSocketAddress(socket.path, LocalSocketAddress.Namespace.FILESYSTEM))
             s.soTimeout = 5000
             s.outputStream.write("GET $path HTTP/1.0\r\nHost: local-tailscaled.sock\r\n\r\n".toByteArray())
