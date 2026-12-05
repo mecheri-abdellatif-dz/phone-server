@@ -71,7 +71,7 @@ The direct LAN dashboard uses HTTP. Passwords, session cookies and camera traffi
 connection are not encrypted. Use the existing Tailscale HTTPS Serve or Cloudflare HTTPS
 tunnel for untrusted networks and remote access; do not expose the HTTP port directly.
 Authenticated dashboard users are administrators with shell, deployment and file access.
-proot and installed applications share Homedroid's Android UID and are not isolated
+proot and installed applications share Phone Server's Android UID and are not isolated
 security containers. Applications exposed on other ports need their own authentication.
 
 ## Validation

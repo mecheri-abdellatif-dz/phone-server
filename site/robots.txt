@@ -28,4 +28,4 @@ Allow: /
 User-agent: CCBot
 Allow: /
 
-Sitemap: https://homedroid.seltiv.com/sitemap.xml
+Sitemap: https://mecheri-abdellatif-dz.github.io/phone-server/sitemap.xml
