@@ -61,14 +61,24 @@ Creating an organisation needs the `admin:org` scope, which the local token does
    `HOMEDROID_KEY_ALIAS`, `HOMEDROID_KEY_PASSWORD`, `SYNC_TOKEN`.
 5. Change `REPO` in `Updater.kt` to the new `owner/name`, and release once from there.
 
+## Shipped
+
+- **1.0.1** — restored the control panel after the rebrand corrupted the CSRF header/ids/paths; whole-server one-file backup that reinstalls modules and restarts on restore.
+- **1.0.2** — emergency & recovery (safe mode, reset panel layout, pre-update settings snapshot, restore, update-to-latest) from the dashboard and MCP; Solver card fits phones; user-facing text is Phone Server.
+- **1.0.3** (CI) — on-phone AI runtime (`llama-runtime-<abi>.tar.gz` + `assets/llama-runtime.json`) built and shipped by `release.yml`; runtime downloaded from this repo.
+- **1.0.4 (next)** — developer workspace over MCP for OpenCode (`list_projects`, `list_project_files`, `read_project_file`, `write_project_file`, `apply_patch`, `search_project`, `run_command`, `git`), optional shared projects folder; automatic `<name>.home.arpa` rewrites for tailnet devices in AdGuard.
+
 ## Features still to build
 
 Kept here so they survive across sessions:
 
-- **DNS-over-TLS (DoT) on port 853** for Android's built-in Private DNS (DoH is done).
-- **Shizuku integration** (optional): silent installs and real downgrades through `pm install -d`.
-- **Prometheus + Grafana** modules, verified in Alpine, for monitoring.
-- **Whole-server restore UI** (the API exists; per-app Export/Import buttons are in the module cards).
-- **Full phone-fit pass** for RTL and long text (list rows are capped; other screens still need a review).
-- **Arabic for the web dashboard and website** (the Android app is done; those surfaces stay English).
-- **More MCP tools**: writing settings/update preferences, server restart, cluster and job details.
+- **AdGuard TLS**: HTTPS admin + DoH + DoT (853) using a `tailscale cert` certificate, wired into `AdGuardHome.yaml`.
+- **LAN device discovery + naming**: read the router/gateway (ARP/DHCP) and give LAN devices names/domains too, not only tailnet devices.
+- **More modules**: Forgejo/Gonic/vnStat/Ntfy/Prometheus/Grafana, each with an update driver and the catalog tests.
+- **HA across the cluster**: choose what is highly available per node, with health checks and failover.
+- **Device Admin** (lock/wipe/password) and **app consumption control** (UsageStats, battery, standby bucket); optional Device Owner.
+- **In-app Phone Control UI** as a service.
+- **MCP resources + prompts** (repo tree, README, DB schema, PR review/fix-test templates) and a separate developer token scope.
+- **Arabic web dashboard + website**, and the full RTL/phone-fit pass.
+- **Shizuku** (optional silent install / real downgrades) — needs its API without adding a third-party Gradle dependency.
+- **MCP**: write settings/update preferences, cluster and job details.
