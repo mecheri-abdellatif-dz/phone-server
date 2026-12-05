@@ -1472,6 +1472,12 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         </div>
         <input type="file" id="backupPick" accept=".psbackup,.bin,application/octet-stream" class="hidden">
       </div>
+      <h2>Encrypted DNS</h2>
+      <div class="card pad ipcam-stack" id="dnsTlsBox">
+        <div class="hint">AdGuard Home over HTTPS with DNS-over-HTTPS and DNS-over-TLS, using a free Tailscale certificate. Turn on Tailscale with MagicDNS and HTTPS Certificates first.</div>
+        <div class="hint" id="dnsTlsStatus">Loading…</div>
+        <div class="row ipcam-actions"><button class="btn primary" type="button" data-act="dnsTlsOn">Enable encrypted DNS</button><button class="btn" type="button" data-act="dnsTlsOff">Disable</button></div>
+      </div>
       <input type="file" id="aiRuntimePick" accept=".gz,application/gzip" class="hidden">
       <input type="file" id="apkPick" accept=".apk,application/vnd.android.package-archive" class="hidden">
 <input type="file" id="modImportPick" accept=".tar,.bin,application/octet-stream" class="hidden">
@@ -4064,6 +4070,12 @@ const ACT = {
     if (await ask({title: 'Update to the latest version?', text: 'Downloads and installs the newest published build. Your data is kept.', confirm: 'Update'})) {
       try { await api('emergency/update-latest', {method: 'POST'}); toast('Downloading the latest version'); } catch (e) { toast(e.message, true); }
     }
+  },
+  async dnsTlsOn() {
+    try { await api('adguard/tls/enable', {method: 'POST'}); toast('Encrypted DNS enabled'); renderDnsTls(); } catch (e) { toast(e.message, true); }
+  },
+  async dnsTlsOff() {
+    try { await api('adguard/tls/disable', {method: 'POST'}); toast('Encrypted DNS disabled'); renderDnsTls(); } catch (e) { toast(e.message, true); }
   },
   async backupDownload() {
     try {
@@ -7610,9 +7622,19 @@ async function renderEmergency() {
   } catch (_) { el.textContent = 'Recovery status unavailable'; }
 }
 
+/** Shows the encrypted-DNS state on the Settings page; quiet if AdGuard isn't installed. */
+async function renderDnsTls() {
+  const el = $('#dnsTlsStatus'); if (!el) return;
+  try {
+    const s = await api('adguard/tls');
+    el.innerHTML = `${s.enabled ? '<b style="color:var(--ok)">On</b>' : 'Off'} · HTTPS ${s.httpsPort}, DoT ${s.dotPort} · ${s.certs ? 'certificate ready' : 'no certificate yet'}${s.dnsName ? ` · ${esc(s.dnsName)}` : ' · Tailscale HTTPS name not ready'}`;
+  } catch (_) { el.textContent = 'Encrypted DNS status unavailable'; }
+}
+
 async function renderSettings() {
   renderUpdate();
   renderEmergency();
+  renderDnsTls();
   if (settingsLoaded) return;
   try {
     const data = await api('settings');

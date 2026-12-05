@@ -89,6 +89,11 @@ class Tailscale(private val p: Paths, private val c: Config) {
                 val served = cli(listOf("serve", "--bg", "--yes", port), 20)
                 // DNS-over-HTTPS on the same name, for phones that set a DoH profile.
                 if (c.tailscaleDoh) cli(listOf("serve", "--bg", "--yes", "--set-path=${DohCore.PATH}", "http://127.0.0.1:${Doh.PORT}"), 20)
+                // Map the well-known DoT (853) and DoH (/dns-query on 443) to AdGuard's ports.
+                if (c.adguardTls) {
+                    cli(listOf("serve", "--bg", "--yes", "--tls-terminated-tcp=853", "tcp://127.0.0.1:${AdGuardTls.DOT_PORT}"), 20)
+                    cli(listOf("serve", "--bg", "--yes", "--set-path=/dns-query", "http://127.0.0.1:${AdGuardTls.HTTPS_PORT}/dns-query"), 20)
+                }
                 served
             }
             "funnel" -> cli(listOf("funnel", "--bg", "--yes", port), 20)
@@ -104,6 +109,14 @@ class Tailscale(private val p: Paths, private val c: Config) {
         if (!waitForSocket(2)) return "tailscaled isn't running"
         val (rc, out) = cli(listOf("logout"), 20)
         return remember(if (rc == 0) null else out.ifEmpty { "logout failed ($rc)" })
+    }
+
+    /** Fetches this node's HTTPS certificate for [dnsName] into [certFile]/[keyFile]. */
+    fun cert(dnsName: String, certFile: File, keyFile: File): String? = synchronized(LOCK) {
+        if (!waitForSocket()) return "tailscaled isn't running"
+        val (rc, out) = cli(listOf("cert", "--cert-file=${certFile.path}", "--key-file=${keyFile.path}", dnsName), 60)
+        return if (rc == 0 && certFile.isFile) null
+        else out.lines().lastOrNull { it.isNotBlank() } ?: "tailscale cert failed ($rc)"
     }
 
     private fun waitForSocket(seconds: Int = 20): Boolean {

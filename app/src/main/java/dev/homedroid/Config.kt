@@ -194,6 +194,11 @@ class Config(ctx: Context) {
         get() = prefs.getString("projects_shared", null)?.trim()?.ifEmpty { null }
         set(v) = prefs.edit().putString("projects_shared", v?.trim().orEmpty()).apply()
 
+    /** Whether AdGuard Home serves encrypted DNS (HTTPS admin, DoH, DoT) with a Tailscale cert. */
+    var adguardTls: Boolean
+        get() = prefs.getBoolean("adguard_tls", false)
+        set(v) = prefs.edit().putBoolean("adguard_tls", v).apply()
+
     /** Whether AdGuard Home is installed and enabled. */
     val isAdguardEnabled: Boolean
         get() = !isDisabled("adguard") && prefs.getBoolean("adguard_enabled", false)

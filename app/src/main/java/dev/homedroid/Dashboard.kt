@@ -297,6 +297,12 @@ r.method == "GET" && seg == listOf("backup") -> backup()
                 Response.json(updatePrefsJson(cfg))
             }
             seg.firstOrNull() == "emergency" -> emergencyRoute(r, seg.drop(1))
+            seg.firstOrNull() == "adguard" && seg.getOrNull(1) == "tls" -> when {
+                r.method == "GET" -> Response.json(AdGuardTls.status(ctx))
+                r.method == "POST" && seg.getOrNull(2) == "enable" -> AdGuardTls.enable(ctx)?.let { Response.error(409, it) } ?: Response.ok()
+                r.method == "POST" && seg.getOrNull(2) == "disable" -> AdGuardTls.disable(ctx)?.let { Response.error(409, it) } ?: Response.ok()
+                else -> Response.error(404, "unknown encrypted-DNS action")
+            }
             else -> Response.error(404, "no such endpoint")
         }
     }

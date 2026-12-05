@@ -27,7 +27,26 @@ class McpCoreTest {
         val r = send(server(), req(1, "initialize", JSONObject().put("protocolVersion", "1999-01-01")))
         assertEquals("2025-06-18", r.getJSONObject("result").getString("protocolVersion"))
         assertTrue(r.getJSONObject("result").getJSONObject("capabilities").has("tools"))
-        assertEquals("homedroid", r.getJSONObject("result").getJSONObject("serverInfo").getString("name"))
+        assertEquals("phone-server", r.getJSONObject("result").getJSONObject("serverInfo").getString("name"))
+    }
+
+    @Test fun advertisesResourcesAndPrompts() {
+        val s = McpCore.Server(
+            "1.0", { McpCore.tools(false) }, { _, _ -> "ok" },
+            resources = { JSONArray().put(JSONObject().put("uri", "phoneserver://services").put("name", "Services")) },
+            readResource = { uri -> if (uri == "phoneserver://services") JSONObject().put("uri", uri).put("mimeType", "application/json").put("text", "{}") else null },
+            prompts = { JSONArray().put(JSONObject().put("name", "review_changes")) },
+            getPrompt = { name, _ -> if (name == "review_changes") JSONObject().put("messages", JSONArray()) else null },
+        )
+        val caps = send(s, req(1, "initialize", JSONObject().put("protocolVersion", McpCore.VERSIONS.last())))
+            .getJSONObject("result").getJSONObject("capabilities")
+        assertTrue(caps.has("resources")); assertTrue(caps.has("prompts"))
+        assertEquals(1, send(s, req(2, "resources/list")).getJSONObject("result").getJSONArray("resources").length())
+        assertEquals("{}", send(s, req(3, "resources/read", JSONObject().put("uri", "phoneserver://services")))
+            .getJSONObject("result").getJSONArray("contents").getJSONObject(0).getString("text"))
+        assertTrue(send(s, req(4, "resources/read", JSONObject().put("uri", "nope"))).has("error"))
+        assertEquals("review_changes", send(s, req(5, "prompts/list")).getJSONObject("result").getJSONArray("prompts").getJSONObject(0).getString("name"))
+        assertTrue(send(s, req(6, "prompts/get", JSONObject().put("name", "nope"))).has("error"))
     }
 
     @Test fun notificationsAndClientResponsesGetNoReply() {
