@@ -189,6 +189,11 @@ class Config(ctx: Context) {
 
     fun setDisabled(id: String, off: Boolean) = prefs.edit().putBoolean("disabled.$id", off).apply()
 
+    /** An optional shared folder (for example /sdcard/Projects) the developer tools may also use. */
+    var sharedProjectsDir: String?
+        get() = prefs.getString("projects_shared", null)?.trim()?.ifEmpty { null }
+        set(v) = prefs.edit().putString("projects_shared", v?.trim().orEmpty()).apply()
+
     /** Whether AdGuard Home is installed and enabled. */
     val isAdguardEnabled: Boolean
         get() = !isDisabled("adguard") && prefs.getBoolean("adguard_enabled", false)
