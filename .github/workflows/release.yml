@@ -73,6 +73,7 @@ jobs:
           node tests/ipcam-dashboard.test.cjs
           node tests/cluster-dashboard.test.cjs
           node tests/mobile-dashboard.test.cjs
+          node --test tests/llama-runtime.test.cjs tests/native-patch.test.cjs
           go install golang.org/x/vuln/cmd/govulncheck@v1.8.0
           bash native/security-check.sh
 
@@ -82,7 +83,7 @@ jobs:
           mkdir dist
           for apk in app/build/outputs/apk/release/app-*-release.apk; do
             abi=$(basename "$apk" | sed -E 's/^app-(.*)-release\.apk$/\1/')
-            cp "$apk" "dist/homedroid-$version-$abi.apk"
+            cp "$apk" "dist/phone-server-$version-$abi.apk"
           done
           cp native/out/llama-runtime-*.tar.gz dist/
           (cd dist && sha256sum *.apk *.tar.gz > SHA256SUMS)
@@ -105,10 +106,10 @@ jobs:
               fi
             fi
           elif [ -f "$notes" ]; then
-            gh release create "$TAG" dist/* --title "Homedroid ${TAG#v}" --notes-file "$notes" $pre
+            gh release create "$TAG" dist/* --title "Phone Server ${TAG#v}" --notes-file "$notes" $pre
           else
             # No curated notes: generate them from the commits so "What's new" is never empty.
-            gh release create "$TAG" dist/* --title "Homedroid ${TAG#v}" --generate-notes $pre
+            gh release create "$TAG" dist/* --title "Phone Server ${TAG#v}" --generate-notes $pre
           fi
 
       # A release created with GITHUB_TOKEN doesn't start "on: release" workflows, so start these
@@ -118,5 +119,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh workflow run pages.yml --ref main
-          gh workflow run release-docs.yml --ref main -f tag="$TAG"
+          gh workflow run pages.yml --ref my-main || true
+          gh workflow run release-docs.yml --ref my-main -f tag="$TAG" || true
