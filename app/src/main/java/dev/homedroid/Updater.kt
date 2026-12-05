@@ -29,7 +29,7 @@ import java.net.URL
  * Android 12 and later once Homedroid itself installed the version being replaced.
  */
 object Updater {
-    private const val REPO = "mecheri-lab/homedroid"
+    private const val REPO = "mecheri-abdellatif-dz/phone-server"
     private const val CHANNEL = "updates"
     private const val NOTIFICATION_ID = 2
     private const val CHECK_EVERY_MS = 6 * 3600_000L
