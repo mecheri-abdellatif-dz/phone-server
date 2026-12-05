@@ -56,6 +56,22 @@ class Supervisor(private val paths: Paths, specs: List<Spec>) {
             if (!killGroup(SIGTERM)) process?.destroy()
         }
 
+        /** Stops the daemon and leaves it stopped until [startNow] or a server restart enables it. */
+        fun stopNow() {
+            signalStop()
+            awaitStop(GRACE_MS)
+        }
+
+        /** Starts a daemon that [stopNow] stopped, or one that gave up and exited. */
+        fun startNow() {
+            stopping = false
+            restartRequested = false
+            if (thread?.isAlive != true) {
+                state = State.STARTING
+                start()
+            }
+        }
+
         fun awaitStop(ms: Long) {
             thread?.join(ms)
             killGroup(SIGKILL)

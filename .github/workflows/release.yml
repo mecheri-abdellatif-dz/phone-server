@@ -93,12 +93,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           notes="docs/releases/$TAG.md"
-          [ -f "$notes" ] || notes=/dev/null
           pre=""; case "$TAG" in *-*) pre="--prerelease" ;; esac
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" dist/* --clobber
-          else
+            # Fill in notes for a release first published without them.
+            if [ ! -f "$notes" ]; then
+              id=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/$TAG" --jq .id 2>/dev/null || true)
+              body=$(gh api -X POST "repos/${GITHUB_REPOSITORY}/releases/generate-notes" -f tag_name="$TAG" --jq .body 2>/dev/null || true)
+              if [ -n "$id" ] && [ -n "$body" ]; then
+                gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/$id" -f body="$body" > /dev/null || true
+              fi
+            fi
+          elif [ -f "$notes" ]; then
             gh release create "$TAG" dist/* --title "Homedroid ${TAG#v}" --notes-file "$notes" $pre
+          else
+            # No curated notes: generate them from the commits so "What's new" is never empty.
+            gh release create "$TAG" dist/* --title "Homedroid ${TAG#v}" --generate-notes $pre
           fi
 
       # A release created with GITHUB_TOKEN doesn't start "on: release" workflows, so start these

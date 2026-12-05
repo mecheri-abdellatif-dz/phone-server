@@ -89,6 +89,40 @@ class Config(ctx: Context) {
         get() = prefs.getBoolean("autostart", true)
         set(v) = prefs.edit().putBoolean("autostart", v).apply()
 
+    /** Service names the user stopped from the dashboard; the supervisor keeps them stopped. */
+    var servicesStopped: Set<String>
+        get() = prefs.getStringSet("services_stopped", emptySet())!!.toSet()
+        set(v) = prefs.edit().putStringSet("services_stopped", v).apply()
+
+    /** How app updates are checked, downloaded and offered. See [UpdatePrefsCore]. */
+    var updatePrefs: UpdatePrefs
+        get() = UpdatePrefsCore.normalize(
+            UpdatePrefs(
+                channel = prefs.getString("update_channel", UpdatePrefs.CHANNEL_STABLE)!!,
+                checkEveryHours = prefs.getInt("update_every_hours", 6),
+                notify = prefs.getBoolean("update_notify", true),
+                autoDownload = prefs.getBoolean("update_auto_download", false),
+                autoInstall = prefs.getBoolean("update_auto_install", false),
+                checkOnStart = prefs.getBoolean("update_check_start", true),
+                checkOnWifi = prefs.getBoolean("update_check_wifi", true),
+                wifiOnly = prefs.getBoolean("update_wifi_only", true),
+                keepApk = prefs.getBoolean("update_keep_apk", true),
+                sound = prefs.getBoolean("update_sound", true),
+            ),
+        )
+        set(v) = prefs.edit()
+            .putString("update_channel", v.channel)
+            .putInt("update_every_hours", v.checkEveryHours)
+            .putBoolean("update_notify", v.notify)
+            .putBoolean("update_auto_download", v.autoDownload)
+            .putBoolean("update_auto_install", v.autoInstall)
+            .putBoolean("update_check_start", v.checkOnStart)
+            .putBoolean("update_check_wifi", v.checkOnWifi)
+            .putBoolean("update_wifi_only", v.wifiOnly)
+            .putBoolean("update_keep_apk", v.keepApk)
+            .putBoolean("update_sound", v.sound)
+            .apply()
+
     var sshEnabled: Boolean
         get() = prefs.getBoolean("ssh", true)
         set(v) = prefs.edit().putBoolean("ssh", v).apply()
@@ -136,6 +170,11 @@ class Config(ctx: Context) {
     var tailscaleProxy: Boolean
         get() = prefs.getBoolean("tailscale_proxy", false)
         set(v) = prefs.edit().putBoolean("tailscale_proxy", v).apply()
+
+    /** Also publish DNS-over-HTTPS on the tailnet name (through Tailscale Serve). */
+    var tailscaleDoh: Boolean
+        get() = prefs.getBoolean("tailscale_doh", false)
+        set(v) = prefs.edit().putBoolean("tailscale_doh", v).apply()
 
     /** Host folder for an app's bulk data, or null to keep it inside Alpine. */
     fun storageDir(app: AppDef): String? = prefs.getString("storage.${app.storageKey}", null)
