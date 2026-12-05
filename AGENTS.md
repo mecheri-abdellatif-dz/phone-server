@@ -1,6 +1,13 @@
-# Homedroid Agent Standards
+# Phone Server Agent Standards
 
-Repository guidelines for contributors and coding agents working in Homedroid.
+Repository guidelines for contributors and coding agents working in Phone Server.
+
+## Keeping track of requested features
+
+Every feature the maintainer asks for is tracked in `docs/ROADMAP.md`. Update it in the **same
+change** that ships a feature (move the item to `[x]` with the version, or adjust `[~]`/`[ ]`).
+Never drop an item. `tests/roadmap.test.cjs` guards the file. When replying, list the open items so
+nothing is forgotten between sessions.
 
 ## Core Architecture & Constraints
 
