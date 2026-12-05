@@ -572,5 +572,33 @@
     "data": ["/var/lib/homedroid-minio"],
     "run": ["/bin/sh", "-lc", "MINIO_ROOT_USER=homedroid MINIO_ROOT_PASSWORD=$(cat /var/lib/homedroid-minio/password) exec /usr/bin/minio server /var/lib/homedroid-minio/data --address :9000 --console-address :9001"],
     "update": { "kind": "apk", "packages": ["minio"] }
+  },
+  {
+    "id": "prometheus",
+    "name": "Prometheus",
+    "description": "Metrics database: scrapes CPU, memory, disk and every service on this phone so you can chart them in Grafana.",
+    "port": 9090,
+    "size": "~60 MB",
+    "openable": true,
+    "install": "apk add --no-cache prometheus\nmkdir -p /var/lib/homedroid-prometheus/data\nif [ ! -s /var/lib/homedroid-prometheus/prometheus.yml ]; then\n  cat > /var/lib/homedroid-prometheus/prometheus.yml <<'YML'\nglobal:\n  scrape_interval: 30s\nscrape_configs:\n  - job_name: prometheus\n    static_configs:\n      - targets: [\"127.0.0.1:9090\"]\nYML\nfi",
+    "uninstall": "apk del prometheus",
+    "data": ["/var/lib/homedroid-prometheus"],
+    "run": ["/bin/sh", "-lc", "P=$(command -v prometheus || echo /usr/bin/prometheus); exec \"$P\" --config.file=/var/lib/homedroid-prometheus/prometheus.yml --storage.tsdb.path=/var/lib/homedroid-prometheus/data --web.listen-address=0.0.0.0:9090"],
+    "update": { "kind": "apk", "packages": ["prometheus"] }
+  },
+  {
+    "id": "grafana",
+    "name": "Grafana",
+    "description": "Dashboards and alerts for the metrics Prometheus collects, served from this phone.",
+    "port": 3001,
+    "size": "~90 MB",
+    "openable": true,
+    "connection": { "username": "admin", "passwordFile": "/var/lib/homedroid-grafana/password" },
+    "install": "apk add --no-cache grafana\numask 077\ndata=/var/lib/homedroid-grafana\nmkdir -p \"$data/data\" \"$data/logs\" \"$data/plugins\"\nif [ ! -s \"$data/password\" ]; then\n  od -An -N12 -tx1 /dev/urandom | tr -d ' \\n' > \"$data/password.tmp\"\n  mv -f \"$data/password.tmp\" \"$data/password\"\nfi",
+    "uninstall": "apk del grafana",
+    "data": ["/var/lib/homedroid-grafana"],
+    "env": { "GF_SERVER_HTTP_PORT": "3001", "GF_PATHS_DATA": "/var/lib/homedroid-grafana/data", "GF_PATHS_LOGS": "/var/lib/homedroid-grafana/logs", "GF_PATHS_PLUGINS": "/var/lib/homedroid-grafana/plugins", "GF_SECURITY_ADMIN_USER": "admin" },
+    "run": ["/bin/sh", "-lc", "export GF_SECURITY_ADMIN_PASSWORD=$(cat /var/lib/homedroid-grafana/password); G=$(command -v grafana-server || echo /usr/sbin/grafana-server); exec \"$G\" --homepath /usr/share/grafana --config /etc/grafana/grafana.ini"],
+    "update": { "kind": "apk", "packages": ["grafana"] }
   }
 ]
