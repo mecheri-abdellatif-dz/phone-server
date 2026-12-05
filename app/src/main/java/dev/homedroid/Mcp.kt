@@ -322,6 +322,19 @@ class Mcp(
             "disable" -> call("POST", "/api/adguard/tls/disable")
             else -> throw McpCore.ToolError("Unknown action $action")
         }
+        "set_settings" -> {
+            val body = JSONObject()
+            for (k in listOf("autostart", "sshPort", "appsDns")) if (a.has(k)) body.put(k, a.get(k))
+            call("POST", "/api/settings", body = body)
+            "Settings saved"
+        }
+        "set_update_prefs" -> {
+            val body = JSONObject()
+            for (k in listOf("channel", "checkEveryHours", "notify", "autoDownload", "autoInstall", "checkOnStart", "checkOnWifi", "wifiOnly", "keepApk", "sound"))
+                if (a.has(k)) body.put(k, a.get(k))
+            call("POST", "/api/update/prefs", body = body)
+            "Update preferences saved"
+        }
         "emergency" -> {
             val action = a.getString("action")
             val path = if (action == "status") "/api/emergency"
