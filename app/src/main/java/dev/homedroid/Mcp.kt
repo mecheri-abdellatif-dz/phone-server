@@ -93,7 +93,78 @@ class Mcp(
         tools = { McpCore.tools(cfg.mcpAllowWrite) },
         run = { tool, args -> runTool(tool, args, client, "mcp") },
         rejected = { name, args, why -> record(client, "mcp", name, args, why) },
+        resources = { mcpResources() },
+        readResource = { uri -> mcpReadResource(uri) },
+        prompts = { mcpPrompts() },
+        getPrompt = { name, args -> mcpGetPrompt(name, args) },
     )
+
+    // --- MCP resources and prompts (read-only context for agents such as OpenCode) ------------
+
+    private fun mcpResources(): JSONArray {
+        val out = JSONArray()
+        val list = runCatching { projects.list() }.getOrDefault(JSONArray())
+        for (i in 0 until list.length()) {
+            val name = list.getJSONObject(i).optString("name")
+            if (name.isEmpty()) continue
+            out.put(JSONObject().put("uri", "phoneserver://projects/$name").put("name", "$name (project)").put("mimeType", "application/json"))
+            if (runCatching { projects.read(name, "README.md", 0, 512) }.isSuccess) {
+                out.put(JSONObject().put("uri", "phoneserver://projects/$name/README.md").put("name", "$name README").put("mimeType", "text/markdown"))
+            }
+            if (out.length() >= 48) break
+        }
+        out.put(JSONObject().put("uri", "phoneserver://services").put("name", "Services").put("mimeType", "application/json"))
+        out.put(JSONObject().put("uri", "phoneserver://modules").put("name", "Modules").put("mimeType", "application/json"))
+        return out
+    }
+
+    private fun mcpReadResource(uri: String): JSONObject? {
+        if (!uri.startsWith("phoneserver://")) return null
+        val rest = uri.removePrefix("phoneserver://")
+        return when {
+            rest == "services" -> resource(uri, "application/json", runCatching { call("GET", "/api/services") }.getOrDefault("{}"))
+            rest == "modules" -> resource(uri, "application/json", runCatching { call("GET", "/api/modules") }.getOrDefault("{}"))
+            rest.startsWith("projects/") -> {
+                val parts = rest.removePrefix("projects/").split('/', limit = 2)
+                val name = parts.getOrNull(0).orEmpty()
+                if (!ProjectsCore.safeProject(name)) null
+                else if (parts.size == 1) resource(uri, "application/json", projects.listDir(name, "").toString())
+                else resource(uri, mimeFor(parts[1]), projects.read(name, parts[1], 0, 131072).optString("content"))
+            }
+            else -> null
+        }
+    }
+
+    private fun resource(uri: String, mime: String, text: String) =
+        JSONObject().put("uri", uri).put("mimeType", mime).put("text", text)
+
+    private fun mimeFor(path: String): String = when (path.substringAfterLast('.', "").lowercase()) {
+        "md" -> "text/markdown"; "json" -> "application/json"; "html" -> "text/html"; "kt", "kts", "java" -> "text/plain"
+        "ts", "tsx", "js", "mjs", "cjs" -> "text/plain"; "py" -> "text/x-python"; "sh", "bash" -> "text/x-sh"; "yaml", "yml" -> "text/yaml"
+        else -> "text/plain"
+    }
+
+    private fun mcpPrompts(): JSONArray = JSONArray()
+        .put(JSONObject().put("name", "review_changes").put("title", "Review changes").put("description", "Review the current changes in a project for bugs, security and missing tests.")
+            .put("arguments", JSONArray().put(JSONObject().put("name", "project").put("description", "Project name").put("required", true))))
+        .put(JSONObject().put("name", "fix_failing_tests").put("title", "Fix failing tests").put("description", "Run a project's tests and fix what fails.")
+            .put("arguments", JSONArray().put(JSONObject().put("name", "project").put("required", true)).put(JSONObject().put("name", "command").put("description", "Test command; defaults to the project's"))))
+
+    private fun mcpGetPrompt(name: String, args: JSONObject): JSONObject? {
+        val project = args.optString("project").ifBlank { "<project>" }
+        val text = when (name) {
+            "review_changes" -> "Review the current changes in project '$project'. Use git with action 'diff' and 'status', read the affected files, then report bugs, security issues and missing tests. Do not edit files unless asked."
+            "fix_failing_tests" -> buildString {
+                append("In project '$project', run the tests")
+                args.optString("command").takeIf { it.isNotBlank() }?.let { append(" with: $it") } ?: append(" (use the project's test command)")
+                append(", then fix the failures with apply_patch and re-run until they pass.")
+            }
+            else -> return null
+        }
+        return JSONObject().put("description", "Phone Server prompt")
+            .put("messages", JSONArray().put(JSONObject().put("role", "user")
+                .put("content", JSONObject().put("type", "text").put("text", text))))
+    }
 
     /** The legacy SSE stream: an "endpoint" event, then answers as "message" events, with keep-alives. */
     private fun openStream(token: String): Response {
@@ -245,6 +316,12 @@ class Mcp(
             "$action requested for $id; jobs run one at a time, watch list_modules for the result"
         }
         "restart_server" -> { call("POST", "/api/server/restart"); "Server restarting; services come back in a few seconds" }
+        "encrypted_dns" -> when (val action = a.getString("action")) {
+            "status" -> call("GET", "/api/adguard/tls")
+            "enable" -> call("POST", "/api/adguard/tls/enable")
+            "disable" -> call("POST", "/api/adguard/tls/disable")
+            else -> throw McpCore.ToolError("Unknown action $action")
+        }
         "emergency" -> {
             val action = a.getString("action")
             val path = if (action == "status") "/api/emergency"
