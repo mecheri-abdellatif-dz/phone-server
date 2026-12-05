@@ -110,7 +110,7 @@ penetration test; the 0.8.5 review still describes everything else.
 - **Vendor libraries.** The runtime's library path includes `/vendor/lib64` so the OpenCL driver
   on Qualcomm phones can load; the runtime's own folder comes first.
 - **Cleartext HTTP.** The app now allows plain-HTTP connections (`usesCleartextTraffic`).
-  Android's default blocked Homedroid from reaching its own llama.cpp server on 127.0.0.1 and
+  Android's default blocked Phone Server from reaching its own llama.cpp server on 127.0.0.1 and
   LAN services the user configures (Ollama, feeds, ntfy). Built-in cloud providers, model and
   runtime downloads, GitHub and IMAP still use HTTPS/TLS; a user-entered `http://` address is
   sent in the clear, as the user chose.
