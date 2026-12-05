@@ -243,6 +243,14 @@ class Mcp(
             call("POST", "/api/modules/$id/$action")
             "$action requested for $id; jobs run one at a time, watch list_modules for the result"
         }
+        "restart_server" -> { call("POST", "/api/server/restart"); "Server restarting; services come back in a few seconds" }
+        "emergency" -> {
+            val action = a.getString("action")
+            val path = if (action == "status") "/api/emergency"
+            else if (action == "exit-safe-mode") "/api/emergency/safe-mode/exit"
+            else "/api/emergency/$action"
+            call(if (action == "status") "GET" else "POST", path)
+        }
         else -> throw McpCore.ToolError("Unknown tool ${tool.name}")
     }
 
