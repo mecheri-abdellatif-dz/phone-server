@@ -33,8 +33,10 @@ class ServerService : Service() {
         private const val ACTION_UPDATE_ALL = "dev.homedroid.UPDATE_ALL"
         private const val ACTION_DEPLOY = "dev.homedroid.DEPLOY"
         private const val ACTION_UNDEPLOY = "dev.homedroid.UNDEPLOY"
+        private const val ACTION_RESTORE = "dev.homedroid.RESTORE"
         private const val EXTRA_APP = "app"
         private const val EXTRA_APPS = "apps"
+        private const val EXTRA_BACKUP = "backup"
         private const val EXTRA_DELETE_DATA = "deleteData"
         private const val EXTRA_DELETE_LIBRARY = "deleteLibrary"
         private const val EXTRA_DEPLOY = "deploy"
@@ -126,6 +128,17 @@ class ServerService : Service() {
 
         fun stop(ctx: Context) {
             ctx.stopService(Intent(ctx, ServerService::class.java))
+        }
+
+        /**
+         * Restores the whole-server backup [file]: installs the modules it records, unpacks their
+         * data, applies each module's on/off state and restarts the server so everything comes
+         * back the way it was, without the user installing anything by hand. [file] is deleted.
+         */
+        fun restoreBackup(ctx: Context, file: File) {
+            ctx.startForegroundService(
+                Intent(ctx, ServerService::class.java).setAction(ACTION_RESTORE).putExtra(EXTRA_BACKUP, file.path)
+            )
         }
     }
 
@@ -222,6 +235,10 @@ class ServerService : Service() {
                 val id = intent.getStringExtra(EXTRA_DEPLOY)
                 val deploy = intent.action == ACTION_DEPLOY
                 installer.execute { runDeployJob(id, deploy) }
+            }
+            ACTION_RESTORE -> {
+                val path = intent.getStringExtra(EXTRA_BACKUP) ?: return START_STICKY
+                installer.execute { runRestoreJob(path) }
             }
         }
         return START_STICKY
@@ -463,6 +480,47 @@ class ServerService : Service() {
         val rc = alpine.run(app.install, Jobs::line)
         if (rc == 0) apps.markInstalled(app, true)
         return if (rc == 0) null else "install script exited with $rc"
+    }
+
+    /**
+     * Restores a whole-server backup file: reads its manifest, installs the modules that are not
+     * here yet, unpacks the data over them, applies each module's on/off state and restarts the
+     * server so the services come back the way they were. Runs on the installer queue.
+     */
+    private fun runRestoreJob(path: String) {
+        val file = File(path)
+        val paths = Paths(this)
+        val apps = Apps(this, paths)
+        val alpine = Alpine(this, paths)
+        val cfg = Config(this)
+        Jobs.begin("Restoring backup")
+        val error = try {
+            val manifest = file.inputStream().use { AppArchive.peekManifest(it) }.let(BackupCore::parse)
+            // Install missing modules first so their data unpacks into a working install.
+            for (entry in manifest) {
+                val app = apps.catalog.firstOrNull { it.id == entry.id } ?: continue
+                if (apps.isInstalled(app)) continue
+                Jobs.step("Installing ${app.name}")
+                installApp(app, apps, alpine, paths)?.let { throw java.io.IOException("${app.name}: $it") }
+            }
+            val roots = Backup.roots(apps, cfg, alpine, paths)
+            var shown = 0L
+            val written = file.inputStream().use { input ->
+                AppArchive.read(roots, input) { done ->
+                    if (done - shown >= (32L shl 20)) { shown = done; Jobs.line("  restored ${done / (1L shl 20)} MB") }
+                }
+            }
+            if (manifest.isEmpty()) Jobs.line("No module list in this backup: data restored, modules left as they are")
+            else for (entry in manifest) cfg.setDisabled(entry.id, !entry.enabled)
+            Jobs.line("Restored ${written / (1L shl 20)} MB; restarting services")
+            worker.submit { shutdown(); launch() }.get()
+            null
+        } catch (e: Exception) {
+            e.message ?: e.toString()
+        } finally {
+            file.delete()
+        }
+        Jobs.finish(error)
     }
 
     private fun restartNow() = worker.submit { shutdown(); launch() }.get()

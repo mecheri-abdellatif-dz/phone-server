@@ -633,23 +633,31 @@ r.method == "GET" && seg == listOf("backup") -> backup()
         return Response(200, ByteArray(0), "application/octet-stream", stream = { AppArchive.write(roots, it) })
     }
 
-    /** Streams one archive: every installed app's data, the Tailscale state and the app prefs. */
+    /** Streams one archive: every installed app's data, the Tailscale state, the app prefs and a manifest. */
     private fun backup(): Response {
         val roots = Backup.roots(apps, cfg, alpine, paths)
-        return Response(200, ByteArray(0), "application/octet-stream", stream = { AppArchive.write(roots, it) })
+        val manifest = Backup.manifest(apps, cfg)
+        return Response(200, ByteArray(0), "application/octet-stream", stream = { AppArchive.write(roots, it, manifest) })
     }
 
-    /** Restores an archive from [backup] (or the phone's own export). Overwrites module data. */
+    /**
+     * Accepts a whole-server backup and restores it in the background: missing modules are
+     * installed, data is unpacked, each module's on/off state is applied and the server restarts.
+     * Progress is on `GET /api/job`.
+     */
     private fun restore(r: Request): Response {
-        val roots = Backup.roots(apps, cfg, alpine, paths)
-        val tmp = java.io.File.createTempFile("restore", ".bin", ctx.cacheDir)
-        val written = try {
-            tmp.outputStream().use { r.bodyTo(it) }
-            AppArchive.read(roots, tmp.inputStream())
-        } finally {
-            tmp.delete()
+        val tmp = java.io.File.createTempFile("restore", ".psbackup", ctx.cacheDir)
+        val complete = tmp.outputStream().buffered(1 shl 16).use { r.bodyTo(it) }
+        if (!complete) { tmp.delete(); return Response.error(400, "upload interrupted") }
+        val isArchive = try {
+            tmp.inputStream().use { AppArchive.peekManifest(it) }
+            true
+        } catch (_: Exception) {
+            false
         }
-        return Response.json(JSONObject().put("ok", true).put("bytes", written))
+        if (!isArchive) { tmp.delete(); return Response.error(400, "This file is not a Phone Server backup") }
+        ServerService.restoreBackup(ctx, tmp)
+        return Response.json(JSONObject().put("ok", true).put("queued", true))
     }
 
     /** The update preferences, plus the recommended values so the UI can offer a reset. */

@@ -32,4 +32,11 @@ object Backup {
 
     /** Total uncompressed size of [roots], for a pre-flight check in the UI. */
     fun size(roots: List<AppArchive.Root>): Long = AppArchive.size(roots)
+
+    /**
+     * The manifest of the current install: every installed module and whether it is running.
+     * A restore reads it back to reinstall the modules and start the ones that were on.
+     */
+    fun manifest(apps: Apps, cfg: Config): ByteArray =
+        BackupCore.manifest(apps.installed().map { BackupCore.Entry(it.id, !cfg.isDisabled(it.id)) }, System.currentTimeMillis())
 }
