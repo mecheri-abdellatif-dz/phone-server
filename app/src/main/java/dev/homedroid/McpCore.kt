@@ -94,6 +94,21 @@ object McpCore {
         Tool("encrypted_dns", "Encrypted DNS (AdGuard)", "AdGuard Home over HTTPS with DNS-over-HTTPS and DNS-over-TLS, using the phone's Tailscale certificate: status, enable or disable.", schema(
             "action" to string("status, enable or disable", "^(status|enable|disable)$", 16),
             required = listOf("action")), write = true),
+        Tool("set_settings", "Change settings", "Updates dashboard settings: start on boot, the SSH port or the app DNS servers. Omitted fields are left unchanged.", schema(
+            "autostart" to bool("Start the server when the phone boots", false),
+            "sshPort" to integer("SSH port (1024-65535)", 1024, 65535, 8022),
+            "appsDns" to string("Comma-separated DNS servers for app installs, or empty for automatic", maxLength = 128)), write = true),
+        Tool("set_update_prefs", "Change update preferences", "Updates how Phone Server checks and installs its own updates. Omitted fields are left unchanged.", schema(
+            "channel" to string("stable or beta", "^(stable|beta)?$", 16),
+            "checkEveryHours" to integer("Hours between checks", 1, 168, 12),
+            "notify" to bool("Notify when an update is available", true),
+            "autoDownload" to bool("Download it automatically", false),
+            "autoInstall" to bool("Install it automatically", false),
+            "checkOnStart" to bool("Check when the server starts", true),
+            "checkOnWifi" to bool("Check when joining Wi-Fi", true),
+            "wifiOnly" to bool("Only download on Wi-Fi", true),
+            "keepApk" to bool("Keep the downloaded APK", true),
+            "sound" to bool("Play a sound for update notifications", true)), write = true),
         Tool("emergency", "Emergency recovery", "Recovers from a bad release or a module that broke the panel: status, safe-mode, exit-safe-mode, reset-ui, snapshot, restore-settings or update-latest. Works even when the dashboard page is broken.", schema(
             "action" to string("status, safe-mode, exit-safe-mode, reset-ui, snapshot, restore-settings or update-latest", "^(status|safe-mode|exit-safe-mode|reset-ui|snapshot|restore-settings|update-latest)$", 24),
             required = listOf("action")), write = true),
