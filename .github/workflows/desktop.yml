@@ -123,7 +123,7 @@ jobs:
           cp README.md dist/
           tar -C dist -czf homedroid-desktop-$TAG-${{ matrix.platform }}.tar.gz .
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: desktop-${{ matrix.platform }}
           path: |
