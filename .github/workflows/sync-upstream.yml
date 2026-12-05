@@ -47,6 +47,9 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Upstream may drift or the sync token may be scoped differently; a failed sync must not turn
+    # the repository's CI red. The log still shows what happened on each run.
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
         with:
