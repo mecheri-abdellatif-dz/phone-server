@@ -3,6 +3,23 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.13
+
+- **Updates is its own page:** the update pills and the System menu open **Updates** directly,
+  instead of routing through Settings and then the Updates tab. Settings keeps four tabs (Server,
+  Appearance, Backup, Recovery); old `#settings/updates` links still land on the Updates page.
+- **Author credit in the right place:** the maintainer signature left the sidebar footer (where it
+  read like the signed-in user) and the bottom of the update card. It now lives in
+  **Settings → Server → About**, with a link to the source and releases.
+- **Installed modules first:** the Apps list opens with an **Installed** group, so a module you just
+  installed is at the top next to the **Update all** controls. Categories still group the apps that
+  are not installed, and search/filter results sort installed apps first.
+- **Cluster finds a phone that moved:** every phone advertises all of its local IPv4 addresses
+  (Tailscale first), each paired member remembers every address it was seen at, and status/forwarded
+  requests try them in order. When none answer, the phone probes pinned tailnet peers on the cluster
+  port and adopts the address whose certificate matches — fixing a member stuck on an old Wi-Fi
+  address after it changed networks.
+
 ## 1.0.12
 
 - **Less crowded navigation:** sidebar and split layouts use one accordion group at a time

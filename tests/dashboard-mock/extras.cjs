@@ -784,7 +784,7 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
     if (method === 'POST' && rest[0] === 'prepare') {
       if (x.backup.running) fail(409, 'A backup is already running');
       x.backup = {running: true, done: false, percent: 0, total: 0};
-      ctx.later(() => { x.backup = {running: false, done: true, percent: 100, total: 73400320, createdAt: Date.now()}; }, ctx.stepMs * 3);
+      ctx.later(() => { x.backup = {running: false, done: true, percent: 100, total: 73400320, createdAt: Date.now()}; }, Math.max(ctx.stepMs * 50, 200));
       return send(res, {started: true});
     }
     if (method === 'POST' && rest[0] === 'save') return send(res, {saved: 'Download/PhoneServer/phone-server-backup.psbackup'});

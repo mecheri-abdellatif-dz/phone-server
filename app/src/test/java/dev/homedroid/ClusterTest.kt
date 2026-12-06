@@ -130,7 +130,21 @@ class ClusterTest {
         assertFalse(Peer.validHost("evil.com/x"))
         assertFalse(Peer.validHost("a b"))
         assertFalse(Peer.validHost("a\r\nHost: x"))
-        assertEquals("", Peer.from(peer('a').toJson().put("address", "x/y"))!!.address)
+        val p = Peer.from(peer('a').toJson().put("address", "x/y"))!!
+        assertEquals("10.0.0.97", p.address) // falls back to the saved alternate
+        assertFalse("x/y" in p.candidates())
+    }
+
+    @Test fun aPeerRemembersEverySafeAddressItMovedBetween() {
+        val p = Peer.from(peer('b').toJson().put("addresses",
+            JSONArray().put("100.64.1.2").put("x/y").put("192.168.1.5").put("100.64.1.2")))!!
+        assertEquals(listOf("10.0.0.98", "100.64.1.2", "192.168.1.5"), p.candidates())
+        assertFalse(p.addAddress("x/y"))
+        assertFalse("an address already known is not new", p.addAddress("192.168.1.5"))
+        assertTrue(p.addAddress("100.64.9.9"))
+        assertEquals("10.0.0.98", p.address)
+        assertTrue("100.64.9.9" in p.candidates())
+        assertTrue("100.64.1.2" in Peer.from(p.toJson())!!.candidates())
     }
 
     @Test fun requestsThroughALocalForwardKeepTheMembersRealAddress() {

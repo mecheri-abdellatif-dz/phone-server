@@ -20,6 +20,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.URLEncoder
+import java.util.LinkedHashSet
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -46,6 +47,11 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
     )
     private val http = Http(ClusterState.PORT, ClusterTls.server(identity), 24, handler = ::handle)
     private val pool = Executors.newFixedThreadPool(8) { r -> Thread(r, "cluster").apply { isDaemon = true } }
+    // Recovering a moved phone can try several addresses; keep it off the dashboard's threads.
+    private val recovery = Executors.newFixedThreadPool(2) { r -> Thread(r, "cluster-recover").apply { isDaemon = true } }
+    private val scanner = Executors.newFixedThreadPool(6) { r -> Thread(r, "cluster-probe").apply { isDaemon = true } }
+    private val recovering = ConcurrentHashMap<String, Long>()
+    @Volatile private var tailnetCache: Pair<Long, List<Pair<String, String>>>? = null
     val discovery = Discovery(ctx, this)
 
     /** Pairing this phone started with another one, shown in the dashboard until dismissed. */
@@ -64,6 +70,8 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         discovery.stop()
         http.stop()
         pool.shutdownNow()
+        recovery.shutdownNow()
+        scanner.shutdownNow()
     }
 
     private fun self() = JSONObject().put("id", state.id).put("name", name).put("model", "${Build.MANUFACTURER} ${Build.MODEL}")
@@ -71,8 +79,29 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
 
     private fun version() = ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName.orEmpty()
 
+    /**
+     * Every address another phone can use to reach this one. Tailscale addresses come first
+     * because they keep working when the phone changes Wi-Fi or mobile network; the app's own
+     * userspace tailscaled is not in [Device.ips], so ask it as well.
+     */
+    private fun localAddresses(): List<String> {
+        val out = LinkedHashSet<String>()
+        runCatching {
+            val ips = Tailscale(Paths(ctx), Config(ctx)).status().optJSONArray("ips") ?: return@runCatching
+            for (i in 0 until ips.length()) out += ips.optString(i)
+        }
+        out += Device(ctx).ips
+        // IPv4 only: a zone id or an IPv6 literal is not useful in a Host header on every path.
+        return out.filter { it.isNotBlank() && ':' !in it && !Peer.isLocal(it) }.distinct()
+    }
+
     /** This phone as other members should record it. */
-    private fun selfMember() = self().put("fingerprint", identity.fingerprint).put("address", Device(ctx).ips.firstOrNull() ?: "")
+    private fun selfMember(): JSONObject {
+        val addresses = localAddresses()
+        val preferred = addresses.firstOrNull { it.startsWith("100.") } ?: addresses.firstOrNull().orEmpty()
+        return self().put("fingerprint", identity.fingerprint).put("address", preferred)
+            .put("addresses", JSONArray().apply { addresses.forEach { put(it) } })
+    }
 
     // --- the cluster port -----------------------------------------------------------------
 
@@ -223,20 +252,107 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
     }
 
     /** A JSON call to member [p]'s API, made by this phone. */
-    fun peerJson(p: Peer, method: String, path: String, body: JSONObject? = null, readTimeoutMs: Int = 30_000) =
-        PeerHttp.json(identity, p.address, p.port, p.fingerprint, method, path, body, readTimeoutMs = readTimeoutMs)
+    fun peerJson(p: Peer, method: String, path: String, body: JSONObject? = null, readTimeoutMs: Int = 30_000): Pair<Int, JSONObject> {
+        if (method == "GET" || method == "HEAD") {
+            var last: Exception? = null
+            for (host in p.candidates()) {
+                try {
+                    val reply = PeerHttp.json(identity, host, p.port, p.fingerprint, method, path, body, readTimeoutMs = readTimeoutMs)
+                    state.seen(p, host)
+                    return reply
+                } catch (e: Exception) { last = e }
+            }
+            recoverAsync(p)
+            throw last ?: IOException("${p.name}'s address isn't known yet")
+        }
+        val reply = PeerHttp.json(identity, p.address, p.port, p.fingerprint, method, path, body, readTimeoutMs = readTimeoutMs)
+        state.seen(p, p.address)
+        return reply
+    }
 
     /** A streamed GET from member [p], such as an app's data; close it when done. */
-    fun peerStream(p: Peer, path: String): PeerResponse =
-        PeerHttp.request(identity, p.address, p.port, p.fingerprint, "GET", path, readTimeoutMs = 120_000)
+    fun peerStream(p: Peer, path: String): PeerResponse {
+        var last: Exception? = null
+        for (host in p.candidates()) {
+            try {
+                val reply = PeerHttp.request(identity, host, p.port, p.fingerprint, "GET", path, readTimeoutMs = 120_000)
+                state.seen(p, host)
+                return reply
+            } catch (e: Exception) { last = e }
+        }
+        recoverAsync(p)
+        throw last ?: IOException("${p.name}'s address isn't known yet")
+    }
 
     /** Runs [block] against [p]; on a connection error, looks the phone up again on the network. */
     private fun <T> call(p: Peer, block: () -> T): T? = try {
         block()
     } catch (e: IOException) {
         discovery.discover()
+        recoverAsync(p)
         null
     }
+
+    // --- finding a phone that moved -------------------------------------------------------
+
+    /** Tailnet devices, cached briefly; used only when a paired phone's old address stops answering. */
+    private fun tailnetPeers(): List<Pair<String, String>> {
+        val now = System.currentTimeMillis()
+        tailnetCache?.let { (t, list) -> if (now - t < 30_000) return list }
+        val list = runCatching {
+            if (!Config(ctx).tailscaleEnabled) emptyList()
+            else Tailscale(Paths(ctx), Config(ctx)).peerAddresses()
+        }.getOrDefault(emptyList())
+        tailnetCache = now to list
+        return list
+    }
+
+    /** The tailnet names that could belong to [p], best match first. */
+    private fun tailnetCandidates(p: Peer): List<String> {
+        val peers = tailnetPeers()
+        if (peers.isEmpty()) return emptyList()
+        val words = Regex("[a-z0-9]{3,}").findAll("${p.name} ${p.model}".lowercase()).map { it.value }.toSet()
+        val scored = peers.filter { (name, _) -> words.any { name.lowercase().contains(it) } }
+        val list = if (scored.isNotEmpty()) scored else peers
+        val skip = p.candidates().toSet()
+        return list.map { it.second }.filter { it !in skip }.distinct()
+    }
+
+    /** Opens a pinned connection to [host] and checks that it is really [p]. */
+    private fun probe(p: Peer, host: String): Boolean = try {
+        val (status, hello) = PeerHttp.json(identity, host, p.port, p.fingerprint, "GET", "/cluster/hello",
+            timeoutMs = 1200, readTimeoutMs = 2500)
+        status == 200 && hello.optString("id") == p.id
+    } catch (_: Exception) {
+        false
+    }
+
+    /**
+     * A member's saved address can be an old Wi-Fi address after it moves to another network.
+     * When every known address fails, ask Tailscale for the tailnet's devices and try the ones
+     * that look like this phone. The certificate pin makes a wrong device harmless.
+     */
+    private fun recover(p: Peer) {
+        val now = System.currentTimeMillis()
+        if (now - (recovering[p.id] ?: 0) < 60_000) return
+        recovering[p.id] = now
+        val hosts = tailnetCandidates(p)
+        if (hosts.isEmpty()) return
+        val futures = hosts.map { host -> scanner.submit<Boolean> { probe(p, host) } to host }
+        try {
+            for ((future, host) in futures) {
+                if (runCatching { future.get(4, TimeUnit.SECONDS) }.getOrDefault(false)) {
+                    state.seen(p, host)
+                    Jobs.line("Cluster: ${p.name} is reachable again at $host")
+                    return
+                }
+            }
+        } finally {
+            futures.forEach { it.first.cancel(true) }
+        }
+    }
+
+    private fun recoverAsync(p: Peer) = runCatching { recovery.execute { recover(p) } }
 
     // --- the dashboard's view -----------------------------------------------------------
 
@@ -248,12 +364,10 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         val futures = state.peers().map { p ->
             p to pool.submit<JSONObject> {
                 try {
-                    val (status, s) = PeerHttp.json(identity, p.address, p.port, p.fingerprint, "GET", "/api/status", timeoutMs = 3000, readTimeoutMs = 6000)
-                    if (status != 200) throw IOException(s.optString("error", "status $status"))
-                    state.seen(p, p.address, s.optJSONObject("node")?.put("model", s.optString("model")))
-                    JSONObject().put("online", true).put("status", s)
+                    JSONObject().put("online", true).put("status", peerStatus(p))
                 } catch (e: Exception) {
                     discovery.discover()
+                    recoverAsync(p)
                     JSONObject().put("online", false).put("error", e.message ?: e.javaClass.simpleName)
                 }
             }
@@ -262,10 +376,28 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         for ((p, f) in futures) {
             val o = try { f.get(8, TimeUnit.SECONDS) } catch (_: Exception) { JSONObject().put("online", false).put("error", "No answer") }
             out.put(o.put("id", p.id).put("name", p.name).put("model", p.model).put("address", p.address).put("port", p.port)
+                .put("addresses", JSONArray().apply { p.candidates().forEach { put(it) } })
                 .put("fingerprint", p.fingerprint.take(16)))
         }
         cached = System.currentTimeMillis() to out
         return out
+    }
+
+    /** GET /api/status from [p], trying every address it has been seen at. */
+    private fun peerStatus(p: Peer): JSONObject {
+        var last: Exception? = null
+        for (host in p.candidates()) {
+            try {
+                val (status, s) = PeerHttp.json(identity, host, p.port, p.fingerprint, "GET", "/api/status",
+                    timeoutMs = 1800, readTimeoutMs = 4000)
+                if (status != 200) throw IOException(s.optString("error", "status $status"))
+                state.seen(p, host, s.optJSONObject("node")?.put("model", s.optString("model")))
+                return s
+            } catch (e: Exception) {
+                last = e
+            }
+        }
+        throw last ?: IOException("${p.name}'s address isn't known yet")
     }
 
     fun json(): JSONObject = JSONObject()
@@ -288,10 +420,7 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
 
     fun onDiscovered(id: String, address: String, port: Int) {
         val p = state.peer(id) ?: return
-        if (p.address != address || p.port != port) {
-            p.port = port
-            state.seen(p, address)
-        }
+        state.seen(p, address, port = port)
     }
 
     // --- forwarding -----------------------------------------------------------------------
@@ -307,23 +436,35 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         val path = "/api/" + rest.joinToString("/", transform = ::enc) + if (query.isEmpty()) "" else "?$query"
         val headers = FORWARD.mapNotNull { h -> r.headers[h]?.let { h to it } }.toMap()
         val ws = r.headers["upgrade"]?.lowercase() == "websocket"
-        val res = try {
-            PeerHttp.request(identity, p.address, p.port, p.fingerprint, r.method, path, headers,
-                if (ws) 0 else r.length, if (!ws && r.length > 0) { out -> if (!r.bodyTo(out)) throw IOException("upload cut off") } else null,
-                timeoutMs = 4000, readTimeoutMs = if (ws) 0 else 120_000)
-        } catch (e: Exception) {
+        // Retrying a GET is safe; a body-carrying request is sent only to the saved address,
+        // because a retry could run it twice.
+        val hosts = if (r.method == "GET" || r.method == "HEAD") p.candidates() else listOf(p.address)
+        var res: PeerResponse? = null
+        var last: Exception? = null
+        for (host in hosts) {
+            try {
+                res = PeerHttp.request(identity, host, p.port, p.fingerprint, r.method, path, headers,
+                    if (ws) 0 else r.length, if (!ws && r.length > 0) { out -> if (!r.bodyTo(out)) throw IOException("upload cut off") } else null,
+                    timeoutMs = 4000, readTimeoutMs = if (ws) 0 else 120_000)
+                state.seen(p, host)
+                break
+            } catch (e: Exception) {
+                last = e
+            }
+        }
+        val reply = res ?: run {
             discovery.discover()
-            return Response.error(502, "${p.name} isn't reachable right now (${e.message ?: e.javaClass.simpleName})")
+            recoverAsync(p)
+            return Response.error(502, "${p.name} isn't reachable right now (${last?.message ?: last?.javaClass?.simpleName ?: "no address"})")
         }
-        state.seen(p, p.address)
-        val back = RETURN.mapNotNull { h -> res.headers[h]?.let { canonical(h) to it } }.toMap()
-        if (ws && res.status == 101) {
-            return Response(101, ByteArray(0), "", back, upgrade = { input, output -> pipe(input, output, res) }, upgradeAuthorized = authorized)
+        val back = RETURN.mapNotNull { h -> reply.headers[h]?.let { canonical(h) to it } }.toMap()
+        if (ws && reply.status == 101) {
+            return Response(101, ByteArray(0), "", back, upgrade = { input, output -> pipe(input, output, reply) }, upgradeAuthorized = authorized)
         }
-        val length = res.headers["content-length"]?.toLongOrNull()
+        val length = reply.headers["content-length"]?.toLongOrNull()
         // Streams without a length (AI answers as they're written) are passed on piece by piece.
-        return Response(res.status, ByteArray(0), res.headers["content-type"] ?: "application/octet-stream", back,
-            stream = { out -> res.use { copy(it.body, out, flush = length == null) } }, length = length)
+        return Response(reply.status, ByteArray(0), reply.headers["content-type"] ?: "application/octet-stream", back,
+            stream = { out -> reply.use { copy(it.body, out, flush = length == null) } }, length = length)
     }
 
     /** Relays a WebSocket between the browser and the other phone until either side closes. */

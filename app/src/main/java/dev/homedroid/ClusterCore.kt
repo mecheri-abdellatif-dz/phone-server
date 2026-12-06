@@ -27,6 +27,7 @@ import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 import java.security.spec.ECGenParameterSpec
 import java.security.spec.PKCS8EncodedKeySpec
+import java.util.LinkedHashSet
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLEngine
 import javax.net.ssl.SSLSocket
@@ -302,16 +303,40 @@ class Peer(
     @Volatile var address: String,
     @Volatile var port: Int,
 ) {
+    // Every address this phone has been seen at, including [address]. Kept so a phone that
+    // moves between Wi-Fi and Tailscale can still be reached at the address that works now.
+    private val known = java.util.Collections.synchronizedSet(LinkedHashSet<String>())
+
+    init { if (address.isNotEmpty()) known.add(address) }
+
+    /** Where to try this phone, best first. Never empty strings or forward/proxy addresses. */
+    fun candidates(): List<String> = synchronized(known) {
+        (listOf(address) + known).filter { it.isNotEmpty() && validHost(it) && !isLocal(it) }.distinct()
+    }
+
+    /** Remembers [host]; returns true when it was not known before. */
+    fun addAddress(host: String): Boolean {
+        if (host.isEmpty() || !validHost(host) || isLocal(host)) return false
+        val added = synchronized(known) { known.add(host) }
+        if (address.isEmpty()) address = host
+        return added
+    }
+
     fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("model", model)
         .put("fingerprint", fingerprint).put("address", address).put("port", port)
+        .put("addresses", JSONArray().apply { candidates().forEach { put(it) } })
 
     companion object {
         fun from(o: JSONObject): Peer? {
             val id = o.optString("id")
             val fp = o.optString("fingerprint")
             if (!ID.matches(id) || !FP.matches(fp)) return null
-            return Peer(id, cleanName(o.optString("name")).ifEmpty { "Phone" }, cleanName(o.optString("model")), fp,
-                o.optString("address").takeIf(::validHost) ?: "", o.optInt("port", ClusterState.PORT).takeIf { it in 1..65535 } ?: ClusterState.PORT)
+            val peer = Peer(id, cleanName(o.optString("name")).ifEmpty { "Phone" }, cleanName(o.optString("model")), fp,
+                o.optString("address").takeIf { validHost(it) && !isLocal(it) } ?: "",
+                o.optInt("port", ClusterState.PORT).takeIf { it in 1..65535 } ?: ClusterState.PORT)
+            val list = o.optJSONArray("addresses") ?: o.optJSONArray("ips")
+            for (i in 0 until (list?.length() ?: 0)) peer.addAddress(list!!.optString(i))
+            return peer
         }
 
         val ID = Regex("[0-9a-f]{16}")
@@ -430,7 +455,10 @@ class ClusterState(
             val known = peers[p.id]
             if (known == null) { if (add(p)) added += p }
             else if (known.fingerprint == p.fingerprint) {
-                if (known.address.isEmpty() && p.address.isNotEmpty()) known.address = p.address
+                var changed = false
+                if (known.address.isEmpty() && p.address.isNotEmpty()) { known.address = p.address; changed = true }
+                for (a in p.candidates()) if (known.addAddress(a)) changed = true
+                if (changed) save()
             }
         }
         if (added.isNotEmpty()) save()
@@ -456,9 +484,13 @@ class ClusterState(
      * means the request came through a forward on this device, so it says nothing about where
      * the member is.
      */
-    @Synchronized fun seen(p: Peer, address: String, info: JSONObject? = null) {
+    @Synchronized fun seen(p: Peer, address: String, info: JSONObject? = null, port: Int? = null) {
         var changed = false
-        if (Peer.validHost(address) && !Peer.isLocal(address) && address != p.address) { p.address = address; changed = true }
+        if (port != null && port in 1..65535 && port != p.port) { p.port = port; changed = true }
+        if (Peer.validHost(address) && !Peer.isLocal(address)) {
+            if (p.addAddress(address)) changed = true
+            if (address != p.address) { p.address = address; changed = true }
+        }
         info?.optString("name")?.let(Peer::cleanName)?.takeIf { it.isNotEmpty() && it != p.name }?.let { p.name = it; changed = true }
         info?.optString("model")?.let(Peer::cleanName)?.takeIf { it.isNotEmpty() && it != p.model }?.let { p.model = it; changed = true }
         if (changed) save()

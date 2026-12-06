@@ -69,27 +69,24 @@ test('resizing to desktop restores persistent navigation and unlocks the page', 
 test('each page has one navigation entry, including optional cameras, and no bottom tab bar', () => {
   assert.ok(!html.includes('class="tabbar"'));
   const nav = html.match(/<nav class="nav"[\s\S]*?<\/nav>/)[0];
-  for (const page of ['overview', 'modules', 'deploys', 'files', 'ssh', 'ai', 'camera', 'cameras', 'phone', 'cluster', 'settings']) {
+  for (const page of ['overview', 'modules', 'deploys', 'files', 'ssh', 'ai', 'camera', 'cameras', 'phone', 'cluster', 'updates', 'settings']) {
     assert.equal((nav.match(new RegExp(`data-tab="${page}"`, 'g')) || []).length, 1);
   }
 });
-test('settings is split into five tabs and update links open the updates tab', () => {
+test('settings is split into four tabs and updates is its own page', () => {
   const settings = html.match(/<section data-view="settings"[\s\S]*?<\/section>/)[0];
-  for (const id of ['server', 'appearance', 'updates', 'backup', 'recovery']) {
+  for (const id of ['server', 'appearance', 'backup', 'recovery']) {
     assert.match(settings, new RegExp(`data-settings-tab="${id}"`));
     assert.match(settings, new RegExp(`data-settings-pane="${id}"`));
   }
-  const pane = id => settings.match(new RegExp(`data-settings-pane="${id}"[\\s\\S]*?(?=<div class="settings-pane|<!--|$)`))[0];
-  assert.match(pane('server'), /id="settingsForm"/);
-  assert.match(pane('server'), /id="settingsConnections"/);
-  assert.match(pane('updates'), /id="updateBox"/);
-  assert.doesNotMatch(pane('server'), /id="updateBox"/, 'updates live under their own tab');
-  assert.match(pane('backup'), /id="backupBox"/);
-  assert.match(pane('recovery'), /id="emergencyBox"/);
-  assert.match(pane('recovery'), /data-act="emSafe"/);
-  assert.doesNotMatch(pane('recovery'), /data-act="emUpdate"/, 'update actions stay with updates');
-  assert.match(settings, /data-act="emUpdate"/);
-  assert.equal((html.match(/href="#settings\/updates"/g) || []).length, 2, 'sidebar and top update pills open the updates tab');
+  assert.doesNotMatch(settings, /data-settings-tab="updates"/, 'updates left Settings');
+  assert.doesNotMatch(settings, /id="updateBox"/, 'updates live on their own page');
+  assert.match(settings, /id="aboutBox"/, 'the author credit lives under Settings > Server > About');
+  const updates = html.match(/<section data-view="updates"[\s\S]*?<\/section>/)[0];
+  assert.match(updates, /id="updateBox"/);
+  assert.match(updates, /data-act="emUpdate"/);
+  assert.doesNotMatch(html, /href="#settings\/updates"/, 'update links no longer detour through Settings');
+  assert.ok((html.match(/href="#updates"/g) || []).length >= 3, 'navigation and both update pills open Updates directly');
 });
 
 test('phone control owns power and Shizuku, and the new features have setup guides', () => {

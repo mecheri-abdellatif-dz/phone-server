@@ -1251,14 +1251,14 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       </div></div>
       <div class="ng" data-group="system"><div class="nav-group" id="ng-system">System<svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-system">
         <a title="Terminal &amp; SSH" href="#ssh" data-tab="ssh"><svg class="i"><use href="#i-terminal"/></svg><span class="nav-label">Terminal &amp; SSH</span></a>
+        <a title="Updates" href="#updates" data-tab="updates"><svg class="i"><use href="#i-sparkle"/></svg><span class="nav-label">Updates</span><span class="count hidden" data-update-dot title="An update is available"></span></a>
         <a title="Settings" href="#settings" data-tab="settings"><svg class="i"><use href="#i-settings"/></svg><span class="nav-label">Settings</span></a>
       </div></div>
     </nav>
     <button class="nav-more" id="navMore" type="button" aria-label="Scroll the menu down" tabindex="-1" hidden><svg class="i"><use href="#i-chev-down"/></svg></button>
     <div class="side-foot">
-      <a href="#settings/updates" class="update-pill hidden" data-update-pill><svg class="i"><use href="#i-sparkle"/></svg><span></span></a>
+      <a href="#updates" class="update-pill hidden" data-update-pill><svg class="i"><use href="#i-sparkle"/></svg><span></span></a>
       <div class="hint ellipsis" id="sideDevice"></div>
-      <div class="sig sm" title="Mecheri Abdellatif"><span class="sig-mono" aria-hidden="true">MA</span><span class="sig-text"><span class="sig-line">Maintained by</span><span class="sig-name">Mecheri Abdellatif</span></span></div>
       <div class="row">
         <button class="btn ghost sm" data-act="theme" title="Colour mode: system, light or dark"><svg class="i"><use href="#i-auto" data-themeicon/></svg><span data-themelabel>Auto</span></button>
         <button class="btn ghost sm" data-act="logout"><svg class="i"><use href="#i-logout"/></svg>Log out</button>
@@ -1275,7 +1275,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
     <div class="grow"></div><span id="refreshState" role="status"></span>
     <button class="btn command-trigger" id="commandOpen" aria-label="Jump to a page or action" aria-haspopup="dialog"><svg class="i"><use href="#i-terminal"/></svg><span>Jump to…</span><kbd>⌘ K / Ctrl K</kbd></button>
     <button class="btn ghost icon" data-act="customize" title="Customize the dashboard" aria-label="Customize the dashboard"><svg class="i"><use href="#i-sliders"/></svg></button>
-    <a href="#settings/updates" class="btn ghost icon hidden" data-update-pill title="Update available" aria-label="Update available" style="color:var(--accent)"><svg class="i"><use href="#i-sparkle"/></svg><span class="sr"></span></a>
+    <a href="#updates" class="btn ghost icon hidden" data-update-pill title="Update available" aria-label="Update available" style="color:var(--accent)"><svg class="i"><use href="#i-sparkle"/></svg><span class="sr"></span></a>
   </header>
 
   <aside id="inspector" aria-label="Live inspector">
@@ -1489,12 +1489,24 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       <div class="grid" id="modApps"></div>
     </section>
 
+    <section data-view="updates" class="hidden">
+      <div class="page-head">
+        <div class="grow"><h1>Updates</h1><div class="sub">Phone Server itself: check, download and install a release. Module updates live in Modules.</div></div>
+        <button class="btn ghost sm" type="button" data-act="guide" data-id="updates"><svg class="i"><use href="#i-book"/></svg>How updates work</button>
+      </div>
+      <div class="card pad ipcam-stack" id="updateBox"><div class="skeleton" style="width:40%"></div></div>
+      <div class="card pad ipcam-stack" style="margin-top:14px">
+        <div class="hint"><b>Not updating from the card above?</b> Force a fresh download of the latest release.</div>
+        <div class="row ipcam-actions"><button class="btn" type="button" data-act="emUpdate">Force update to latest</button><button class="btn ghost" type="button" data-act="guide" data-id="updates">How updates work</button></div>
+      </div>
+      <p class="hint">Looking for app or module updates? Open <a href="#modules">Modules</a>; each installed app shows its own version there.</p>
+    </section>
+
     <section data-view="settings" class="hidden">
-      <div class="page-head"><div><h1>Settings</h1><div class="sub">Five clear sections instead of one long page: server, appearance, updates, backup and recovery.</div></div></div>
+      <div class="page-head"><div><h1>Settings</h1><div class="sub">Four clear sections instead of one long page: server, appearance, backup and recovery.</div></div></div>
       <div class="tabs" id="settingsTabs" role="tablist" aria-label="Settings sections">
         <button type="button" role="tab" id="stab-server" aria-controls="spanel-server" aria-selected="true" data-settings-tab="server">Server</button>
         <button type="button" role="tab" id="stab-appearance" aria-controls="spanel-appearance" aria-selected="false" tabindex="-1" data-settings-tab="appearance">Appearance</button>
-        <button type="button" role="tab" id="stab-updates" aria-controls="spanel-updates" aria-selected="false" tabindex="-1" data-settings-tab="updates">Updates</button>
         <button type="button" role="tab" id="stab-backup" aria-controls="spanel-backup" aria-selected="false" tabindex="-1" data-settings-tab="backup">Backup</button>
         <button type="button" role="tab" id="stab-recovery" aria-controls="spanel-recovery" aria-selected="false" tabindex="-1" data-settings-tab="recovery">Recovery</button>
       </div>
@@ -1519,6 +1531,8 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         <h2>This server</h2>
         <p class="hint">How to reach every built-in service from this phone. Status updates every 5 seconds.</p>
         <div class="card pad" id="settingsConnections"><div class="hint">Loading connections…</div></div>
+        <h2>About</h2>
+        <div class="card pad ipcam-stack" id="aboutBox"></div>
       </div>
 
       <div class="settings-pane hidden" id="spanel-appearance" role="tabpanel" aria-labelledby="stab-appearance" data-settings-pane="appearance">
@@ -1530,17 +1544,6 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
             <button class="btn primary" type="button" data-act="customize">Customize…</button></div>
           <div class="row"><span class="hint">Colour mode</span><div class="seg" role="group" aria-label="Colour mode"><button type="button" data-act="themeMode" data-mode="system">System</button><button type="button" data-act="themeMode" data-mode="light">Light</button><button type="button" data-act="themeMode" data-mode="dark">Dark</button></div></div>
         </div>
-      </div>
-
-      <div class="settings-pane hidden" id="spanel-updates" role="tabpanel" aria-labelledby="stab-updates" data-settings-pane="updates">
-        <h2 style="margin-top:0">Phone updates</h2>
-        <p class="hint">This is only about Phone Server itself: check, download, install and choose when it updates.</p>
-        <div class="card pad ipcam-stack" id="updateBox"><div class="skeleton" style="width:40%"></div></div>
-        <div class="card pad ipcam-stack" style="margin-top:14px">
-          <div class="hint"><b>Not updating from the card above?</b> Force a fresh download of the latest release.</div>
-          <div class="row ipcam-actions"><button class="btn" type="button" data-act="emUpdate">Force update to latest</button><button class="btn ghost" type="button" data-act="guide" data-id="updates">How updates work</button></div>
-        </div>
-        <p class="hint">Looking for app or module updates? Open <a href="#modules">Modules</a>; each installed app shows its own version there.</p>
       </div>
 
       <div class="settings-pane hidden" id="spanel-backup" role="tabpanel" aria-labelledby="stab-backup" data-settings-pane="backup">
@@ -2464,13 +2467,16 @@ function revealActiveNavGroup() {
 // ---- Routing and polling ---------------------------------------------------------------
 // The tab (and the open folder) live in the URL hash, so reloads and the back button work.
 // Only the visible tab polls, never while the page is hidden, faster only while a job runs.
-const POLL = {overview: 5000, modules: 5000, deploys: 6000, files: 0, ssh: 10000, camera: 3000, settings: 0, phone: 5000, cluster: 4000, cameras: 5000, ai: 4000, wol: 5000};
+const POLL = {overview: 5000, modules: 5000, deploys: 6000, files: 0, ssh: 10000, camera: 3000, settings: 0, updates: 0, phone: 5000, cluster: 4000, cameras: 5000, ai: 4000, wol: 5000};
 const pageLoaders = {};
 function registerPage(id, loader, interval = 0) { pageLoaders[id] = loader; POLL[id] = interval; }
 let tab = 'overview', authed = false, pollTimer = 0, seq = 0, busyJob = false;
 function route() {
   setSidebar(false);
-  const [t, ...rest] = location.hash.slice(1).split('/').map(s => { try { return decodeURIComponent(s); } catch (e) { return s; } });
+  const [raw, ...rest] = location.hash.slice(1).split('/').map(s => { try { return decodeURIComponent(s); } catch (e) { return s; } });
+  // Links from older releases pointed at Settings > Updates; the page now stands alone.
+  const t = raw === 'settings' && rest[0] === 'updates' ? 'updates' : raw;
+  if (t !== raw) history.replaceState(null, '', '#updates');
   if (tab === 'camera' && t !== 'camera') { stopListening(); closeLive(); }
   if (tab === 'cameras' && t !== 'cameras') stopWall();
   tab = t in POLL ? t : 'overview';
@@ -2506,6 +2512,7 @@ async function refresh() {
       else if (tab === 'camera') await renderCamera();
       else if (tab === 'wol') await renderWol();
       else if (tab === 'settings') await renderSettings();
+      else if (tab === 'updates') await renderUpdate();
       else if (tab === 'overview') await renderOverview();
       else if (tab === 'modules') await renderModules();
       else if (tab === 'deploys') await renderDeploys();
@@ -2868,17 +2875,36 @@ function drawModuleList() {
   for (const [selector, group] of [['#modCore', modules.core], ['#modApps', modules.apps]]) {
     const matches = group.filter(x => (!cat || modCategory(x) === cat)
         && [x.name, x.id].some(value => value.toLowerCase().includes(query)))
-      .sort((a, b) => (CATEGORY_RANK[modCategory(a)] ?? 99) - (CATEGORY_RANK[modCategory(b)] ?? 99)
+      // Installed apps first: a module the user just installed must be easy to find again,
+      // and the apps "Update all" covers are the installed ones.
+      .sort((a, b) => (Number(!!b.installed) - Number(!!a.installed))
+        || (CATEGORY_RANK[modCategory(a)] ?? 99) - (CATEGORY_RANK[modCategory(b)] ?? 99)
         || a.name.localeCompare(b.name, 'en', {sensitivity: 'base'}));
-    // With no filter, show a heading whenever the category changes, so new catalog entries land
-    // under their own group instead of disappearing into one flat list.
-    const html = !cat && selector === '#modApps' && matches.length > 1
-      ? matches.map((x, i) => {
-          const c = modCategory(x), first = i === 0 || modCategory(matches[i - 1]) !== c;
-          const head = first ? `<div class="mod-cat-head"><b>${esc(modCategoryTitle(c))}</b><span class="hint">${matches.filter(y => modCategory(y) === c).length}</span></div>` : '';
-          return head + modCard(x);
-        }).join('')
-      : matches.map(modCard).join('');
+    // With no filter, show an Installed group first, then category headings for what is still
+    // available, so new catalog entries land under their own group instead of disappearing
+    // into one flat list.
+    let html;
+    if (!cat && !query && selector === '#modApps' && matches.length > 1) {
+      const installed = matches.filter(x => x.installed);
+      const available = matches.filter(x => !x.installed);
+      const parts = [];
+      if (installed.length) {
+        parts.push(`<div class="mod-cat-head"><b>Installed</b><span class="hint">${installed.length}</span></div>`);
+        parts.push(installed.map(modCard).join(''));
+      }
+      let last = '';
+      for (const x of available) {
+        const c = modCategory(x);
+        if (c !== last) {
+          parts.push(`<div class="mod-cat-head"><b>${esc(modCategoryTitle(c))}</b><span class="hint">${available.filter(y => modCategory(y) === c).length}</span></div>`);
+          last = c;
+        }
+        parts.push(modCard(x));
+      }
+      html = parts.join('');
+    } else {
+      html = matches.map(modCard).join('');
+    }
     setHTML($(selector), html);
     $(selector + 'Heading').classList.toggle('hidden', !!query && !matches.length);
     count += matches.length;
@@ -8419,7 +8445,7 @@ async function renderPhone() {
 }
 
 // Each Settings tab loads only what it shows: opening Appearance never checks for updates.
-const SETTINGS_TABS = ['server', 'appearance', 'updates', 'backup', 'recovery'];
+const SETTINGS_TABS = ['server', 'appearance', 'backup', 'recovery'];
 let settingsTab = 'server';
 function showSettingsTab(id) {
   settingsTab = SETTINGS_TABS.includes(id) ? id : 'server';
@@ -8444,7 +8470,6 @@ $('#settingsTabs').onkeydown = e => {
   $('#settingsTabs [data-settings-tab="' + SETTINGS_TABS[next] + '"]')?.focus();
 };
 async function renderSettings() {
-  if (settingsTab === 'updates') { renderUpdate(); return; }
   if (settingsTab === 'recovery') { renderEmergency(); return; }
   if (settingsTab !== 'server' || settingsLoaded) return;
   try {
@@ -8455,6 +8480,8 @@ async function renderSettings() {
     if (!settingsDirty.has('settingsAppsDns')) $('#settingsAppsDns').value = data.appsDns || '';
     settingsLoaded = true;
     renderConnections(data);
+    setHTML($('#aboutBox'), `${authorSignature()}
+      <div class="hint">Phone Server is open source. <a href="https://github.com/mecheri-abdellatif-dz/phone-server" target="_blank" rel="noopener">Source code and releases</a> · <a href="#updates">What's new</a></div>`);
   } catch (e) { $('#settingsMessage').textContent = e.message; }
 }
 $('#settingsForm').onsubmit = async e => {
@@ -8481,6 +8508,7 @@ function showUpdatePill(u) {
     a.classList.toggle('hidden', !u?.available);
     if (u?.available) a.querySelector('span').textContent = `Update to ${u.latest.version}`;
   });
+  $$('[data-update-dot]').forEach(d => d.classList.toggle('hidden', !u?.available));
 }
 /** True when release [a] is newer than [b]; the pre-release suffix only breaks ties. */
 function verNewer(a, b) {
@@ -8541,7 +8569,7 @@ async function renderUpdate(refresh = false) {
   try { update = await api('update' + (refresh ? '?refresh=1' : '')); }
   catch (e) {
     const msg = waitingForUpdate ? 'Android is installing the update; the server restarts on the new version in a moment…' : e.message;
-    if (waitingForUpdate) updateTimer = setTimeout(() => tab === 'settings' && settingsTab === 'updates' && renderUpdate(), 2000);
+    if (waitingForUpdate) updateTimer = setTimeout(() => tab === 'updates' && renderUpdate(), 2000);
     return setHTML(box, `<div class="notice ${waitingForUpdate ? 'info' : ''}">${waitingForUpdate ? '<span class="spinner"></span>' : icon('alert')}<span>${esc(msg)}</span></div>`);
   }
   const u = update, l = u.latest, busy = ['downloading', 'installing', 'confirm'].includes(u.state);
@@ -8609,7 +8637,6 @@ async function renderUpdate(refresh = false) {
     ${u.allowed ? '' : ' The first time, Android also asks you to allow Phone Server to install apps: turn on <b>Allow from this source</b>, then go back.'}
     The server restarts on the new version by itself; settings, apps and data are kept.</div>`);
   lines.unshift(`<div class="upd-badge ${u.available ? 'up' : 'ok'}"><span class="dot"></span>${u.available ? `Update available: ${esc(l.version)}` : 'Up to date'}</div>`);
-  lines.push(authorSignature());
   setHTML(box, lines.join(''));
   const updSel = $('#updVersion');
   const updNotes = $('#updNotes');
@@ -8644,7 +8671,7 @@ async function renderUpdate(refresh = false) {
     try { await api('update/prefs', {method: 'POST', body: {reset: true}}); toast('Recommended update settings restored'); } catch (e) { toast(e.message, true); }
     renderUpdate();
   };
-  if (busy) updateTimer = setTimeout(() => tab === 'settings' && settingsTab === 'updates' && renderUpdate(), 1500);
+  if (busy) updateTimer = setTimeout(() => tab === 'updates' && renderUpdate(), 1500);
   if (u.state === 'installing' || u.state === 'confirm') waitForNewVersion();
 }
 /** While Android installs, the server goes away; reload once it's back on a new version. */
@@ -8659,7 +8686,7 @@ async function waitForNewVersion() {
       if (res.status === 401) { location.reload(); return; }
       const s = await res.json();
       if (s.version && updateVersion && s.version !== updateVersion) { toast(`Updated to ${s.version}`); setTimeout(() => location.reload(), 800); return; }
-      if (update && !['installing', 'confirm'].includes((await api('update')).state)) { waitingForUpdate = false; if (tab === 'settings' && settingsTab === 'updates') renderUpdate(); return; }
+      if (update && !['installing', 'confirm'].includes((await api('update')).state)) { waitingForUpdate = false; if (tab === 'updates') renderUpdate(); return; }
     } catch (e) { /* the server is restarting */ }
   }
 }

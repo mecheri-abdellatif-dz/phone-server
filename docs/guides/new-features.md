@@ -92,36 +92,44 @@ normally without it.
 **How to check it:** choose Kiosk, then trigger **Check for updates** in the dashboard. The dot
 should blink orange if an update exists and turn green after it is installed.
 
-## Navigation groups and Settings tabs
+## Navigation groups, Settings tabs and the Updates page
 
 **What it does:** the sidebar and split layouts keep one navigation group open at a time (Apps,
 Storage, Network, Devices, AI & automation, System). Opening a page expands its own group and the
-choice is remembered. Settings is split into Server, Appearance, Updates, Backup and Recovery
-tabs; each tab has an address such as `#settings/updates`.
+choice is remembered. Settings has four tabs — Server, Appearance, Backup and Recovery — each with
+an address such as `#settings/backup`. **Updates** is a separate page under System, so the update
+pills and the menu open it directly instead of passing through Settings.
 
-**When to use it:** when the sidebar feels long, or when you only need one part of Settings and do
-not want the whole page to load.
+**When to use it:** when the sidebar feels long, when you only need one part of Settings, or when a
+release is waiting and you want to read its notes and install it in one tap.
 
-**What it needs:** nothing. The layout works at phone widths and in every dashboard shell.
+**What it needs:** nothing. The layout works at phone widths and in every dashboard shell. Old
+`#settings/updates` links still open the Updates page.
 
 **How to check it:** open two pages in different groups; the previous group should collapse. Open
 **Settings**, switch tabs with the mouse or arrow keys, and reload: the address keeps the same tab.
+When an update is available, tap the pill in the sidebar or the sparkle icon at the top: you should
+land on **Updates** immediately. The author credit is in **Settings → Server → About**, not in the
+sidebar or the update card.
 
-## Module categories
+## Module categories and installed-first ordering
 
 **What it does:** groups the module catalog and the Android app library by the `category` declared
-for each app in `apps.json`. The dashboard adds category headings when no filter is active, and the
-existing category filter and search still narrow the list. The Android library uses the same order
-and hides a heading when its cards are filtered out.
+for each app in `apps.json`. With no filter active the dashboard shows an **Installed** group first,
+then category headings for the apps that are not installed; the existing category filter and search
+still narrow the list, with installed apps sorted first. The Android library uses the same category
+order and hides a heading when its cards are filtered out.
 
 **When to use it:** the catalog has 24 apps and you want to find media, networking, productivity or
-developer tools quickly, or you want the phone app and the dashboard to agree.
+developer tools quickly, you just installed something and want it at the top next to **Update all**,
+or you want the phone app and the dashboard to agree.
 
 **What it needs:** nothing. A missing or unknown category falls back to **Other apps**.
 
 **How to check it:** open **Modules** and the Android Apps screen; both should show Media, Home &
-automation, Files, Developer & monitoring, Security & passwords and Mail in the same order. Choose a
-category in Modules and confirm the cards match; clear it to see grouped headings again.
+automation, Files, Developer & monitoring, Security & passwords and Mail in the same order. Install
+any app: it should move into the **Installed** group at the top. Choose a category in Modules and
+confirm the cards match; clear it to see grouped headings again.
 
 ## Direct Share display and invitations
 

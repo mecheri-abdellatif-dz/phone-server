@@ -492,6 +492,14 @@ test('modules are grouped by category and filtered/sorted by the category bar', 
   assert.match(el('#modApps').html, /gonic[\s\S]*ntfy[\s\S]*memos[\s\S]*foo/, 'category rank, then name');
   assert.match(el('#modApps').html, /class="mod-cat-head"[\s\S]*Media[\s\S]*data-id="gonic"/, 'category headings show where a new app lands');
   assert.match(el('#modCore').html, /mystery[\s\S]*ssh[\s\S]*web/, 'system modules come first');
+  exports.setModules({job: {running: false}, core, apps: [
+    {id: 'foo', name: 'Foo', kind: 'app', installed: true},
+    {id: 'gonic', name: 'Gonic', kind: 'app'}, {id: 'memos', name: 'Memos', kind: 'app'},
+    {id: 'ntfy', name: 'Ntfy', kind: 'app'}]});
+  exports.draw();
+  assert.match(el('#modApps').html, /Installed[\s\S]*data-id="foo"[\s\S]*Media[\s\S]*data-id="gonic"/,
+    'installed apps lead the list, category groups follow');
+  exports.setModules({job: {running: false}, core, apps});
   el('#modCategory').value = 'media';
   exports.draw();
   assert.match(el('#modApps').html, /data-id="gonic"/);
@@ -511,11 +519,11 @@ test('modules are grouped by category and filtered/sorted by the category bar', 
 test('settings tabs switch panes, keep one tab in the tab order and support arrow keys', () => {
   const start = script.indexOf('const SETTINGS_TABS');
   const slice = script.slice(start, script.indexOf('async function renderSettings', start));
-  const tabs = ['server', 'appearance', 'updates', 'backup', 'recovery'].map(id => ({
+  const tabs = ['server', 'appearance', 'backup', 'recovery'].map(id => ({
     dataset: {settingsTab: id}, attributes: {}, tabIndex: 0,
     setAttribute(k, v) { this.attributes[k] = v; }, focus() { focused = this; },
   }));
-  const panes = ['server', 'appearance', 'updates', 'backup', 'recovery'].map(id => ({
+  const panes = ['server', 'appearance', 'backup', 'recovery'].map(id => ({
     dataset: {settingsPane: id}, classList: {hidden: false, toggle(k, on) { this.hidden = on; }},
   }));
   let focused = null;
@@ -530,16 +538,16 @@ test('settings tabs switch panes, keep one tab in the tab order and support arro
     location: {set hash(v) { hash.push(v); }},
   });
   vm.runInContext(slice + '\nthis.exports = {showSettingsTab, current: () => settingsTab};', ctx);
-  ctx.exports.showSettingsTab('updates');
-  assert.equal(ctx.exports.current(), 'updates');
-  assert.equal(tabs.find(t => t.dataset.settingsTab === 'updates').attributes['aria-selected'], 'true');
+  ctx.exports.showSettingsTab('backup');
+  assert.equal(ctx.exports.current(), 'backup');
+  assert.equal(tabs.find(t => t.dataset.settingsTab === 'backup').attributes['aria-selected'], 'true');
   assert.equal(tabs.find(t => t.dataset.settingsTab === 'server').attributes['aria-selected'], 'false');
-  assert.equal(tabs.find(t => t.dataset.settingsTab === 'updates').tabIndex, 0);
+  assert.equal(tabs.find(t => t.dataset.settingsTab === 'backup').tabIndex, 0);
   assert.equal(tabs.find(t => t.dataset.settingsTab === 'server').tabIndex, -1);
-  assert.equal(panes.filter(p => !p.classList.hidden).map(p => p.dataset.settingsPane).join(','), 'updates');
+  assert.equal(panes.filter(p => !p.classList.hidden).map(p => p.dataset.settingsPane).join(','), 'backup');
   tabsEl.onkeydown({key: 'ArrowRight', preventDefault() {}});
-  assert.equal(hash.at(-1), 'settings/backup');
-  assert.equal(focused, tabs.find(t => t.dataset.settingsTab === 'backup'));
+  assert.equal(hash.at(-1), 'settings/recovery');
+  assert.equal(focused, tabs.find(t => t.dataset.settingsTab === 'recovery'));
   ctx.exports.showSettingsTab('nope');
   assert.equal(ctx.exports.current(), 'server', 'unknown pane falls back to server');
 });
