@@ -50,7 +50,7 @@ Status: `[x]` done, `[~]` partial, `[ ]` to do.
 - [ ] Forgejo — verified in Alpine 3.24 but deferred: it duplicates Gitea (+106 MB, same admin surface).
 - [x] Strict per-module update drivers with schema tests.
 - [x] Module inventory and reject list in `docs/MODULES-INVENTORY.md` (1.0.8).
-- [~] Grafana 12.4 startup fixed (`/etc/grafana.ini`, not `/etc/grafana/grafana.ini`); install succeeded after one transient apk extraction retry (1.0.8, startup to verify on device).
+- [x] Grafana 12.4 startup fixed (`/etc/grafana.ini`, not `/etc/grafana/grafana.ini`); install succeeded after one transient apk extraction retry and the corrected command starts the server on the phone (1.0.8).
 
 ## High availability
 - [~] Choose what is HA per cluster node: leader election and promotion (automatic failover to the next online node, dashboard + MCP). Full single-active start/stop needs two phones to validate.
@@ -65,6 +65,7 @@ Status: `[x]` done, `[~]` partial, `[ ]` to do.
 
 ## Update experience
 - [x] Update center: notifications, auto-download, download-then-install, triggers, MCP `list_updates`.
+- [x] v1.0.8 release assets verified (APK, llama runtimes, desktop bundles, SHA256SUMS); the phone updater resolves 1.0.8 and downloads the signed APK (1.0.8).
 - [x] Update card/notes always show a human summary of what the new build carries (including prose release bodies, 1.0.6).
 - [x] Choose-where-to-save for backups and per-app exports (File System Access API with a download fallback, 1.0.6).
 
