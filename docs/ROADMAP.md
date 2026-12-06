@@ -11,7 +11,7 @@ Status: `[x]` done, `[~]` partial, `[ ]` to do.
 - [x] Merge upstream and keep module updates coming from their source.
 - [x] Rename Homedroid → Phone Server (display, dashboard, site, README, repo `mecheri-abdellatif-dz/phone-server`).
 - [x] Batch-release policy and anti-suspension rules (docs/RELEASES.md).
-- [~] Package id stays `dev.homedroid` (keeps in-place updates); a `dev.phoneserver` id would need backup→uninstall→install→restore.
+- [x] Package id changed to `dev.phoneserver` (1.0.13). In-place upgrades from ≤1.0.12 not supported — users must backup → uninstall → install → restore.
 
 ## Data & recovery
 - [x] Restore the maintainer's data (prefs, Tailscale, Home Assistant, Gitea, AdGuard).

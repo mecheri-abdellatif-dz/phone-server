@@ -110,7 +110,7 @@ test("Arabic plurals preserve arguments in the forms the locale uses", () => {
 });
 
 test("navigation uses the target activity as the selected tab identity", () => {
-  const sourceDir = path.join(root, "app/src/main/java/dev/homedroid");
+  const sourceDir = path.join(root, "app/src/main/java/dev/phoneserver");
   assert.match(read(path.join(sourceDir, "MobileUi.kt")), /val on = target == selected/);
   for (const activity of ["MainActivity", "AppsActivity", "SettingsActivity"]) {
     assert.ok(read(path.join(sourceDir, `${activity}.kt`)).includes(`design.page(${activity}::class.java,`));
@@ -118,8 +118,8 @@ test("navigation uses the target activity as the selected tab identity", () => {
 });
 
 test("language preference only offers shipped catalogues", () => {
-  const core = read(path.join(root, "app/src/main/java/dev/homedroid/LocaleCore.kt"));
-  const config = read(path.join(root, "app/src/main/java/dev/homedroid/Config.kt"));
+  const core = read(path.join(root, "app/src/main/java/dev/phoneserver/LocaleCore.kt"));
+  const config = read(path.join(root, "app/src/main/java/dev/phoneserver/Config.kt"));
   assert.match(core, /val offered = listOf\(SYSTEM, ENGLISH, PORTUGUESE_BRAZIL, ARABIC\)/);
   assert.match(core, /const val DEFAULT = ENGLISH/);
   assert.match(config, /prefs\.getString\("language", LocaleCore\.DEFAULT\)/);

@@ -5,6 +5,10 @@ What changed in each Phone Server release, newest first. Each release also has f
 
 ## 1.0.13
 
+- **Package renamed to `dev.phoneserver`** (was `dev.homedroid`): the Android application ID now
+  matches the public name. In-place upgrades from 1.0.12 and earlier are NOT supported — users must
+  backup via **Settings → Backup**, uninstall the old app, install the new APK, then restore the
+  backup. This is a one-time migration.
 - **Updates is its own page:** the update pills and the System menu open **Updates** directly,
   instead of routing through Settings and then the Updates tab. Settings keeps four tabs (Server,
   Appearance, Backup, Recovery); old `#settings/updates` links still land on the Updates page.
@@ -19,6 +23,10 @@ What changed in each Phone Server release, newest first. Each release also has f
   requests try them in order. When none answer, the phone probes pinned tailnet peers on the cluster
   port and adopts the address whose certificate matches — fixing a member stuck on an old Wi-Fi
   address after it changed networks.
+- **Arabic RTL localization (phase 1):** the web dashboard navigation, chrome, module categories
+  and settings tabs are fully translated. Language selector in the sidebar footer. RTL layout
+  supported via `dir=rtl` and logical CSS properties. Settings, modules, updates and other pages
+  will follow in subsequent releases.
 
 ## 1.0.12
 

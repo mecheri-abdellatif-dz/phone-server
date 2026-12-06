@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 const html = fs.readFileSync('app/src/main/assets/dashboard.html', 'utf8');
-const full = html.split('<script>')[1].split('</script>')[0];
+const full = html.split('<script>')[2].split('</script>')[0];
 const script = full.slice(full.indexOf('// ---- Mobile sidebar'), full.indexOf('// ---- Routing'));
 
 function setup(mobile = true) {
@@ -13,15 +13,20 @@ function setup(mobile = true) {
   const document = {activeElement: null, body: {classList: {toggle(name, on) { on ? classes.add(name) : classes.delete(name); }}},
     addEventListener(name, handler) { listeners[name] = handler; }};
   function $(id) {
-    if (!nodes.has(id)) nodes.set(id, {attributes: {}, inert: false, hidden: false, offsetParent: {},
+    if (!nodes.has(id)) nodes.set(id, {attributes: {}, inert: false, hidden: false, offsetParent: {}, onclick: null,
       setAttribute(k, v) { this.attributes[k] = v; }, removeAttribute(k) { delete this.attributes[k]; },
-      addEventListener(k, v) { this[k] = v; }, focus() { document.activeElement = this; },
+      addEventListener(k, v) { if (k === 'click') this.onclick = v; else this[k] = v; },
+      click(event) { if (this.onclick) this.onclick(event); },
+      focus() { document.activeElement = this; },
       querySelectorAll() { return [$('#navClose'), $('#firstLink'), $('#lastLink')]; }});
     return nodes.get(id);
   }
+  // Pre-create firstLink and lastLink
+  $('#firstLink'); $('#lastLink');
   const media = {matches: mobile, addEventListener(name, handler) { this.change = handler; }};
   const context = vm.createContext({$, document, matchMedia: () => media,
-    stored: () => '', store: () => {}, prefs: {layout: {shell: 'sidebar'}}});
+    stored: () => '', store: () => {}, prefs: {layout: {shell: 'sidebar'}},
+    DashboardI18n: {initLanguageSelector: () => {}, translatePage: () => {}}});
   vm.runInContext(script, context);
   return {$, document, classes, media, listeners, run: code => vm.runInContext(code, context)};
 }

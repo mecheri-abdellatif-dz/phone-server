@@ -52,18 +52,18 @@ val versionProps = Properties().apply {
 }
 
 android {
-    namespace = "dev.homedroid"
+    namespace = "dev.phoneserver"
     compileSdk = 36
 
     defaultConfig {
         // Hardware checks can run beside the release install without replacing its data.
-        applicationId = if (providers.gradleProperty("cameraTest").orNull == "true") "dev.homedroid.cameratest" else "dev.homedroid"
+        applicationId = if (providers.gradleProperty("cameraTest").orNull == "true") "dev.phoneserver.cameratest" else "dev.phoneserver"
         minSdk = 29
         targetSdk = 36
         // From 0.9.6.1 the code is the version times 10 (0.9.6.9 = 9069, 0.9.7 = 9070), so a point release never blocks the next one.
         versionCode = versionProps.getProperty("VERSION_CODE").toInt()
         versionName = versionProps.getProperty("VERSION_NAME")
-        testInstrumentationRunner = "dev.homedroid.CameraHardwareTest"
+        testInstrumentationRunner = "dev.phoneserver.CameraHardwareTest"
     }
 
     signingConfigs {

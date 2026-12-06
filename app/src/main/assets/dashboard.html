@@ -15,6 +15,9 @@ try {
   d.dataset.skin = /^[a-z-]{3,20}$/.test(skin || '') ? skin : dark ? 'homedroid-dark' : 'homedroid-light';
   if (p.layout && /^[a-z]{3,8}$/.test(p.layout.shell || '')) d.dataset.layout = p.layout.shell;
 } catch (_) {}</script>
+<script src="/dashboard-i18n.js"></script>
+<script>/* i18n: init language before first paint (localStorage 'hd.lang' or navigator) */
+try { if (window.DashboardI18n) { window.DashboardI18n.init(); } } catch (_) {}</script>
 <style>
 @font-face { font-family: 'JetBrains Mono'; src: url('/vendor/JetBrainsMono-Regular.woff2?v=2.304') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
 /* Design tokens. Colour tokens come from the active theme (see Themes below); the rest follow the Customize panel. */
@@ -1114,6 +1117,116 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
 .mini-v { font-size: var(--text-xl); font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 .rule { border-top: 1px solid var(--line); }
 .max { max-width: 70ch; }
+
+/* RTL support — applies when <html dir="rtl"> is set */
+[dir="rtl"] { text-align: right; }
+[dir="rtl"] .row { flex-direction: row-reverse; }
+[dir="rtl"] .col { flex-direction: column-reverse; }
+[dir="rtl"] .grid { direction: rtl; }
+[dir="rtl"] .field { direction: rtl; }
+[dir="rtl"] .field > * { direction: rtl; }
+[dir="rtl"] .seg { flex-direction: row-reverse; }
+[dir="rtl"] .tabs { flex-direction: row-reverse; }
+[dir="rtl"] .nav { direction: rtl; }
+[dir="rtl"] .side-foot { direction: rtl; }
+[dir="rtl"] .side-foot .row { flex-direction: row-reverse; }
+[dir="rtl"] .brand { direction: rtl; }
+[dir="rtl"] .context-label { direction: rtl; }
+[dir="rtl"] .command-trigger { direction: rtl; }
+[dir="rtl"] .nav-group { flex-direction: row-reverse; }
+[dir="rtl"] .ng-items { direction: rtl; }
+[dir="rtl"] .ng-items > a { flex-direction: row-reverse; }
+[dir="rtl"] .mod-cat-head { flex-direction: row-reverse; }
+[dir="rtl"] .page-head { flex-direction: row-reverse; }
+[dir="rtl"] .page-head > div { flex-direction: row-reverse; }
+[dir="rtl"] .card.pad { direction: rtl; }
+[dir="rtl"] .ipcam-stack { direction: rtl; }
+[dir="rtl"] .ai-row { flex-direction: row-reverse; }
+[dir="rtl"] .ipcam-actions { flex-direction: row-reverse; }
+[dir="rtl"] .avatar { margin-right: 8px; margin-left: 0; }
+[dir="rtl"] .switch { transform: scaleX(-1); }
+[dir="rtl"] input[type="checkbox"], [dir="rtl"] input[type="radio"] { transform: scaleX(-1); }
+[dir="rtl"] .meter i { margin-left: auto; margin-right: 0; }
+[dir="rtl"] .hint { direction: rtl; }
+[dir="rtl"] .sig { flex-direction: row-reverse; }
+[dir="rtl"] .sig-text { flex-direction: row-reverse; }
+[dir="rtl"] .dropdown-menu { right: 0; left: auto; }
+[dir="rtl"] .modal { direction: rtl; }
+[dir="rtl"] .modal .row { flex-direction: row-reverse; }
+[dir="rtl"] .toast { direction: rtl; }
+[dir="rtl"] .dock-strip { flex-direction: row-reverse; }
+[dir="rtl"] .dock-strip .segment { flex-direction: row-reverse; }
+[dir="rtl"] .kiosk-head { direction: rtl; }
+[dir="rtl"] .nodesel select { padding-right: 32px; padding-left: 8px; }
+[dir="rtl"] .field select { padding-right: 32px; padding-left: 8px; }
+[dir="rtl"] .seg button:first-child { border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+[dir="rtl"] .seg button:last-child { border-radius: var(--r-sm) 0 0 var(--r-sm); }
+[dir="rtl"] .tabs [role="tab"]:first-child { border-radius: var(--r-sm) 0 0 var(--r-sm); }
+[dir="rtl"] .tabs [role="tab"]:last-child { border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+[dir="rtl"] .side { border-right: none; border-left: 1px solid var(--line); }
+[dir="rtl"] .side-foot { border-right: none; border-left: 1px solid var(--line); }
+[dir="rtl"] .brand { padding-right: 12px; padding-left: 0; }
+[dir="rtl"] .nav-backdrop { right: 0; left: auto; }
+[dir="rtl"] .nav .ng-items > a { padding-right: 12px; padding-left: 0; }
+[dir="rtl"] .nav-group { padding-right: 12px; padding-left: 0; }
+[dir="rtl"] .chev { transform: scaleX(-1); }
+[dir="rtl"] .nav-more { right: auto; left: 8px; }
+[dir="rtl"] .sidebar { right: 0; left: auto; }
+[dir="rtl"] .top { direction: rtl; }
+[dir="rtl"] .top .brand { direction: rtl; }
+[dir="rtl"] .top .context-label { direction: rtl; }
+[dir="rtl"] .inspector { direction: rtl; }
+[dir="rtl"] #mainContent { direction: rtl; }
+[dir="rtl"] .grid > * { direction: rtl; }
+[dir="rtl"] .module-card { direction: rtl; }
+[dir="rtl"] .module-card .row { flex-direction: row-reverse; }
+[dir="rtl"] .update-pill { flex-direction: row-reverse; }
+[dir="rtl"] .settings-pane { direction: rtl; }
+[dir="rtl"] .settings-pane .field label { direction: rtl; }
+[dir="rtl"] .settings-pane .field input { direction: ltr; } /* keep numbers LTR */
+[dir="rtl"] .settings-pane .field select { direction: rtl; }
+[dir="rtl"] .check { flex-direction: row-reverse; }
+[dir="rtl"] .check input { margin-right: 8px; margin-left: 0; }
+[dir="rtl"] .ai-row > .field { flex-direction: row-reverse; }
+[dir="rtl"] .ipcam-stack > * { direction: rtl; }
+[dir="rtl"] .vf { direction: rtl; }
+[dir="rtl"] .job-head { flex-direction: row-reverse; }
+[dir="rtl"] .dock-strip { direction: rtl; }
+[dir="rtl"] .segment { flex-direction: row-reverse; }
+[dir="rtl"] .dock-dot { margin-right: 4px; margin-left: 0; }
+[dir="rtl"] .dock-label { direction: rtl; }
+[dir="rtl"] .progress { direction: ltr; } /* progress bars LTR */
+[dir="rtl"] .meter { direction: ltr; } /* meters LTR */
+[dir="rtl"] .wall { direction: rtl; }
+[dir="rtl"] .wall-item { direction: rtl; }
+[dir="rtl"] .terminal { direction: ltr; } /* terminal LTR */
+[dir="rtl"] .console { direction: ltr; } /* console LTR */
+[dir="rtl"] pre, [dir="rtl"] code { direction: ltr; text-align: left; }
+[dir="rtl"] table { direction: rtl; }
+[dir="rtl"] th, [dir="rtl"] td { text-align: right; }
+[dir="rtl"] th:first-child, [dir="rtl"] td:first-child { text-align: right; }
+[dir="rtl"] .file-table { direction: rtl; }
+[dir="rtl"] .file-table th, [dir="rtl"] .file-table td { text-align: right; }
+[dir="rtl"] .file-table .name { text-align: right; }
+[dir="rtl"] .help-link { flex-direction: row-reverse; }
+[dir="rtl"] .guide-step { flex-direction: row-reverse; }
+[dir="rtl"] .guide-step button:first-child { margin-right: auto; margin-left: 0; }
+[dir="rtl"] .guide-step button:last-child { margin-left: auto; margin-right: 0; }
+[dir="rtl"] .customize-tabs { flex-direction: row-reverse; }
+[dir="rtl"] .theme-preview { direction: rtl; }
+[dir="rtl"] .font-preview { direction: rtl; }
+[dir="rtl"] .widget-gallery { direction: rtl; }
+[dir="rtl"] .nav-collapsed .brand-name, [dir="rtl"] .nav-collapsed .nav-label, [dir="rtl"] .nav-collapsed .nav-group, [dir="rtl"] .nav-collapsed .side-foot, [dir="rtl"] .nav-collapsed .nav .count { display: none; }
+[dir="rtl"] html[data-layout="rail"] .brand-name, [dir="rtl"] html[data-layout="rail"] .nav-label, [dir="rtl"] html[data-layout="rail"] .side-foot, [dir="rtl"] html[data-layout="rail"] .nav .count { display: none; }
+[dir="rtl"] html[data-layout="topbar"] .side-foot { margin: 0; flex-direction: row-reverse; border: 0; padding: 0; }
+[dir="rtl"] html[data-layout="topbar"] .side-foot .hint, [dir="rtl"] html[data-layout="topbar"] .side-foot .update-pill { display: none; }
+
+/* Language selector styling */
+#langSelect { appearance: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 6px 28px 6px 10px; font-size: var(--text-sm); color: var(--text); cursor: pointer; }
+[dir="rtl"] #langSelect { padding: 6px 10px 6px 28px; }
+#langSelect:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+#langSelect option { direction: ltr; } /* keep option text LTR for readability */
+
 @media (max-width: 640px) { .mrow { grid-template-columns: minmax(0, 1fr) auto; } .mrow .ml { grid-column: 1 / -1; } .todo li { flex-wrap: wrap; } .todo li .btn { margin-left: 0; } }
 </style>
 </head>
@@ -1215,54 +1328,59 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       <!-- How to add a page, step 2: put one <a data-tab> inside the .ng-items of the right group (or add a new .ng group).
            Groups and links can be hidden, reordered and pinned by the user, so keep data-group / data-tab stable. -->
       <div class="ng solo" data-group="overview"><div class="ng-items">
-        <a title="Overview" href="#overview" data-tab="overview"><svg class="i"><use href="#i-overview"/></svg><span class="nav-label">Overview</span></a>
+        <a title="Overview" href="#overview" data-tab="overview"><svg class="i"><use href="#i-overview"/></svg><span class="nav-label" data-i18n="nav.overview">Overview</span></a>
       </div></div>
-      <div class="ng" data-group="apps"><div class="nav-group" id="ng-apps">Apps<svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-apps">
-        <a title="Modules" href="#modules" data-tab="modules"><svg class="i"><use href="#i-modules"/></svg><span class="nav-label">Modules</span><span class="count hidden" data-jobdot title="A job is running"></span></a>
-        <a title="Deployments" href="#deploys" data-tab="deploys"><svg class="i"><use href="#i-deploy"/></svg><span class="nav-label">Deployments</span></a>
-        <a title="Mail" href="#mail" data-tab="mail"><svg class="i"><use href="#i-mail"/></svg><span class="nav-label">Mail</span></a>
+      <div class="ng" data-group="apps"><div class="nav-group" id="ng-apps"><span data-i18n="nav.group.apps">Apps</span><svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-apps">
+        <a title="Modules" href="#modules" data-tab="modules"><svg class="i"><use href="#i-modules"/></svg><span class="nav-label" data-i18n="nav.modules">Modules</span><span class="count hidden" data-jobdot title="A job is running"></span></a>
+        <a title="Deployments" href="#deploys" data-tab="deploys"><svg class="i"><use href="#i-deploy"/></svg><span class="nav-label" data-i18n="nav.deployments">Deployments</span></a>
+        <a title="Mail" href="#mail" data-tab="mail"><svg class="i"><use href="#i-mail"/></svg><span class="nav-label" data-i18n="nav.mail">Mail</span></a>
         <!-- Pipelines live inside each deployment (Deployments, Pipelines tab); a top-level slot stays free: href="#pipelines" data-tab="pipelines" -->
       </div></div>
-      <div class="ng" data-group="data"><div class="nav-group" id="ng-data">Storage<svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-data">
-        <a class="nav-ext" id="directShareLink" href="/share/"><svg class="i" aria-hidden="true"><use href="#i-net"/></svg><span class="nav-label"></span></a>
-        <a title="Files" href="#files" data-tab="files"><svg class="i"><use href="#i-folder"/></svg><span class="nav-label">Files</span></a>
-        <a title="Databases" href="#databases" data-tab="databases"><svg class="i"><use href="#i-db"/></svg><span class="nav-label">Databases</span></a>
-        <a title="Documents" href="#documents" data-tab="documents"><svg class="i"><use href="#i-docs"/></svg><span class="nav-label">Documents</span></a>
+      <div class="ng" data-group="data"><div class="nav-group" id="ng-data"><span data-i18n="nav.group.storage">Storage</span><svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-data">
+        <a class="nav-ext" id="directShareLink" href="/share/"><svg class="i" aria-hidden="true"><use href="#i-net"/></svg><span class="nav-label" data-i18n="nav.share"></span></a>
+        <a title="Files" href="#files" data-tab="files"><svg class="i"><use href="#i-folder"/></svg><span class="nav-label" data-i18n="nav.files">Files</span></a>
+        <a title="Databases" href="#databases" data-tab="databases"><svg class="i"><use href="#i-db"/></svg><span class="nav-label" data-i18n="nav.databases">Databases</span></a>
+        <a title="Documents" href="#documents" data-tab="documents"><svg class="i"><use href="#i-docs"/></svg><span class="nav-label" data-i18n="nav.documents">Documents</span></a>
       </div></div>
-      <div class="ng" data-group="network" ><div class="nav-group" id="ng-network">Network<svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-network">
-        <a title="Network" href="#network" data-tab="network" data-network-nav class="hidden"><svg class="i"><use href="#i-net"/></svg><span class="nav-label">Network</span></a>
-        <a title="Domains" href="#domains" data-tab="domains"><svg class="i"><use href="#i-globe"/></svg><span class="nav-label">Domains</span></a>
-        <a title="Dynamic DNS" href="#ddns" data-tab="ddns"><svg class="i"><use href="#i-cloud"/></svg><span class="nav-label">Dynamic DNS</span></a>
-        <a title="Firewall" href="#firewall" data-tab="firewall"><svg class="i"><use href="#i-shield"/></svg><span class="nav-label">Firewall</span></a>
-        <a title="Wi-Fi repeater" href="#repeater" data-tab="repeater"><svg class="i"><use href="#i-wifi"/></svg><span class="nav-label">Wi-Fi repeater</span></a>
-        <a title="Wake on LAN" href="#wol" data-tab="wol" data-wol-nav class="hidden"><svg class="i"><use href="#i-power"/></svg><span class="nav-label">Wake on LAN</span></a>
-        <a title="Request logs" href="#request-logs" data-tab="request-logs"><svg class="i"><use href="#i-logs"/></svg><span class="nav-label">Request logs</span></a>
+      <div class="ng" data-group="network" ><div class="nav-group" id="ng-network"><span data-i18n="nav.group.network">Network</span><svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-network">
+        <a title="Network" href="#network" data-tab="network" data-network-nav class="hidden"><svg class="i"><use href="#i-net"/></svg><span class="nav-label" data-i18n="nav.networkPage">Network</span></a>
+        <a title="Domains" href="#domains" data-tab="domains"><svg class="i"><use href="#i-globe"/></svg><span class="nav-label" data-i18n="nav.domains">Domains</span></a>
+        <a title="Dynamic DNS" href="#ddns" data-tab="ddns"><svg class="i"><use href="#i-cloud"/></svg><span class="nav-label" data-i18n="nav.ddns">Dynamic DNS</span></a>
+        <a title="Firewall" href="#firewall" data-tab="firewall"><svg class="i"><use href="#i-shield"/></svg><span class="nav-label" data-i18n="nav.firewall">Firewall</span></a>
+        <a title="Wi-Fi repeater" href="#repeater" data-tab="repeater"><svg class="i"><use href="#i-wifi"/></svg><span class="nav-label" data-i18n="nav.repeater">Wi-Fi repeater</span></a>
+        <a title="Wake on LAN" href="#wol" data-tab="wol" data-wol-nav class="hidden"><svg class="i"><use href="#i-power"/></svg><span class="nav-label" data-i18n="nav.wol">Wake on LAN</span></a>
+        <a title="Request logs" href="#request-logs" data-tab="request-logs"><svg class="i"><use href="#i-logs"/></svg><span class="nav-label" data-i18n="nav.logs">Request logs</span></a>
       </div></div>
-      <div class="ng" data-group="devices"><div class="nav-group" id="ng-devices">Devices<svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-devices">
-        <a title="Phone control" href="#phone" data-tab="phone"><svg class="i"><use href="#i-battery"/></svg><span class="nav-label">Phone control</span></a>
-        <a title="IPCam" href="#camera" data-tab="camera" data-camera-nav class="hidden"><svg class="i"><use href="#i-camera"/></svg><span class="nav-label">IPCam</span></a>
-        <a title="All cameras" href="#cameras" data-tab="cameras" data-wall-nav class="hidden"><svg class="i"><use href="#i-eye"/></svg><span class="nav-label">All cameras</span></a>
-        <a title="Cluster" href="#cluster" data-tab="cluster"><svg class="i"><use href="#i-cluster"/></svg><span class="nav-label">Cluster</span><span class="count hidden" data-pairdot title="A phone asks to join"></span></a>
-        <a title="Desktop & MacroPads" href="#desktop" data-tab="desktop"><svg class="i"><use href="#i-desktop"/></svg><span class="nav-label">Desktop &amp; MacroPads</span></a>
+      <div class="ng" data-group="devices"><div class="nav-group" id="ng-devices"><span data-i18n="nav.group.devices">Devices</span><svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-devices">
+        <a title="Phone control" href="#phone" data-tab="phone"><svg class="i"><use href="#i-battery"/></svg><span class="nav-label" data-i18n="nav.phone">Phone control</span></a>
+        <a title="IPCam" href="#camera" data-tab="camera" data-camera-nav class="hidden"><svg class="i"><use href="#i-camera"/></svg><span class="nav-label" data-i18n="nav.camera">IPCam</span></a>
+        <a title="All cameras" href="#cameras" data-tab="cameras" data-wall-nav class="hidden"><svg class="i"><use href="#i-eye"/></svg><span class="nav-label" data-i18n="nav.cameras">All cameras</span></a>
+        <a title="Cluster" href="#cluster" data-tab="cluster"><svg class="i"><use href="#i-cluster"/></svg><span class="nav-label" data-i18n="nav.cluster">Cluster</span><span class="count hidden" data-pairdot title="A phone asks to join"></span></a>
+        <a title="Desktop & MacroPads" href="#desktop" data-tab="desktop"><svg class="i"><use href="#i-desktop"/></svg><span class="nav-label" data-i18n="nav.desktop">Desktop &amp; MacroPads</span></a>
       </div></div>
-      <div class="ng" data-group="intelligence"><div class="nav-group" id="ng-intelligence">AI &amp; automation<svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-intelligence">
-        <a title="AI" href="#ai" data-tab="ai"><svg class="i"><use href="#i-sparkle"/></svg><span class="nav-label">AI</span></a>
-        <a title="MCP" href="#mcp" data-tab="mcp"><svg class="i"><use href="#i-plug"/></svg><span class="nav-label">MCP</span></a>
+      <div class="ng" data-group="intelligence"><div class="nav-group" id="ng-intelligence"><span data-i18n="nav.group.ai">AI &amp; automation</span><svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-intelligence">
+        <a title="AI" href="#ai" data-tab="ai"><svg class="i"><use href="#i-sparkle"/></svg><span class="nav-label" data-i18n="nav.aiPage">AI</span></a>
+        <a title="MCP" href="#mcp" data-tab="mcp"><svg class="i"><use href="#i-plug"/></svg><span class="nav-label" data-i18n="nav.mcp">MCP</span></a>
       </div></div>
-      <div class="ng" data-group="system"><div class="nav-group" id="ng-system">System<svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-system">
-        <a title="Terminal &amp; SSH" href="#ssh" data-tab="ssh"><svg class="i"><use href="#i-terminal"/></svg><span class="nav-label">Terminal &amp; SSH</span></a>
-        <a title="Updates" href="#updates" data-tab="updates"><svg class="i"><use href="#i-sparkle"/></svg><span class="nav-label">Updates</span><span class="count hidden" data-update-dot title="An update is available"></span></a>
-        <a title="Settings" href="#settings" data-tab="settings"><svg class="i"><use href="#i-settings"/></svg><span class="nav-label">Settings</span></a>
+      <div class="ng" data-group="system"><div class="nav-group" id="ng-system"><span data-i18n="nav.group.system">System</span><svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-system">
+        <a title="Terminal &amp; SSH" href="#ssh" data-tab="ssh"><svg class="i"><use href="#i-terminal"/></svg><span class="nav-label" data-i18n="nav.ssh">Terminal &amp; SSH</span></a>
+        <a title="Updates" href="#updates" data-tab="updates"><svg class="i"><use href="#i-sparkle"/></svg><span class="nav-label" data-i18n="nav.updates">Updates</span><span class="count hidden" data-update-dot title="An update is available"></span></a>
+        <a title="Settings" href="#settings" data-tab="settings"><svg class="i"><use href="#i-settings"/></svg><span class="nav-label" data-i18n="nav.settings">Settings</span></a>
       </div></div>
     </nav>
     <button class="nav-more" id="navMore" type="button" aria-label="Scroll the menu down" tabindex="-1" hidden><svg class="i"><use href="#i-chev-down"/></svg></button>
     <div class="side-foot">
       <a href="#updates" class="update-pill hidden" data-update-pill><svg class="i"><use href="#i-sparkle"/></svg><span></span></a>
       <div class="hint ellipsis" id="sideDevice"></div>
-      <div class="row">
+      <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
         <button class="btn ghost sm" data-act="theme" title="Colour mode: system, light or dark"><svg class="i"><use href="#i-auto" data-themeicon/></svg><span data-themelabel>Auto</span></button>
-        <button class="btn ghost sm" data-act="logout"><svg class="i"><use href="#i-logout"/></svg>Log out</button>
+        <button class="btn ghost sm" data-act="logout"><svg class="i"><use href="#i-logout"/></svg><span data-i18n="common.logout">Log out</span></button>
+        <label class="field" style="width:auto;min-width:120px" title="Language">
+          <svg class="i" style="width:16px;height:16px"><use href="#i-globe"/></svg>
+          <select id="langSelect" aria-label="Language" onchange="DashboardI18n?.setLanguage(this.value)"></select>
+        </label>
       </div>
+      <div class="sig sm" data-i18n-html="about.signature"></div>
     </div>
   </aside>
   <header class="top">
@@ -2540,6 +2658,11 @@ function showApp() {
   api('update', {local: true}).then(showUpdatePill).catch(() => {});
   syncPrefs();
   $('#loginView').classList.add('hidden'); $('#appView').classList.remove('hidden');
+  // Initialize language selector and translate static UI
+  if (window.DashboardI18n) {
+    window.DashboardI18n.initLanguageSelector?.();
+    window.DashboardI18n.translatePage?.();
+  }
   // A phone remembered from last time may have left the cluster: check before showing it.
   if (node) loadCluster().finally(route); else { loadCluster(); route(); }
 }
