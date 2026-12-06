@@ -3,6 +3,15 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.10
+
+- **Encrypted DNS:** AdGuard's DoT listener now uses port 8854. The app's own loopback DoH
+  listener already owns 8853, so AdGuard used to exit with "address already in use" even when the
+  certificate was valid. The status card now requires both the HTTPS and DoT listeners, not just
+  the web UI.
+- **Verified on the phone:** with the new port, DoH answered a real `example.com` query and DoT
+  presented the `phone-server-p.tail3d28bc.ts.net` certificate over TLS 1.3.
+
 ## 1.0.9
 
 - **Encrypted DNS:** Android builds of tailscaled compile the LocalAPI certificate route out, so

@@ -72,12 +72,13 @@ Creating an organisation needs the `admin:org` scope, which the local token does
 - **1.0.7** — high availability across the cluster: leader election, automatic promotion, cluster picker, MCP `ha_status`/`set_ha`.
 - **1.0.8** — power & app use (four profiles, UsageStats, force-stop/open), optional Shizuku bridge for shell actions and silent updates, backup progress + save flow, dock status strip, module categories, Ntfy/Memos/Radicale/Gonic/vnStat, MCP power/app/Shizuku/backup tools, encrypted DNS certificate fallback via the Tailscale LocalAPI, Grafana startup fixed.
 - **1.0.9** — encrypted DNS on Android: tailscaled has no LocalAPI cert route in Android builds, so the app now reuses the certificate tailscaled caches for HTTPS Serve (with a Serve warm-up and key/certificate validation) instead of relying on `tailscale cert`.
+- **1.0.10** — encrypted DNS port collision fixed: AdGuard's DoT moved to 8854 because the app's own DoH listener owns 8853, and the status now checks both HTTPS and DoT. Verified on the phone with a real DoH query and a TLS 1.3 DoT handshake.
 
 ## Features still to build
 
 Kept here so they survive across sessions:
 
-- **User guides for the 1.0.8/1.0.9 additions**: a plain-language page and in-dashboard notes for power profiles/app use, Shizuku, backup save/progress, the dock strip, module categories, encrypted DNS, the five new modules, the new MCP tools and HA — what each does, when to use it, what it needs and how to verify it.
+- **In-dashboard notes and Arabic coverage for the 1.0.8–1.0.10 additions**: the English guide ships in `docs/guides/new-features.md`; the dashboard still needs short explanations, and Arabic needs to cover them.
 
 - **LAN device discovery + naming**: read the router/gateway (ARP/DHCP) and give LAN devices names/domains too, not only tailnet devices.
 - **Device Admin** (lock/wipe/password) and optional **Device Owner** (needs a factory-reset phone); app consumption control shipped in 1.0.8.
