@@ -77,6 +77,8 @@ Creating an organisation needs the `admin:org` scope, which the local token does
 
 Kept here so they survive across sessions:
 
+- **User guides for the 1.0.8/1.0.9 additions**: a plain-language page and in-dashboard notes for power profiles/app use, Shizuku, backup save/progress, the dock strip, module categories, encrypted DNS, the five new modules, the new MCP tools and HA — what each does, when to use it, what it needs and how to verify it.
+
 - **LAN device discovery + naming**: read the router/gateway (ARP/DHCP) and give LAN devices names/domains too, not only tailnet devices.
 - **Device Admin** (lock/wipe/password) and optional **Device Owner** (needs a factory-reset phone); app consumption control shipped in 1.0.8.
 - **Dedicated Phone Control screen**: power/app use, Shizuku and connections currently live in Settings.
