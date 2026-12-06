@@ -45,6 +45,26 @@ class Config(ctx: Context) {
         get() = prefs.getBoolean("camera", false)
         set(v) = prefs.edit().putBoolean("camera", v).apply()
 
+    /** Which [PowerCore] profile is active: extreme, balanced (default), saver or max. */
+    var powerProfile: String
+        get() = PowerCore.normalize(prefs.getString("power_profile", PowerCore.BALANCED))
+        set(v) = prefs.edit().putString("power_profile", PowerCore.normalize(v)).apply()
+
+    /** When set, the profile's low-power and screen settings are re-applied on every server start. */
+    var powerAuto: Boolean
+        get() = prefs.getBoolean("power_auto", true)
+        set(v) = prefs.edit().putBoolean("power_auto", v).apply()
+
+    /** Epoch millis of the last successful profile application, for the dashboard. */
+    var powerAppliedAt: Long
+        get() = prefs.getLong("power_applied_at", 0L)
+        set(v) = prefs.edit().putLong("power_applied_at", v).apply()
+
+    /** Whether the user has seen the Shizuku setup hint. */
+    var shizukuAsked: Boolean
+        get() = prefs.getBoolean("shizuku_asked", false)
+        set(v) = prefs.edit().putBoolean("shizuku_asked", v).apply()
+
     var wolEnabled: Boolean
         get() = prefs.getBoolean("wol", false)
         set(v) = prefs.edit().putBoolean("wol", v).apply()

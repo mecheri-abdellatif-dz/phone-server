@@ -249,7 +249,24 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             r.method == "POST" && seg == listOf("modules", "update-all") -> updateAllModules(r)
             r.method == "GET" && seg.size == 3 && seg[0] == "modules" && seg[2] == "export" -> exportApp(seg[1], r, peer)
             r.method == "POST" && seg.size == 3 && seg[0] == "modules" && seg[2] == "import" -> importApp(seg[1], r)
-r.method == "GET" && seg == listOf("backup") -> backup()
+            r.method == "GET" && seg == listOf("backup") -> backup()
+            r.method == "POST" && seg == listOf("backup", "prepare") ->
+                BackupJob.start(ctx, apps, cfg, alpine, paths)?.let { Response.error(409, it) } ?: Response.json(BackupJob.status())
+            r.method == "GET" && seg == listOf("backup", "status") -> Response.json(BackupJob.status())
+            r.method == "GET" && seg == listOf("backup", "file") -> backupFile()
+            r.method == "POST" && seg == listOf("backup", "save") -> backupSave()
+            r.method == "POST" && seg == listOf("backup", "prepare") ->
+                BackupJob.start(ctx, apps, cfg, alpine, paths)?.let { Response.error(409, it) } ?: Response.json(BackupJob.status())
+            r.method == "GET" && seg == listOf("backup", "status") -> Response.json(BackupJob.status())
+            r.method == "GET" && seg == listOf("power") -> Response.json(Power.status(ctx))
+            r.method == "POST" && seg == listOf("power", "apply") -> Response.json(Power.apply(ctx, r.json().optString("profile")))
+            r.method == "GET" && seg == listOf("power", "apps") -> Response.json(Power.apps(ctx))
+            r.method == "POST" && seg == listOf("power", "usage") -> Response.json(JSONObject().put("ok", true).put("message", Power.askUsageAccess(ctx)))
+            r.method == "POST" && seg == listOf("power", "app") ->
+                r.json().let { b -> Power.act(ctx, b.optString("package"), b.optString("action"))?.let { Response.error(409, it) } ?: Response.ok() }
+            r.method == "GET" && seg == listOf("shizuku") -> Response.json(ShizukuBridge.status(ctx))
+            r.method == "POST" && seg == listOf("shizuku", "grant") ->
+                ShizukuBridge.requestPermission()?.let { Response.error(409, it) } ?: Response.ok()
             r.method == "POST" && seg == listOf("backup", "restore") -> restore(r)
             r.method == "GET" && seg.size == 3 && seg[0] == "modules" && seg[2] == "connection" -> moduleConnection(seg[1])
             r.method == "POST" && seg.size == 3 && seg[0] in setOf("modules", "deploys") && seg[2] == "move" -> startMove(seg[0], seg[1], r)
@@ -672,6 +689,29 @@ r.method == "GET" && seg == listOf("backup") -> backup()
         return Response(200, ByteArray(0), "application/octet-stream", stream = { AppArchive.write(roots, it, manifest) })
     }
 
+    /** The finished background backup, with a length so the browser can show download progress. */
+    private fun backupFile(): Response {
+        val f = BackupJob.file(ctx)
+        if (!f.isFile) return Response.error(409, "Make a backup first")
+        val name = "phone-server-backup.psbackup"
+        return Response(
+            200, ByteArray(0), "application/octet-stream",
+            headers = mapOf("Content-Disposition" to "attachment; filename=\"$name\"", "Cache-Control" to "no-store"),
+            stream = { out -> f.inputStream().use { it.copyTo(out) } },
+            length = f.length(),
+        )
+    }
+
+    /** Copies the finished backup to Downloads/PhoneServer so the user can move it anywhere. */
+    private fun backupSave(): Response {
+        val f = BackupJob.file(ctx)
+        if (!f.isFile) return Response.error(409, "Make a backup first")
+        val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US).format(java.util.Date())
+        val name = "phone-server-backup-$stamp.psbackup"
+        val path = BackupTransfer.toDownloads(ctx, f, name) ?: return Response.error(500, "Couldn't write to Downloads")
+        return Response.json(JSONObject().put("ok", true).put("path", path).put("name", name))
+    }
+
     /**
      * Accepts a whole-server backup and restores it in the background: missing modules are
      * installed, data is unpacked, each module's on/off state is applied and the server restarts.
@@ -864,6 +904,15 @@ r.method == "GET" && seg == listOf("backup") -> backup()
     private fun settings() = JSONObject().put("autostart", cfg.autostart).put("cameraEnabled", cfg.cameraEnabled).put("wolEnabled", cfg.wolEnabled)
         .put("dashboardPort", cfg.dashboardPort).put("sshPort", cfg.sshPort).put("webPort", cfg.webPort)
         .put("appsDns", cfg.appsDns)
+        // Status of the built-in connection services, for the Settings overview. No secrets.
+        .put("sshEnabled", cfg.sshEnabled)
+        .put("webEnabled", cfg.webEnabled)
+        .put("tunnelEnabled", cfg.tunnelToken.isNotEmpty())
+        .put("tailscaleEnabled", cfg.tailscaleEnabled)
+        .put("mcpEnabled", cfg.mcpEnabled)
+        .put("mcpAllowWrite", cfg.mcpAllowWrite)
+        .put("clusterName", cluster.name)
+        .put("nodeName", cluster.name)
 
     private fun saveSettings(r: Request): Response = synchronized(auth) {
         val body = r.json()

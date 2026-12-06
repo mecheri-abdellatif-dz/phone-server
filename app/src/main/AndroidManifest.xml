@@ -38,6 +38,7 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
 
     <queries>
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
@@ -78,6 +79,15 @@
 
         <activity android:name=".SettingsActivity" android:exported="false"
             android:label="@string/label_settings" android:parentActivityName=".MainActivity" />
+        <activity android:name=".SaveFileActivity" android:exported="true"
+            android:excludeFromRecents="true" android:noHistory="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="phoneserver" android:host="save" />
+            </intent-filter>
+        </activity>
         <activity android:name=".DashboardActivity" android:exported="false"
             android:label="@string/label_dashboard" android:windowSoftInputMode="adjustResize"
             android:enableOnBackInvokedCallback="true"
@@ -120,6 +130,15 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Runs user-configured server daemons (SSH, web server, tunnels, Tailscale)" />
         </service>
+
+        <!-- Optional Shizuku bridge: gives the user's explicit grant shell-level app control. -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
         <service android:name=".CameraService" android:exported="false"
             android:foregroundServiceType="camera|microphone" />

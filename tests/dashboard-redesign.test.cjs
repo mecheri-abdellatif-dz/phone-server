@@ -446,3 +446,110 @@ test('Vaultwarden setup guide renders all steps and module card shows Setup guid
   assert.doesNotMatch(card, />.*Open</);
   assert.match(modCtx.exports.modCard(jfApp), />.*Open</);
 });
+
+test('modules are grouped by category and filtered/sorted by the category bar', () => {
+  const slice = script.slice(script.indexOf('// ---- Modules'), script.indexOf('const findMod ='));
+  const els = {};
+  const el = id => els[id] ||= {value: '', textContent: '', html: '', classList: {hidden: false, toggle(token, force) { this.hidden = force === undefined ? !this.hidden : force; }}};
+  const ctx = vm.createContext({
+    esc: s => String(s ?? ''), icon: n => `<i-${n}/>`, badge: s => s, appUrl: p => p,
+    GUIDES: {}, tailscaleInfo: () => '', renderJob() {},
+    setHTML: (node, html) => { node.html = html; },
+    $: sel => el(sel),
+    api: async () => ({}),
+    node: null,
+    modCard: x => `<div data-id="${x.id}">${x.name}</div>`,
+    renderModAppsActsMarkup: () => '',
+  });
+  vm.runInContext(slice + `
+    this.exports = {
+      draw: () => drawModuleList(),
+      setModules: m => { modules = m; },
+      category: (id, kind) => modCategory({id, kind}),
+      title: id => modCategoryTitle(id),
+    };`, ctx);
+  const {exports} = ctx;
+  assert.equal(exports.category('gonic', 'app'), 'media');
+  assert.equal(exports.category('memos', 'app'), 'files');
+  assert.equal(exports.category('ntfy', 'app'), 'home');
+  assert.equal(exports.category('vnstat', 'app'), 'dev');
+  assert.equal(exports.category('adguard', 'app'), 'security');
+  assert.equal(exports.category('ssh', 'core'), 'network');
+  assert.equal(exports.category('mystery', 'core'), 'system');
+  assert.equal(exports.category('mystery', 'app'), 'other');
+  assert.equal(exports.title('media'), 'Media');
+  assert.equal(exports.title('nope'), 'Other apps');
+  const core = [{id: 'ssh', name: 'SSH', kind: 'core'}, {id: 'mystery', name: 'Mystery', kind: 'core'}, {id: 'web', name: 'Web', kind: 'core'}];
+  const apps = [{id: 'gonic', name: 'Gonic', kind: 'app'}, {id: 'memos', name: 'Memos', kind: 'app'},
+    {id: 'ntfy', name: 'Ntfy', kind: 'app'}, {id: 'foo', name: 'Foo', kind: 'app'}];
+  exports.setModules({job: {running: false}, core, apps});
+  el('#modSearch').value = '';
+  el('#modCategory').value = '';
+  exports.draw();
+  assert.match(el('#modApps').html, /gonic[\s\S]*ntfy[\s\S]*memos[\s\S]*foo/, 'category rank, then name');
+  assert.match(el('#modCore').html, /mystery[\s\S]*ssh[\s\S]*web/, 'system modules come first');
+  el('#modCategory').value = 'media';
+  exports.draw();
+  assert.match(el('#modApps').html, /data-id="gonic"/);
+  assert.doesNotMatch(el('#modApps').html, /data-id="memos"/);
+  assert.equal(el('#modCategoryHint').textContent, 'Media · 1 module');
+  el('#modCategory').value = '';
+  el('#modSearch').value = 'ntf';
+  exports.draw();
+  assert.match(el('#modApps').html, /data-id="ntfy"/);
+  assert.doesNotMatch(el('#modApps').html, /data-id="gonic"/);
+  assert.equal(el('#modNoMatches').classList.hidden, true);
+  el('#modSearch').value = 'zzz';
+  exports.draw();
+  assert.equal(el('#modNoMatches').classList.hidden, false);
+});
+
+test('the dock strip shows update, download, backup, cluster and HA state with a coloured dot', async () => {
+  const start = script.indexOf('async function refreshDockStrip()');
+  const fn = script.slice(start, script.indexOf('\nfunction startDockStrip', start));
+  const run = async (data) => {
+    const strip = {html: ''};
+    const ctx = vm.createContext({
+      $: sel => sel === '#dockStrip' ? strip : null,
+      setHTML: (node, html) => { node.html = html; },
+      esc: s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])),
+      bytesText: n => `${Math.round(n / 1048576)} MB`,
+      api: async path => {
+        if (!(path in data)) throw new Error('offline: ' + path);
+        return data[path];
+      },
+    });
+    vm.runInContext(`let dockTicker = null, dockTicks = 0, dockUpdateCache = null, dockHaCache = null;\n${fn}\nthis.refresh = refreshDockStrip;`, ctx);
+    await ctx.refresh();
+    return strip.html;
+  };
+  const base = {
+    status: {running: true, version: '1.0.8'},
+    modules: {apps: [{id: 'grafana', update: {status: 'outdated'}}], job: {running: false}},
+  };
+  let html = await run({'overview': {status: base.status, modules: base.modules},
+    'update': {available: true, latest: {version: '1.0.8'}, state: 'downloading', done: 52428800, total: 104857600},
+    'ha': {members: 2, isLeader: true, apps: [{id: 'syncthing'}]},
+    'backup/status': {running: true, percent: 42}});
+  assert.match(html, /class="dot blink"/);
+  assert.match(html, /Update available: Phone Server 1\.0\.8 \+ 1 module/);
+  assert.match(html, /50% · 50 MB \/ 100 MB/);
+  assert.match(html, /Backup 42%/);
+  assert.match(html, /Cluster: 2 online · HA leader/);
+  assert.match(html, /v1\.0\.8/);
+  html = await run({'overview': {status: {running: true, version: '1.0.8'}, modules: {apps: [], job: {running: false}}},
+    'update': {available: false}, 'ha': {members: 1, isLeader: false, apps: []}, 'backup/status': {running: false}});
+  assert.match(html, /class="dot running"/);
+  assert.match(html, />Up to date</);
+  assert.match(html, /Cluster: 1 online · HA off/);
+  html = await run({'overview': {status: {running: false, version: '1.0.8'}, modules: {apps: [], job: {running: false}}},
+    'update': {available: false}, 'ha': {}, 'backup/status': {running: false}});
+  assert.match(html, /class="dot backoff"/);
+  assert.match(html, /Server stopped/);
+  html = await run({'overview': {status: {running: true, version: '1.0.8'}, modules: {apps: [{id: 'gitea', update: {status: 'error'}}], job: {running: false}}},
+    'update': {available: false}, 'ha': {}, 'backup/status': {running: false}});
+  assert.match(html, /class="dot backoff"/);
+  assert.match(html, /1 update check failed/);
+  html = await run({});
+  assert.match(html, /Dashboard offline/);
+});

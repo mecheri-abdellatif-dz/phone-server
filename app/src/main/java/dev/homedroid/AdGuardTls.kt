@@ -13,35 +13,60 @@ import java.io.File
 object AdGuardTls {
     const val HTTPS_PORT = 8443
     const val DOT_PORT = 8853
+    /** Guest (proot) path of the certificate folder; AdGuard can't see Android's real paths. */
+    private const val GUEST_HOME = "/var/lib/adguardhome"
 
-    private fun home(ctx: Context): File = File(Paths(ctx).root, "alpine/var/lib/adguardhome")
+    @Volatile private var lastError: String? = null
+
+    private fun home(ctx: Context): File = File(Paths(ctx).root, "alpine$GUEST_HOME")
     private fun yaml(ctx: Context) = File(home(ctx), "AdGuardHome.yaml")
     private fun cert(ctx: Context, name: String) = File(home(ctx), "certs/$name")
+
+    /** True when AdGuard's TLS listener accepts a TCP connection (it has restarted with the cert). */
+    private fun listening(): Boolean = try {
+        java.net.Socket().use { it.connect(java.net.InetSocketAddress("127.0.0.1", HTTPS_PORT), 700); true }
+    } catch (_: Exception) { false }
 
     fun status(ctx: Context): JSONObject {
         val cfg = Config(ctx)
         val y = runCatching { yaml(ctx).readText() }.getOrDefault("")
+        val ts = runCatching { Tailscale(Paths(ctx), cfg).status() }.getOrNull() ?: JSONObject()
         return JSONObject()
             .put("enabled", AdGuardTlsCore.enabled(y))
             .put("httpsPort", HTTPS_PORT)
             .put("dotPort", DOT_PORT)
             .put("certs", cert(ctx, "fullchain.pem").isFile && cert(ctx, "privkey.pem").isFile)
-            .put("dnsName", runCatching { Tailscale(Paths(ctx), cfg).status().optString("dnsName") }.getOrDefault(""))
+            .put("listening", listening())
+            .put("dnsName", ts.optString("dnsName"))
+            .put("certDomains", ts.optJSONArray("certDomains") ?: org.json.JSONArray())
+            .put("error", lastError ?: JSONObject.NULL)
     }
 
     /** Fetches the certificate and turns encryption on. Returns an error, or null. */
     fun enable(ctx: Context): String? {
         val paths = Paths(ctx)
         val cfg = Config(ctx)
-        if (!home(ctx).isDirectory) return "AdGuard Home isn't installed"
-        val dns = runCatching { Tailscale(paths, cfg).status().optString("dnsName") }.getOrDefault("")
-        if (dns.isEmpty()) return "Tailscale must be running with an HTTPS name (turn on MagicDNS and HTTPS Certificates in Tailscale)"
+        if (!home(ctx).isDirectory) return "AdGuard Home isn't installed".also { lastError = it }
+        val ts = runCatching { Tailscale(paths, cfg).status() }.getOrNull() ?: JSONObject()
+        val dns = ts.optString("dnsName")
+        if (dns.isEmpty()) {
+            return "Tailscale must be running with an HTTPS name. Turn on MagicDNS in Tailscale, then try again.".also { lastError = it }
+        }
+        val domains = ts.optJSONArray("certDomains")
+        if (domains != null && domains.length() > 0 && (0 until domains.length()).none { domains.optString(it).trimEnd('.') == dns.trimEnd('.') }) {
+            return "Tailscale hasn't issued an HTTPS certificate for $dns. In the Tailscale admin console open DNS and turn on HTTPS Certificates, then try again.".also { lastError = it }
+        }
         val certFile = cert(ctx, "fullchain.pem").also { it.parentFile?.mkdirs() }
         val keyFile = cert(ctx, "privkey.pem")
-        Tailscale(paths, cfg).cert(dns, certFile, keyFile)?.let { return it }
-        val y = runCatching { yaml(ctx).readText() }.getOrElse { return "Couldn't read AdGuardHome.yaml: ${it.message}" }
-        yaml(ctx).writeText(AdGuardTlsCore.withTls(y, dns, certFile.path, keyFile.path, HTTPS_PORT, DOT_PORT))
+        Tailscale(paths, cfg).cert(dns, certFile, keyFile)?.let { return it.also { e -> lastError = e } }
+        val y = runCatching { yaml(ctx).readText() }.getOrElse { return "Couldn't read AdGuardHome.yaml: ${it.message}".also { e -> lastError = e } }
+        // AdGuard runs inside proot, where the Alpine root is "/". The host path is not visible
+        // there, so the YAML must point at the guest path of the same files.
+        val guestCert = "$GUEST_HOME/certs/${certFile.name}"
+        val guestKey = "$GUEST_HOME/certs/${keyFile.name}"
+        yaml(ctx).writeText(AdGuardTlsCore.withTls(y, dns, guestCert, guestKey, HTTPS_PORT, DOT_PORT))
         cfg.adguardTls = true
+        lastError = null
         ServerService.restart(ctx)
         return null
     }
@@ -49,10 +74,11 @@ object AdGuardTls {
     fun disable(ctx: Context): String? {
         val cfg = Config(ctx)
         val f = yaml(ctx)
-        if (!f.isFile) return "AdGuard Home isn't installed"
+        if (!f.isFile) return "AdGuard Home isn't installed".also { lastError = it }
         val y = f.readText()
         if (AdGuardTlsCore.enabled(y)) f.writeText(AdGuardTlsCore.withTlsDisabled(y))
         cfg.adguardTls = false
+        lastError = null
         ServerService.restart(ctx)
         return null
     }

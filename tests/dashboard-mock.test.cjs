@@ -363,3 +363,37 @@ test('the Cloudflare solver has its own log for the Logs button', async t => {
   assert.ok(lines.some(l => /Listening on 127\.0\.0\.1:8191/.test(l)));
   assert.ok(lines.some(l => /answered in \d+ ms/.test(l)));
 });
+
+test('mock covers power profiles, app use, Shizuku grants and backup progress', async t => {
+  const f = await fixture(t);
+  const power = (await f.request('power')).data;
+  assert.equal(power.profile, 'balanced');
+  assert.deepEqual(power.profiles.map(p => p.id), ['extreme', 'balanced', 'saver', 'max']);
+  assert.equal(power.shizuku.state, 'ready');
+  assert.equal((await f.request('power/apply', 'POST', {profile: 'turbo'})).status, 400);
+  const applied = await f.request('power/apply', 'POST', {profile: 'saver'});
+  assert.equal(applied.status, 200);
+  assert.equal(applied.data.profile, 'saver');
+  assert.equal((await f.request('power', 'POST')).status, 404, 'applying needs a profile route');
+  assert.equal((await f.request('power/app', 'POST', {package: 'com.android;rm -rf /', action: 'stop'})).status, 400);
+  assert.equal((await f.request('power/app', 'POST', {package: 'com.android.chrome', action: 'open'})).status, 200);
+  const usage = await f.request('power/apps');
+  assert.equal(usage.status, 200);
+  assert.ok(usage.data.apps.some(a => a.package === 'dev.homedroid'));
+  assert.equal((await f.request('power/usage', 'POST')).status, 200);
+
+  const shizuku = await f.request('shizuku/grant', 'POST');
+  assert.equal(shizuku.status, 200);
+  assert.equal(shizuku.data.granted, true);
+  assert.equal((await f.request('shizuku')).data.granted, true);
+
+  assert.equal((await f.request('backup/status')).data.running, false);
+  assert.equal((await f.request('backup/prepare', 'POST')).status, 200);
+  assert.equal((await f.request('backup/prepare', 'POST')).status, 409, 'one backup at a time');
+  const status = await f.waitFor('backup/status', b => b.done);
+  assert.equal(status.percent, 100);
+  assert.ok(status.total > 0);
+  const saved = await f.request('backup/save', 'POST');
+  assert.equal(saved.status, 200);
+  assert.match(saved.data.saved, /PhoneServer/);
+});

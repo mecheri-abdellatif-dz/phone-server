@@ -93,7 +93,7 @@ class Tailscale(private val p: Paths, private val c: Config) {
 // pass-through, so AdGuard's own TLS stays end to end; DoH is mapped onto the tailnet name.
                 if (c.adguardTls) {
                     cli(listOf("serve", "--bg", "--yes", "--tcp=853", "tcp://127.0.0.1:${AdGuardTls.DOT_PORT}"), 20)
-                    cli(listOf("serve", "--bg", "--yes", "--set-path=/dns-query", "http://127.0.0.1:${AdGuardTls.HTTPS_PORT}"), 20)
+                    cli(listOf("serve", "--bg", "--yes", "--set-path=/dns-query", "http://127.0.0.1:${AdGuardTls.HTTPS_PORT}/dns-query"), 20)
                 }
                 served
             }
@@ -116,8 +116,45 @@ class Tailscale(private val p: Paths, private val c: Config) {
     fun cert(dnsName: String, certFile: File, keyFile: File): String? = synchronized(LOCK) {
         if (!waitForSocket()) return "tailscaled isn't running"
         val (rc, out) = cli(listOf("cert", "--cert-file=${certFile.path}", "--key-file=${keyFile.path}", dnsName), 60)
-        return if (rc == 0 && certFile.isFile) null
-        else out.lines().lastOrNull { it.isNotBlank() } ?: "tailscale cert failed ($rc)"
+        if (rc == 0 && certFile.isFile && keyFile.isFile) return null
+        // Some builds of tailscaled answer the CLI's cert request with a plain 404 even though
+        // the LocalAPI can issue the pair. Ask the daemon directly and unpack its ZIP.
+        val cliError = out.lines().lastOrNull { it.isNotBlank() } ?: "tailscale cert failed ($rc)"
+        return certViaApi(dnsName, certFile, keyFile) ?: run {
+            cliError
+        }
+    }
+
+    /** Fetches the certificate pair from tailscaled's LocalAPI (a ZIP with .crt and .key). */
+    private fun certViaApi(dnsName: String, certFile: File, keyFile: File): String? {
+        val path = "/localapi/v0/cert/${java.net.URLEncoder.encode(dnsName, "UTF-8")}?type=pair"
+        val (code, body) = request(path) ?: return "tailscaled isn't answering on its socket"
+        if (code != 200) {
+            val text = String(body, Charsets.UTF_8).trim().take(240)
+            return "Tailscale couldn't issue a certificate (HTTP $code)${if (text.isEmpty()) "" else ": $text"}. Enable HTTPS Certificates in the Tailscale admin console → DNS."
+        }
+        var crt: ByteArray? = null
+        var key: ByteArray? = null
+        try {
+            java.util.zip.ZipInputStream(body.inputStream()).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    if (entry.isDirectory) continue
+                    val bytes = zip.readBytes()
+                    when {
+                        entry.name.endsWith(".crt") || entry.name.endsWith(".pem") && crt == null -> crt = bytes
+                        entry.name.endsWith(".key") -> key = bytes
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            return "Tailscale returned an unreadable certificate: ${e.message}"
+        }
+        if (crt == null || key == null) return "Tailscale returned no certificate pair"
+        certFile.parentFile?.mkdirs()
+        certFile.writeBytes(crt)
+        keyFile.writeBytes(key)
+        return null
     }
 
     private fun waitForSocket(seconds: Int = 20): Boolean {
@@ -147,6 +184,7 @@ class Tailscale(private val p: Paths, private val c: Config) {
             .put("peers", peers?.length() ?: 0)
             .put("peersOnline", online)
             .put("version", s.optString("Version"))
+            .put("certDomains", s.optJSONArray("CertDomains") ?: org.json.JSONArray())
         if (dns.isNotEmpty() && c.tailscaleServe != "off" && s.optString("BackendState") == "Running") o.put("serveUrl", "https://$dns")
         if (dns.isNotEmpty() && c.tailscaleServe == "tailnet" && c.tailscaleDoh) o.put("dohUrl", "https://$dns${DohCore.PATH}")
         s.optJSONArray("Health")?.let { o.put("health", it) }
@@ -178,16 +216,33 @@ class Tailscale(private val p: Paths, private val c: Config) {
     }
 
     /** GET on the local API over the Unix socket; null if tailscaled isn't answering. */
-    private fun get(path: String): String? = try {        LocalSocket().use { s ->
+    private fun get(path: String): String? = request(path)?.let { (code, body) ->
+        if (code == 200) String(body, Charsets.UTF_8) else null
+    }
+
+    /** A raw LocalAPI request: HTTP status and body bytes, or null when the socket is down. */
+    private fun request(path: String): Pair<Int, ByteArray>? = try {
+        LocalSocket().use { s ->
             s.connect(LocalSocketAddress(socket.path, LocalSocketAddress.Namespace.FILESYSTEM))
-            s.soTimeout = 5000
+            s.soTimeout = 15000
             s.outputStream.write("GET $path HTTP/1.0\r\nHost: local-tailscaled.sock\r\n\r\n".toByteArray())
-            val text = s.inputStream.readBytes().toString(Charsets.UTF_8)
-            val status = text.substringBefore("\r\n").split(' ').getOrNull(1)
-            if (status == "200") text.substringAfter("\r\n\r\n") else null
+            val all = s.inputStream.readBytes()
+            val split = indexOfHeaderEnd(all)
+            if (split < 0) null else {
+                val head = String(all, 0, split, Charsets.UTF_8)
+                val code = head.substringBefore("\r\n").split(' ').getOrNull(1)?.toIntOrNull() ?: 0
+                code to all.copyOfRange(split + 4, all.size)
+            }
         }
     } catch (_: Exception) {
         null
+    }
+
+    private fun indexOfHeaderEnd(b: ByteArray): Int {
+        for (i in 0..b.size - 4) {
+            if (b[i] == 13.toByte() && b[i + 1] == 10.toByte() && b[i + 2] == 13.toByte() && b[i + 3] == 10.toByte()) return i
+        }
+        return -1
     }
 
     companion object {

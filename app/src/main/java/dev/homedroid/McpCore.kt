@@ -103,6 +103,19 @@ object McpCore {
             "id" to string("Module id, from list_modules", "^[a-z0-9-]{1,64}$", 64),
             "on" to bool("True to make it highly available", true),
             required = listOf("id")), write = true),
+        Tool("power_status", "Power profiles", "The active power profile, battery, Shizuku state and which privileged parts still need Shizuku.", schema()),
+        Tool("set_power_profile", "Set power profile", "Switches between extreme (ultimate), balanced, saver and max power profiles. Applies what it can and reports the rest.", schema(
+            "profile" to string("extreme, balanced, saver or max", "^(extreme|balanced|saver|max)$", 16),
+            required = listOf("profile")), write = true),
+        Tool("app_usage", "App battery use", "Apps used in the last 24 hours with screen time, so an agent can find battery hogs. Empty until Usage access is allowed.", schema()),
+        Tool("app_control", "Control an app", "Force-stops an app, changes its Android standby bucket, or opens its app-info screen on the phone. Needs Shizuku for stop/bucket.", schema(
+            "package" to string("Android package name, from app_usage", "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$", 255),
+            "action" to string("stop, active, working_set, frequent, rare, restricted or open", "^(stop|active|working_set|frequent|rare|restricted|open)$", 16),
+            required = listOf("package", "action")), write = true),
+        Tool("shizuku_status", "Shizuku status", "Whether Shizuku is installed, running and granted, and whether Phone Server can use shell-level control.", schema()),
+        Tool("shizuku_grant", "Grant Shizuku", "Asks the Shizuku app on the phone to show its permission dialog for Phone Server.", schema(), write = true),
+        Tool("backup_status", "Backup status", "Whether a full backup is running or ready, with its real percentage and size.", schema()),
+        Tool("backup_make", "Make full backup", "Builds a full one-file backup in the background; poll backup_status for progress, then save it from the dashboard.", schema(), write = true),
         Tool("set_update_prefs", "Change update preferences", "Updates how Phone Server checks and installs its own updates. Omitted fields are left unchanged.", schema(
             "channel" to string("stable or beta", "^(stable|beta)?$", 16),
             "checkEveryHours" to integer("Hours between checks", 1, 168, 12),

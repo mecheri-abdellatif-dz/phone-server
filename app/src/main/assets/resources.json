@@ -28,5 +28,10 @@
   "navidrome": {"ram": "40-120 MB", "cpu": "medium", "note": "Grows with the library size; scanning tags and transcoding keep a core busy for a while."},
   "minio": {"ram": "100-300 MB", "cpu": "low", "note": "Keeps object metadata in memory; uploading large backups or photos uses more."},
   "prometheus": {"ram": "80-200 MB", "cpu": "medium", "note": "Grows with the number of metrics and how long they are kept; scraping this phone is light."},
-  "grafana": {"ram": "120-350 MB", "cpu": "medium", "note": "Grows with the number of dashboards and the panels loading at once."}
+  "grafana": {"ram": "120-350 MB", "cpu": "medium", "note": "Grows with the number of dashboards and the panels loading at once."},
+  "ntfy": {"ram": "40-100 MB", "cpu": "low", "note": "Keeps a small message cache; busy only while delivering a notification."},
+  "memos": {"ram": "40-90 MB", "cpu": "low", "note": "One SQLite database and a small Go server; searching a large journal is briefly busier."},
+  "radicale": {"ram": "30-70 MB", "cpu": "low", "note": "Python CalDAV/CardDAV server; calendar and contact syncs use a little more while they run."},
+  "gonic": {"ram": "40-120 MB", "cpu": "medium", "note": "Grows with the library size; scanning tags and transcoding keep a core busy for a while."},
+  "vnstat": {"ram": "5-15 MB", "cpu": "low", "note": "A tiny background counter; the database grows slowly with traffic history."}
 }

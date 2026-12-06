@@ -63,6 +63,7 @@ object AppArchive {
                             data.write(buf, 0, n)
                             left -= n
                             sent += n
+                            progress(sent)
                         }
                     }
                     progress(sent)

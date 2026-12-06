@@ -8,7 +8,7 @@ class AppsTest {
     @Test fun parsesRealCatalogWithValidUpdateSpecs() {
         val file = listOf(File("src/main/assets/apps.json"), File("app/src/main/assets/apps.json")).first(File::isFile)
         val catalog = Apps.parse(file.readText())
-        assertEquals(19, catalog.size)
+        assertEquals(24, catalog.size)
 
         val byId = catalog.associateBy { it.id }
         assertEquals("apk", byId.getValue("jellyfin").update.kind)
@@ -54,6 +54,23 @@ class AppsTest {
             assertEquals("apk", byId.getValue(id).update.kind)
             assertEquals(listOf(id), byId.getValue(id).update.packages)
         }
+
+        for (id in listOf("ntfy", "radicale", "gonic", "vnstat")) {
+            assertEquals("apk", byId.getValue(id).update.kind)
+            assertEquals(listOf(id), byId.getValue(id).update.packages)
+        }
+
+        val memos = byId.getValue("memos")
+        assertEquals("stamp", memos.update.kind)
+        assertEquals("/usr/local/share/memos.version", memos.update.file)
+        assertEquals("26.11.3", memos.update.target)
+        assertEquals(listOf("arm64"), memos.arches)
+        assertEquals(5230, memos.port)
+
+        assertEquals(8085, byId.getValue("ntfy").port)
+        assertFalse(byId.getValue("radicale").openable)
+        assertEquals("Media", byId.getValue("gonic").storageShared)
+        assertEquals(0, byId.getValue("vnstat").port)
 
         val ha = byId.getValue("homeassistant").update
         assertEquals("pypi", ha.kind)

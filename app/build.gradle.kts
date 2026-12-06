@@ -6,6 +6,9 @@ plugins {
 }
 
 dependencies {
+    // Shizuku is the one approved third-party library: optional, user-granted shell control.
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
 }

@@ -727,7 +727,7 @@ function repeaterRoute(x, rest, method, b, res, send, ctx) {
 
 function createExtras() {
   return {docs: docState(), domains: domainsState(), domainsError: null, verifyTries: {}, logs: logsState(), ddns: ddnsState(), firewall: [{action: 'allow', cidr: '192.168.0.0/16', scope: 'all', note: 'Home network'}, {action: 'deny', cidr: '203.0.113.0/24', scope: 'web', note: 'Scanner'}],
-    mcp: mcpState(), runs: {}, desktop: desktopState(), helpers: dashboardHelpers(), pageHelpers: dashboardPageHelpers(), mail: mailState(), repeater: repeaterState()};
+    mcp: mcpState(), runs: {}, desktop: desktopState(), helpers: dashboardHelpers(), pageHelpers: dashboardPageHelpers(), mail: mailState(), repeater: repeaterState(), power: 'balanced', shizuku: 'ready', backup: {running: false, done: false, percent: 0, total: 0}};
 }
 /** Handles a console-page request, or returns false. [s] is the path after /api/ (node prefix removed). */
 function route(x, p, s, method, b, raw, url, res, send, ctx) {
@@ -747,6 +747,56 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
   if (area === 'deploys' && s.length >= 3 && ['settings', 'token', 'upload', 'pipeline', 'runs'].includes(s[2])) return deployExtras(x, p, s, method, b, raw, url, res, send, ctx.later, ctx.stepMs);
   if (area === 'mail') return mailRoute(x, p, rest, method, b, res, send, {...ctx, url});
   if (area === 'repeater') return repeaterRoute(x, rest, method, b, res, send, ctx);
+  if (area === 'power') {
+    if (method === 'GET' && !rest.length) return send(res, {
+      profile: x.power, profiles: [
+        {id: 'extreme', title: 'Ultimate', summary: 'Everything stays awake.'},
+        {id: 'balanced', title: 'Balanced (recommended)', summary: 'The server always answers.'},
+        {id: 'saver', title: 'Battery saver', summary: 'Dims sooner and turns on battery saver.'},
+        {id: 'max', title: 'Maximum saver', summary: 'For a phone on a small battery.'}],
+      battery: {percent: 73, charging: true}, batterySaver: x.power === 'saver' || x.power === 'max',
+      usageAccess: true, needsShizuku: [], shizuku: {state: x.shizuku},
+    });
+    if (method === 'GET' && rest[0] === 'apps') return send(res, {access: true, apps: [
+      {name: 'Chrome', package: 'com.android.chrome', time: '1 h 12 min', system: false},
+      {name: 'Phone Server', package: 'dev.homedroid', time: '18 min', system: false},
+      {name: 'System UI', package: 'com.android.systemui', time: '42 min', system: true}]});
+    if (method === 'POST' && rest[0] === 'apply') {
+      if (!['extreme', 'balanced', 'saver', 'max'].includes(b.profile)) fail(400, 'Choose a real power profile');
+      x.power = b.profile;
+      return send(res, {profile: x.power, applied: ['screen standby'], failed: [], needsShizuku: []});
+    }
+    if (method === 'POST' && rest[0] === 'app') {
+      if (!/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/.test(b.package || '')) fail(400, 'That is not an Android package name');
+      return send(res, {ok: true, package: b.package, action: b.action});
+    }
+    if (method === 'POST' && rest[0] === 'usage') return send(res, {message: 'Allow Usage access for Phone Server on the phone'});
+    return false;
+  }
+  if (area === 'shizuku') {
+    if (method === 'GET' && !rest.length) return send(res, {state: x.shizuku, version: '13.1.5', uid: 2000, granted: x.shizuku === 'ready', error: null, download: 'https://shizuku.rikka.app/download/'});
+    if (method === 'POST' && rest[0] === 'grant') { x.shizuku = 'ready'; return send(res, {granted: true}); }
+    return false;
+  }
+  if (area === 'backup') {
+    if (method === 'GET' && rest[0] === 'status') return send(res, x.backup);
+    if (method === 'POST' && rest[0] === 'prepare') {
+      if (x.backup.running) fail(409, 'A backup is already running');
+      x.backup = {running: true, done: false, percent: 0, total: 0};
+      ctx.later(() => { x.backup = {running: false, done: true, percent: 100, total: 73400320, createdAt: Date.now()}; }, ctx.stepMs * 3);
+      return send(res, {started: true});
+    }
+    if (method === 'POST' && rest[0] === 'save') return send(res, {saved: 'Download/PhoneServer/phone-server-backup.psbackup'});
+    if (method === 'GET' && rest[0] === 'file') return send(res, {length: x.backup.total || 0});
+    return false;
+  }
+  if (area === 'ha') {
+    const state = x.ha ||= {on: true};
+    if (method === 'GET') return send(res, {inCluster: true, members: 2, selfId: 'mock-phone', leader: 'mock-phone', isLeader: true,
+      apps: state.on ? [{id: 'syncthing', name: 'Syncthing', installed: true, enabled: true}] : []});
+    if (method === 'POST') { state.on = b.on !== false; return send(res, {ok: true, id: b.id, on: state.on}); }
+    return false;
+  }
   if (area === 'macropads' || area === 'desktop') return macroRoute(x, x.helpers, s.join('/'), method, b, res, send, raw, url, ctx);
   return false;
 }
