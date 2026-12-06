@@ -119,10 +119,24 @@ class Tailscale(private val p: Paths, private val c: Config) {
         if (rc == 0 && certFile.isFile && keyFile.isFile) return null
         // Some builds of tailscaled answer the CLI's cert request with a plain 404 even though
         // the LocalAPI can issue the pair. Ask the daemon directly and unpack its ZIP.
-        val cliError = out.lines().lastOrNull { it.isNotBlank() } ?: "tailscale cert failed ($rc)"
-        return certViaApi(dnsName, certFile, keyFile) ?: run {
-            cliError
+        val apiError = certViaApi(dnsName, certFile, keyFile)
+        if (apiError == null) return null
+        // Android builds compile the LocalAPI cert route out (ipn/localapi/cert.go is !android),
+        // but tailscaled still fetches the certificate for HTTPS Serve. Reuse that cached pair.
+        if (TailscaleCertCore.install(dir, dnsName, certFile, keyFile)) return null
+        val resetServe = c.tailscaleServe == "off"
+        try {
+            cli(listOf("serve", "--bg", "--yes", c.dashboardPort.toString()), 30)
+            repeat(40) {
+                if (TailscaleCertCore.install(dir, dnsName, certFile, keyFile)) return null
+                Thread.sleep(500)
+            }
+        } finally {
+            // Don't leave Serve turned on when the user had it off.
+            if (resetServe) cli(listOf("serve", "reset"), 15)
         }
+        return "Tailscale didn't issue an HTTPS certificate for $dnsName. In the Tailscale admin " +
+            "console open DNS and turn on HTTPS Certificates, then try again. ($apiError)"
     }
 
     /** Fetches the certificate pair from tailscaled's LocalAPI (a ZIP with .crt and .key). */

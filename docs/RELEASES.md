@@ -71,6 +71,7 @@ Creating an organisation needs the `admin:org` scope, which the local token does
 - **1.0.6** — update card shows prose release notes; choose-where-to-save for backups and per-app exports; AdGuard encrypted DNS moved into the AdGuard card with raw-TCP DoT on 853; `docs/ROADMAP.md` feature ledger.
 - **1.0.7** — high availability across the cluster: leader election, automatic promotion, cluster picker, MCP `ha_status`/`set_ha`.
 - **1.0.8** — power & app use (four profiles, UsageStats, force-stop/open), optional Shizuku bridge for shell actions and silent updates, backup progress + save flow, dock status strip, module categories, Ntfy/Memos/Radicale/Gonic/vnStat, MCP power/app/Shizuku/backup tools, encrypted DNS certificate fallback via the Tailscale LocalAPI, Grafana startup fixed.
+- **1.0.9** — encrypted DNS on Android: tailscaled has no LocalAPI cert route in Android builds, so the app now reuses the certificate tailscaled caches for HTTPS Serve (with a Serve warm-up and key/certificate validation) instead of relying on `tailscale cert`.
 
 ## Features still to build
 

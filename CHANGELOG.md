@@ -3,6 +3,24 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.9
+
+- **Encrypted DNS:** Android builds of tailscaled compile the LocalAPI certificate route out, so
+  `tailscale cert` always answered 404. Encrypted DNS now reuses the certificate tailscaled caches
+  for HTTPS Serve, briefly configuring Serve when needed, and checks that the key matches the
+  certificate before AdGuard starts with it.
+
+## 1.0.8
+
+- **Power & app use:** Ultimate, Balanced, Battery saver and Maximum saver profiles, UsageStats app
+  use with screen time, and force-stop/open actions. Optional Shizuku adds shell actions and silent
+  updates.
+- **Backups:** live progress percentage and a choose-where-to-save dialog.
+- **Dock strip:** update dot (blinking orange/green/red), download and backup percent, cluster and
+  HA state.
+- **Modules:** category filter/sort, plus Ntfy, Memos, Radicale, Gonic and vnStat (24 apps).
+- **Fixes:** Grafana starts with Alpine's `/etc/grafana.ini`; MCP power/app/Shizuku/backup tools.
+
 ## 0.9.8.1 beta
 
 - **Direct Share:** browsers with the sharing page open can discover one another on the LAN

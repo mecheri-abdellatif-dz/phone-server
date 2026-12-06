@@ -22,7 +22,7 @@ Status: `[x]` done, `[~]` partial, `[ ]` to do.
 
 ## DNS & AdGuard
 - [x] Per-client DNS attribution fixed (rebuilt patched tailscaled).
-- [x] AdGuard encrypted DNS: HTTPS admin + DoH + DoT 853 via `tailscale cert` (dashboard card + MCP `encrypted_dns`).
+- [~] AdGuard encrypted DNS: HTTPS admin + DoH + DoT 853. `tailscale cert` returns 404 on Android because tailscaled compiles the LocalAPI cert route out; 1.0.9 reuses the certificate tailscaled caches for HTTPS Serve instead (unit-tested; on-device verification pending).
 - [~] Automatic naming: tailnet devices get `<name>.home.arpa` rewrites; LAN devices via the router are still to do.
 - [ ] LAN/gateway device discovery and naming.
 
