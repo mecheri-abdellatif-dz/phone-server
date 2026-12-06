@@ -176,6 +176,9 @@ class ServerService : Service() {
             }
         }
         current = this
+        // Wait for the Shizuku binder/provider before the first status request.
+        runCatching { ShizukuBridge.init(this) }
+        scheduler.schedule({ runCatching { Power.reapplyIfNeeded(this) } }, 12, TimeUnit.SECONDS)
         scheduler.scheduleWithFixedDelay(::checkAutoDeploys, AUTO_DEPLOY_MINUTES, AUTO_DEPLOY_MINUTES, TimeUnit.MINUTES)
         // Phones joining or leaving change the balancer's upstreams.
         scheduler.scheduleWithFixedDelay({ runCatching { DeployOps(this, Paths(this)).refreshBalancer() } }, 1, AUTO_DEPLOY_MINUTES, TimeUnit.MINUTES)

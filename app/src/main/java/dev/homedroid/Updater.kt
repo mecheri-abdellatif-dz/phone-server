@@ -336,6 +336,18 @@ object Updater {
         val ours = mine.signingInfo?.apkContentsSigners.orEmpty().map { it.toCharsString() }.toSet()
         if (theirs != ours) throw IOException("That APK is signed with a different key (a debug build?), so it can't update this install")
 
+        // Shizuku installs as the shell user, which can also downgrade (`-d`) when Android
+        // blocks an in-app downgrade. If it isn't granted, Android's own installer below runs.
+        if (ShizukuBridge.ready()) {
+            Config(ctx).resumeAfterUpdate = ServerService.running
+            val shizuku = ShizukuBridge.installApk(apk)
+            if (shizuku == null) {
+                state = "idle"
+                return
+            }
+            Jobs.line("Shizuku couldn't install the update (${shizuku.lineSequence().lastOrNull { it.isNotBlank() } ?: shizuku}); asking Android")
+        }
+
         val installer = pm.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(ctx.packageName)

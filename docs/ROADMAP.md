@@ -35,25 +35,33 @@ Status: `[x]` done, `[~]` partial, `[ ]` to do.
 - [ ] `opencode` shown in the MCP card with a copy-paste config and connection status.
 
 ## Phone control & security
-- [ ] App consumption control (UsageStats, battery optimization, standby bucket).
+- [x] App consumption control: four power profiles, UsageStats app list, screen time, standby buckets, force-stop and app-info actions (1.0.8).
 - [ ] Device Admin (lock/wipe/password); optional Device Owner (needs a factory-reset phone).
-- [ ] In-app “Phone Control” screen as a service.
-- [ ] Shizuku (silent install / real downgrades) without adding a third-party Gradle dependency.
+- [~] Phone control lives in Settings → Power & app use, Shizuku and Services & connections (1.0.8); a dedicated top-level screen is still to do.
+- [x] Shizuku (optional `dev.rikka.shizuku:api` 13.1.5): status/permission card, shell actions, silent install with fallback; untested on a physical phone (1.0.8).
 - [x] MCP audit log and a write-token gate.
+- [x] MCP power, app-use, Shizuku and backup tools (`power_status`, `set_power_profile`, `app_usage`, `app_control`, `shizuku_status`, `shizuku_grant`, `backup_status`, `backup_make`).
 
 ## Modules & monitoring
 - [x] Gitea, Navidrome, MinIO.
 - [x] Prometheus and Grafana.
-- [ ] vnStat, Ntfy, Forgejo, Gonic (verify Alpine packages first).
+- [x] vnStat, Ntfy and Gonic with install/run/data/update rules and tests (1.0.8).
+- [x] Memos as a pinned arm64 stamp (1.0.8).
+- [ ] Forgejo — verified in Alpine 3.24 but deferred: it duplicates Gitea (+106 MB, same admin surface).
 - [x] Strict per-module update drivers with schema tests.
+- [x] Module inventory and reject list in `docs/MODULES-INVENTORY.md` (1.0.8).
+- [~] Grafana 12.4 startup fixed (`/etc/grafana.ini`, not `/etc/grafana/grafana.ini`); install succeeded after one transient apk extraction retry (1.0.8, startup to verify on device).
 
 ## High availability
 - [~] Choose what is HA per cluster node: leader election and promotion (automatic failover to the next online node, dashboard + MCP). Full single-active start/stop needs two phones to validate.
 
 ## Interface & localisation
 - [x] Arabic for the Android app with Latin digits.
-- [ ] Arabic for the web dashboard and the website, and a full RTL/phone-fit pass.
+- [~] Arabic for the web dashboard, the website **and every guide page** (in-dashboard setup guides and the public guides), with a full RTL/phone-fit pass (open; English remains the base catalogue).
 - [x] Cloudflare Solver card fits phones; update card shows what's new.
+- [x] Module catalog sorted by category with a category filter and search (1.0.8).
+- [x] Dock status strip: blinking orange when an update is waiting, green when current, red on failure, plus app/tool download and backup progress, cluster size and HA leader state (1.0.8).
+- [x] Settings → Services & connections: dashboard/SSH/web/Tailscale/tunnel/MCP/cluster/DNS/backup addresses, state dots, copy buttons (1.0.8).
 
 ## Update experience
 - [x] Update center: notifications, auto-download, download-then-install, triggers, MCP `list_updates`.

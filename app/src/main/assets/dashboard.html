@@ -231,6 +231,9 @@ pre { margin: 0; background: var(--code); border-radius: var(--r-sm); padding: 1
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { display: inline-flex; align-items: center; gap: 5px; font-size: calc(12px * var(--fs)); color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; max-width: 100%; }
 .chip svg.i { width: 13px; height: 13px; }
+.conn-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.conn-row:last-child { border-bottom: 0; }
+.conn-row .grow { flex: 1 1 16rem; min-width: 0; }
 .mod-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 4px; min-height: 34px; }
 .mod-foot .btn.ghost:not(.icon) { padding: 0 8px; }
 .job { margin-bottom: 20px; overflow: hidden; }
@@ -698,6 +701,17 @@ html[data-width="full"] main { max-width: none; }
 #dock a { white-space: nowrap; flex: 1 0 92px; min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px; border-radius: var(--r); color: var(--text-2); font-size: var(--text-sm); font-weight: 550; text-decoration: none; border: 1px solid transparent; }
 #dock a svg.i { width: 24px; height: 24px; }
 #dock a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 30%, transparent); }
+/* The kiosk dock's status strip: update dot, running work, cluster and HA at a glance. */
+#dockStrip { display: none; }
+html[data-layout="kiosk"] #dockStrip { display: flex; align-items: center; gap: 12px; position: fixed; left: 0; right: 0; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 24; padding: 7px 16px; background: var(--surface-2); border-top: 1px solid var(--line); overflow-x: auto; font-size: calc(12.5px * var(--fs)); color: var(--text-2); }
+#dockStrip > span, #dockStrip > b { white-space: nowrap; }
+#dockStrip .dot { width: 10px; height: 10px; }
+#dockStrip .dot.blink { background: var(--warn); animation: dockPulse 1.15s ease-in-out infinite; }
+#dockStrip .dot.backoff { background: var(--bad); }
+#dockStrip .dot.running { background: var(--ok); }
+#dockStrip .spacer { flex: 1 1 auto; }
+@keyframes dockPulse { 50% { opacity: .22; } }
+@media (prefers-reduced-motion: reduce) { #dockStrip .dot.blink { animation: none; } }
 #focusMenu { position: fixed; top: 14px; right: 14px; z-index: 20; align-items: center; gap: 8px; background: var(--surface); box-shadow: var(--shadow); }
 #inspector .insp-head { font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 #inspector .insp-row { display: flex; align-items: center; gap: 8px; font-size: var(--text-sm); min-width: 0; }
@@ -1420,7 +1434,23 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
     <section data-view="modules" class="hidden">
       <div class="page-head"><div><h1>Modules</h1><div class="sub">Your server, built around you. Enable services and install apps as you need them.</div></div></div>
       <div id="jobBox"></div>
-      <input id="modSearch" type="search" data-input="modSearch" style="max-width:18rem">
+      <div class="row" style="align-items:end;flex-wrap:wrap;gap:10px">
+        <label class="field" style="flex:1 1 14rem">Search modules<input id="modSearch" type="search" data-input="modSearch"></label>
+        <label class="field" style="flex:0 1 12rem">Category<select id="modCategory" aria-label="Filter modules by category">
+          <option value="">All categories</option>
+          <option value="system">Built-in &amp; system</option>
+          <option value="network">Network &amp; remote access</option>
+          <option value="media">Media</option>
+          <option value="home">Home &amp; automation</option>
+          <option value="files">Files, notes &amp; photos</option>
+          <option value="dev">Developer &amp; monitoring</option>
+          <option value="security">Security &amp; passwords</option>
+          <option value="mail">Mail</option>
+          <option value="ai">AI</option>
+          <option value="other">Other apps</option>
+        </select></label>
+      </div>
+      <p id="modCategoryHint" class="hint" role="status"></p>
       <p id="modNoMatches" class="hint hidden" role="status"></p>
       <h2 id="modCoreHeading">Built-in</h2>
       <div class="grid" id="modCore"></div>
@@ -1480,11 +1510,15 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         </div>
         <input type="file" id="backupPick" accept=".psbackup,.bin,application/octet-stream" class="hidden">
       </div>
+      <h2>Power &amp; app use</h2>
+      <div class="card pad ipcam-stack" id="powerBox"><div class="hint">Loading power profiles…</div></div>
+      <h2>Shizuku (optional)</h2>
+      <div class="card pad ipcam-stack" id="shizukuBox"><div class="hint">Checking Shizuku…</div></div>
 <input type="file" id="aiRuntimePick" accept=".gz,application/gzip" class="hidden">
       <input type="file" id="apkPick" accept=".apk,application/vnd.android.package-archive" class="hidden">
 <input type="file" id="modImportPick" accept=".psapp,.tar,.bin,application/octet-stream" class="hidden">
       <h2>Connections</h2>
-      <div class="card pad hint" id="settingsConnections"></div>
+      <div class="card pad" id="settingsConnections"></div>
     </section>
 
     <section data-view="camera" class="hidden">
@@ -1762,6 +1796,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
   <div class="command-footer">↑ ↓ to navigate · Enter to open · Esc to close</div>
 </dialog>
 <nav id="dock" aria-label="Pages"></nav>
+<div id="dockStrip" role="status" aria-live="polite"></div>
 <button class="btn" id="focusMenu" data-act="palette" aria-label="Open the page menu" aria-haspopup="dialog"><svg class="i"><use href="#i-menu"/></svg><span>Menu</span><kbd>Ctrl K</kbd></button>
 <div id="saver" aria-hidden="true"><div class="sv"><b data-sclock>--:--</b><i data-sdot></i></div></div>
 <div id="dimLayer" aria-hidden="true"></div>
@@ -1802,6 +1837,13 @@ const apiBase = () => node ? `/api/nodes/${encodeURIComponent(node)}/` : '/api/'
 /** Where the managed phone's own apps are reached from this browser. */
 function hostFor() { return (node && cluster?.members.find(m => m.id === node)?.address) || location.hostname; }
 const appUrl = port => { const h = hostFor(); return `${location.protocol === 'https:' && !node ? 'https' : 'http'}://${h.includes(':') ? `[${h}]` : h}:${port}`; };
+/** Human-readable byte count, used by the backup and download progress. */
+function bytesText(n) {
+  if (!n || n < 1) return '0 B';
+  const u = ['B', 'KB', 'MB', 'GB', 'TB'];
+  const i = Math.min(u.length - 1, Math.floor(Math.log(n) / Math.log(1024)));
+  return (n / Math.pow(1024, i)).toFixed(i ? 1 : 0) + ' ' + u[i];
+}
 function ago(sec) {
   if (sec < 3600) return Math.max(1, Math.floor(sec / 60)) + ' min';
   if (sec < 86400) return Math.floor(sec / 3600) + ' h ' + Math.floor(sec % 3600 / 60) + ' min';
@@ -1842,19 +1884,41 @@ async function run(promise, done) {
  * File System Access API (Chrome on Android and desktop). Falls back to a normal download.
  * The picker is opened before the fetch so the click still counts as the user gesture.
  */
-async function saveDownload(filename, getResponse, types) {
+async function saveDownload(filename, getResponse, types, note) {
   let handle = null;
   if (window.showSaveFilePicker) {
     try { handle = await window.showSaveFilePicker({suggestedName: filename, types}); }
     catch (e) { if (e && e.name === 'AbortError') return; }
   }
   const res = await getResponse();
-  if (!res.ok) throw new Error('Export failed');
-  const blob = await res.blob();
-  if (handle) {
-    const w = await handle.createWritable(); await w.write(blob); await w.close();
-    toast(`Saved ${filename}`); return;
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || res.statusText || 'Export failed');
   }
+  const total = Number(res.headers.get('Content-Length') || 0);
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = note || `Downloading ${filename}`;
+  $('#toasts').append(t);
+  let blob = null;
+  try {
+    if (res.body && res.body.getReader) {
+      const reader = res.body.getReader();
+      const chunks = [];
+      const writable = handle ? await handle.createWritable() : null;
+      let got = 0;
+      for (;;) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        got += value.length;
+        if (writable) await writable.write(value); else chunks.push(value);
+        t.textContent = `${note || `Downloading ${filename}`}: ${total ? Math.round(got * 100 / total) + '% · ' : ''}${bytesText(got)}${total ? ' / ' + bytesText(total) : ''}`;
+      }
+      if (writable) await writable.close(); else blob = new Blob(chunks);
+    } else {
+      blob = await res.blob();
+    }
+  } finally { t.remove(); }
+  if (handle) { toast(`Saved ${filename}`); return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
   document.body.append(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
   toast(`Downloaded ${filename}`);
@@ -2414,6 +2478,33 @@ const MODULE_GLYPHS = new Map([
   ['repeater', 'wifi'], ['solver', 'shield'], ['ssh', 'terminal'], ['tunnel', 'cloud'],
   ['web', 'globe'], ['wol', 'power'],
 ]);
+/** Modules are grouped by what the user wants to do, not by install order. */
+const MOD_CATEGORIES = [
+  {id: 'system', title: 'Built-in & system'},
+  {id: 'network', title: 'Network & remote access'},
+  {id: 'media', title: 'Media'},
+  {id: 'home', title: 'Home & automation'},
+  {id: 'files', title: 'Files, notes & photos'},
+  {id: 'dev', title: 'Developer & monitoring'},
+  {id: 'security', title: 'Security & passwords'},
+  {id: 'mail', title: 'Mail'},
+  {id: 'ai', title: 'AI'},
+  {id: 'other', title: 'Other apps'},
+];
+const MOD_CATEGORY = {
+  ssh: 'network', web: 'network', tunnel: 'network', tailscale: 'network', network: 'network',
+  repeater: 'network', wol: 'network', camera: 'media', solver: 'ai', ai: 'ai',
+  jellyfin: 'media', qbittorrent: 'media', aria2: 'media', prowlarr: 'media', radarr: 'media',
+  sonarr: 'media', seerr: 'media', navidrome: 'media', immich: 'media', gonic: 'media',
+  homeassistant: 'home', mosquitto: 'home', adguard: 'security', ntfy: 'home', gotify: 'home',
+  syncthing: 'files', minio: 'files', filebrowser: 'files', memos: 'files', radicale: 'files',
+  kiwix: 'files', gitea: 'dev', forgejo: 'dev', prometheus: 'dev', grafana: 'dev', vnstat: 'dev',
+  'code-server': 'dev', 'uptime-kuma': 'dev', vaultwarden: 'security', stalwart: 'mail',
+};
+const CATEGORY_RANK = Object.fromEntries(MOD_CATEGORIES.map((c, i) => [c.id, i]));
+const modCategory = x => MOD_CATEGORY[x.id] || (x.kind === 'core' ? 'system' : 'other');
+const modCategoryTitle = id => (MOD_CATEGORIES.find(c => c.id === id) || MOD_CATEGORIES.at(-1)).title;
+
 const VIDEO_GUIDES = {tailscale: 'remote-access', tunnel: 'remote-access', adguard: 'adguard', mail: 'mail', stalwart: 'mail', prowlarr: 'media-automation', radarr: 'media-automation', sonarr: 'media-automation', seerr: 'media-automation', ai: 'ai', repeater: 'wifi-repeater', mcp: 'mcp', desktop: 'desktop'};
 const videoGuideLink = id => VIDEO_GUIDES[id] ? `<a class="btn ghost sm" href="https://homedroid.seltiv.com/guides/${VIDEO_GUIDES[id]}/" target="_blank" rel="noopener">Video guide</a>` : '';
 let modules = null, modCheckedNode = Symbol();
@@ -2486,23 +2577,118 @@ async function showDnsTls() {
   let s;
   try { s = await api('adguard/tls'); } catch (e) { toast(e.message, true); return; }
   const dialog = $('#modal'), form = $('#modalForm');
-  form.innerHTML = `<div class="dlg-head"><h3 id="modalTitle">Encrypted DNS</h3></div>
-    <div class="dlg-body stack">
-      <div class="hint"><b>Current:</b> ${s.enabled ? 'On' : 'Off'} · HTTPS port ${s.httpsPort}, DoT port ${s.dotPort} · ${s.certs ? 'certificate ready' : 'no certificate yet'}${s.dnsName ? ` · ${esc(s.dnsName)}` : ''}</div>
-      <div class="hint">AdGuard serves its admin UI over HTTPS and answers DNS-over-HTTPS and DNS-over-TLS with a free certificate from Tailscale. First turn on <b>MagicDNS</b> and <b>HTTPS Certificates</b> for your tailnet (Tailscale admin → DNS). ${s.dnsName ? '' : '<b>Tailscale is not running with a name yet.</b>'}</div>
-      <div class="hint">On the tailnet: DoH <span class="mono">https://${esc(s.dnsName || '<phone>.ts.net')}:${s.httpsPort}/dns-query</span> · DoT <span class="mono">${esc(s.dnsName || '<phone>.ts.net')}:${s.dotPort}</span>.</div>
-    </div>
-    <div class="dlg-foot">
-      <button class="btn primary" value="enable">${s.enabled ? 'Re-apply certificate' : 'Enable'}</button>
-      ${s.enabled ? '<button class="btn danger" value="disable">Disable</button>' : ''}
-      <button class="btn" value="cancel">Close</button>
-    </div>`;
-  const choice = await new Promise(resolve => { dialog.onclose = () => resolve(dialog.returnValue); dialog.returnValue = ''; dialog.showModal(); });
-  if (choice !== 'enable' && choice !== 'disable') return;
+  const draw = (state, err, busy) => {
+    const domains = state.certDomains || [];
+    const dot = state.enabled ? (state.listening ? '<b style="color:var(--ok)">On</b>' : '<b style="color:var(--warn)">Starting…</b>') : 'Off';
+    form.innerHTML = `<div class="dlg-head"><h3 id="modalTitle">Encrypted DNS</h3></div>
+      <div class="dlg-body stack">
+        <div class="hint"><b>Current:</b> ${dot} · certificate ${state.certs ? 'ready' : 'not fetched yet'}${state.dnsName ? ` · ${esc(state.dnsName)}` : ''}<br>
+          HTTPS ${state.httpsPort} · DoH <span class="mono">/dns-query</span> · DoT ${state.dotPort}${state.listening ? ' · listening' : ''}</div>
+        ${err ? `<div class="notice wrap">${icon('alert')}<span>${esc(err)}</span></div>` : ''}
+        ${domains.length === 0 ? `<div class="notice wrap">${icon('alert')}<span>Tailscale hasn't reported an HTTPS certificate name yet. In the Tailscale admin console open <b>DNS</b> and turn on <b>HTTPS Certificates</b> (and MagicDNS), then reopen this dialog.</span></div>` : ''}
+        <div class="hint">AdGuard serves its admin UI over HTTPS and answers DNS-over-HTTPS and DNS-over-TLS with a free certificate from Tailscale. ${state.enabled ? 'Disable it to go back to plain HTTP on this phone.' : 'The encrypted ports stay inside the tailnet; plain DNS on 53 keeps working.'}</div>
+        <div class="hint">On the tailnet: DoH <span class="mono">https://${esc(state.dnsName || '<phone>.ts.net')}:${state.httpsPort}/dns-query</span> · DoT <span class="mono">${esc(state.dnsName || '<phone>.ts.net')}:${state.dotPort}</span>.</div>
+      </div>
+      <div class="dlg-foot">
+        <button class="btn primary" type="button" data-dns="enable" ${busy ? 'disabled' : ''}>${busy ? 'Working…' : state.enabled ? 'Re-apply certificate' : 'Enable'}</button>
+        ${state.enabled ? `<button class="btn danger" type="button" data-dns="disable" ${busy ? 'disabled' : ''}>Disable</button>` : ''}
+        <button class="btn" type="button" data-dns="close">Close</button>
+      </div>`;
+    form.querySelector('[data-dns="enable"]')?.addEventListener('click', () => act('enable'));
+    form.querySelector('[data-dns="disable"]')?.addEventListener('click', () => act('disable'));
+    form.querySelector('[data-dns="close"]')?.addEventListener('click', () => dialog.close());
+  };
+  async function act(what) {
+    draw(s, null, true);
+    try {
+      await api('adguard/tls/' + what, {method: 'POST'});
+      toast(what === 'enable' ? 'Encrypted DNS enabled — AdGuard is restarting' : 'Encrypted DNS disabled');
+      // AdGuard restarts asynchronously; poll until the listener matches the new state.
+      for (let i = 0; i < 20; i++) {
+        await new Promise(r => setTimeout(r, 1000));
+        try { s = await api('adguard/tls'); } catch (_) { continue; }
+        if ((what === 'enable' && s.enabled && s.listening) || (what === 'disable' && !s.enabled)) break;
+      }
+      draw(s, what === 'enable' && s.enabled && !s.listening ? 'AdGuard has not opened the HTTPS port yet. Open the AdGuard module log if this keeps showing Starting…' : null, false);
+    } catch (e) { draw(s, e.message, false); }
+  }
+  draw(s, s.error, false);
+  dialog.onclose = () => form.replaceChildren();
+  dialog.returnValue = '';
+  dialog.showModal();
+}
+/** Builds a whole-server backup with a real percentage, then offers Downloads, the Android
+ *  "choose folder" picker, or a browser download. */
+async function showBackup() {
+  const dialog = $('#modal'), form = $('#modalForm');
+  dialog.onclose = () => form.replaceChildren();
+  dialog.returnValue = '';
+  const drawProgress = (pct, text) => {
+    form.innerHTML = `<div class="dlg-head"><h3 id="modalTitle">Full backup</h3></div>
+      <div class="dlg-body stack">
+        <div class="hint" id="bkText">${esc(text)}</div>
+        <div style="height:12px;background:var(--surface3);border-radius:99px;overflow:hidden"><div id="bkBar" style="height:100%;width:${pct}%;background:var(--primary);transition:width .25s"></div></div>
+        <div class="mono" id="bkPct" style="text-align:right">${pct}%</div>
+      </div>
+      <div class="dlg-foot"><button class="btn" type="button" data-bk="close">Close</button></div>`;
+    form.querySelector('[data-bk="close"]').onclick = () => dialog.close();
+  };
+  const drawReady = (s) => {
+    const android = /Android/i.test(navigator.userAgent);
+    form.innerHTML = `<div class="dlg-head"><h3 id="modalTitle">Backup ready</h3></div>
+      <div class="dlg-body stack">
+        <div class="notice info wrap">${icon('check')}<span>The backup is ready: <b>${bytesText(s.total)}</b>. Choose where to save it.</span></div>
+        <div id="bkSaved"></div>
+        <div class="hint">It contains every installed module's data, the Tailscale identity and the app settings. Restoring it brings the server back without re-registering.</div>
+      </div>
+      <div class="dlg-foot" style="flex-wrap:wrap">
+        <button class="btn primary" type="button" data-bk="phone">${icon('download')}Save to Downloads</button>
+        ${android ? `<button class="btn" type="button" data-bk="choose">${icon('disk')}Choose folder…</button>` : ''}
+        <button class="btn" type="button" data-bk="download">${icon('download')}Download file</button>
+        <button class="btn" type="button" data-bk="close">Close</button>
+      </div>`;
+    form.querySelector('[data-bk="close"]').onclick = () => dialog.close();
+    form.querySelector('[data-bk="phone"]').onclick = async (ev) => {
+      const b = ev.currentTarget; b.disabled = true;
+      try {
+        const r = await api('backup/save', {method: 'POST'});
+        $('#bkSaved').innerHTML = `<div class="notice wrap">${icon('check')}<span>Saved to <span class="mono">${esc(r.path)}</span>.</span></div>`;
+        toast('Backup saved to ' + r.path);
+      } catch (e) { toast(e.message, true); b.disabled = false; }
+    };
+    form.querySelector('[data-bk="choose"]')?.addEventListener('click', () => {
+      // Chrome opens the app's own "save to…" picker; if it can't, Downloads is one tap away.
+      location.href = 'phoneserver://save?kind=backup';
+    });
+    form.querySelector('[data-bk="download"]').onclick = async () => {
+      try {
+        await saveDownload('phone-server-backup.psbackup',
+          () => fetch(apiBase() + 'backup/file', {headers: {'X-Homedroid-Request': '1'}}),
+          [{description: 'Phone Server backup', accept: {'application/octet-stream': ['.psbackup', '.bin']}}]);
+      } catch (e) { toast(e.message, true); }
+    };
+  };
+  drawProgress(0, 'Preparing the backup…');
+  dialog.showModal();
   try {
-    await api('adguard/tls/' + choice, {method: 'POST'});
-    toast(choice === 'enable' ? 'Encrypted DNS enabled' : 'Encrypted DNS disabled');
-  } catch (e) { toast(e.message, true); }
+    await api('backup/prepare', {method: 'POST'});
+    let s;
+    do {
+      s = await api('backup/status');
+      const bar = $('#bkBar'), pct = $('#bkPct'), txt = $('#bkText');
+      if (bar) bar.style.width = s.percent + '%';
+      if (pct) pct.textContent = `${s.percent}% · ${bytesText(s.bytes)} / ${bytesText(s.total)}`;
+      if (txt) txt.textContent = s.running ? `Reading module data… ${bytesText(s.bytes)} of ${bytesText(s.total)}` : 'Finishing…';
+      if (s.running) await new Promise(r => setTimeout(r, 500));
+    } while (s.running);
+    if (s.error) throw new Error(s.error);
+    drawReady(s);
+  } catch (e) {
+    form.innerHTML = `<div class="dlg-head"><h3 id="modalTitle">Full backup</h3></div>
+      <div class="dlg-body"><div class="notice wrap">${icon('alert')}<span>${esc(e.message)}</span></div></div>
+      <div class="dlg-foot"><button class="btn" type="button" data-bk="close">Close</button></div>`;
+    form.querySelector('[data-bk="close"]').onclick = () => dialog.close();
+  }
 }
 function modCard(x) {
   const busy = modules.job.running;
@@ -2557,14 +2743,19 @@ function modResources(r, note = null) {
 function drawModuleList() {
   if (!modules) return;
   const query = $('#modSearch').value.trim().toLowerCase();
+  const cat = $('#modCategory')?.value || '';
   let count = 0;
   for (const [selector, group] of [['#modCore', modules.core], ['#modApps', modules.apps]]) {
-    const matches = group.filter(x => [x.name, x.id].some(value => value.toLowerCase().includes(query)))
-      .sort((a, b) => a.name.localeCompare(b.name, 'en', {sensitivity: 'base'}));
+    const matches = group.filter(x => (!cat || modCategory(x) === cat)
+        && [x.name, x.id].some(value => value.toLowerCase().includes(query)))
+      .sort((a, b) => (CATEGORY_RANK[modCategory(a)] ?? 99) - (CATEGORY_RANK[modCategory(b)] ?? 99)
+        || a.name.localeCompare(b.name, 'en', {sensitivity: 'base'}));
     setHTML($(selector), matches.map(modCard).join(''));
     $(selector + 'Heading').classList.toggle('hidden', !!query && !matches.length);
     count += matches.length;
   }
+  const hint = $('#modCategoryHint');
+  if (hint) hint.textContent = cat ? `${modCategoryTitle(cat)} · ${count} module${count === 1 ? '' : 's'}` : '';
   $('#modNoMatches').classList.toggle('hidden', !query || count > 0);
   setHTML($('#modAppsActs'), renderModAppsActsMarkup(modules));
 }
@@ -4139,11 +4330,7 @@ const ACT = {
     try { await api('ha', {method: 'POST', body: {id: b.dataset.id, on: b.dataset.on === '1'}}); toast(b.dataset.on === '1' ? 'High availability on' : 'High availability off'); renderHa(); } catch (e) { toast(e.message, true); }
   },
   async backupDownload() {
-    try {
-      await saveDownload('phone-server-backup.psbackup',
-        () => fetch(apiBase() + 'backup', {headers: {'X-Homedroid-Request': '1'}}),
-        [{description: 'Phone Server backup', accept: {'application/octet-stream': ['.psbackup', '.bin']}}]);
-    } catch (e) { toast(e.message, true); }
+    await showBackup();
   },
   backupRestore: () => $('#backupPick').click(),
   async modExport(b) {
@@ -4405,7 +4592,7 @@ function applyAppearance() {
   $$('.brand-name').forEach(s => s.textContent = dashTitle());
   $$('.top .brand').forEach(b => { b.lastChild.nodeType === 3 && (b.lastChild.textContent = dashTitle()); });
   $$('.nav-group').forEach(g => { const topbar = prefs.layout.shell === 'topbar'; g.tabIndex = topbar ? 0 : -1; topbar ? g.setAttribute('role', 'button') : g.removeAttribute('role'); if (!topbar) g.closest('.ng')?.classList.remove('open'); });
-  applyNav(); buildDock(); markDock(); cluster && drawNodes(); retheme(); setupOled(); tickClocks();
+  applyNav(); buildDock(); markDock(); startDockStrip(); cluster && drawNodes(); retheme(); setupOled(); tickClocks();
   if (document.title) document.title = document.title.replace(/ · .*$/, ' · ' + dashTitle());
 }
 systemDark.addEventListener('change', applyAppearance);
@@ -4453,6 +4640,53 @@ function buildDock() {
   markDock();
 }
 function markDock() { $$('#dock a').forEach(a => a.dataset.dock === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); }
+/**
+ * The kiosk dock's status line. Orange blinking = an update is waiting, steady green = all
+ * current, red = something needs attention (failed check, offline server). Also shows the
+ * percentage of a running tool download/backup, the cluster size and the HA state.
+ */
+let dockTicker = null, dockTicks = 0, dockUpdateCache = null, dockHaCache = null;
+async function refreshDockStrip() {
+  const strip = $('#dockStrip');
+  if (!strip) return;
+  dockTicks++;
+  let o;
+  try { o = await api('overview'); }
+  catch (e) {
+    setHTML(strip, `<span class="dot backoff"></span><b>Dashboard offline</b><span class="hint">${esc(e.message)}</span>`);
+    return;
+  }
+  try { if (!dockUpdateCache || dockTicks % 6 === 1) dockUpdateCache = await api('update'); } catch (_) {}
+  try { if (!dockHaCache || dockTicks % 3 === 1) dockHaCache = await api('ha'); } catch (_) {}
+  let backup = null;
+  try { backup = await api('backup/status'); } catch (_) {}
+  const u = dockUpdateCache || {}, ha = dockHaCache || {};
+  const apps = (o.modules && o.modules.apps) || [], job = (o.modules && o.modules.job) || {};
+  const outdated = apps.filter(x => x.update && x.update.status === 'outdated');
+  const failed = apps.filter(x => x.update && x.update.status === 'error');
+  let dot = 'running', label = 'Up to date';
+  if (!o.status || o.status.running === false) { dot = 'backoff'; label = 'Server stopped'; }
+  else if (failed.length || u.checkError) { dot = 'backoff'; label = failed.length ? `${failed.length} update check${failed.length === 1 ? '' : 's'} failed` : 'Update check failed'; }
+  else if (u.available || outdated.length) {
+    dot = 'blink';
+    const self = u.available && u.latest ? `Phone Server ${u.latest.version}` : '';
+    const mods = outdated.length ? `${outdated.length} module${outdated.length === 1 ? '' : 's'}` : '';
+    label = 'Update available: ' + [self, mods].filter(Boolean).join(' + ');
+  }
+  const parts = [`<span class="dot ${dot}"></span><b>${esc(label)}</b>`];
+  if (u.state === 'downloading' && u.total > 0) parts.push(`<span>${Math.round(u.done * 100 / u.total)}% · ${bytesText(u.done)} / ${bytesText(u.total)}</span>`);
+  else if (u.state === 'ready') parts.push('<span>Update downloaded, ready to install</span>');
+  if (backup && backup.running) parts.push(`<span>Backup ${backup.percent || 0}%</span>`);
+  else if (job.running) parts.push(`<span><span class="spinner"></span>${esc(job.title || 'Working…')}</span>`);
+  if (ha.members != null) parts.push(`<span>Cluster: ${ha.members} online${ha.apps && ha.apps.length ? ` · HA ${ha.isLeader ? 'leader' : 'failover ready'}` : ' · HA off'}</span>`);
+  parts.push(`<span class="spacer"></span><span>v${esc((o.status && o.status.version) || '?')}</span>`);
+  setHTML(strip, parts.join(''));
+}
+function startDockStrip() {
+  if (dockTicker) return;
+  refreshDockStrip();
+  dockTicker = setInterval(refreshDockStrip, 10000);
+}
 new MutationObserver(() => { if (prefs.layout.shell === 'kiosk') buildDock(); }).observe($('.nav'), {attributes: true, attributeFilter: ['class'], subtree: true});
 // Show that the menu scrolls: fade the cut-off edges and offer a chevron (hidden scrollbar, see .nav).
 const navEl = $('.nav'), sideEl = $('#sidebar'), navMore = $('#navMore');
@@ -5668,6 +5902,7 @@ $('#modSearch').setAttribute('aria-label', moduleSearchText.label);
 $('#modSearch').lang = $('#modNoMatches').lang = moduleSearchLocale;
 $('#modNoMatches').textContent = moduleSearchText.empty;
 INP.modSearch = drawModuleList;
+$('#modCategory').addEventListener('change', drawModuleList);
 document.addEventListener('change', e => { const t = e.target.closest?.('[data-change]'); if (t) CHG[t.dataset.change]?.(t, e); });
 document.addEventListener('input', e => { const t = e.target.closest?.('[data-input]'); if (t) INP[t.dataset.input]?.(t, e); });
 async function copyText(text, what = 'Copied') {
@@ -7681,9 +7916,177 @@ async function renderEmergency() {
   } catch (_) { el.textContent = 'Recovery status unavailable'; }
 }
 
+/** Settings → Services & connections: one place that shows how to reach every built-in service. */
+async function renderConnections() {
+  const box = $('#settingsConnections');
+  if (!box) return;
+  let o, s, ha = null, backup = null;
+  try {
+    [o, s] = await Promise.all([api('overview'), api('settings')]);
+  } catch (e) {
+    setHTML(box, `<div class="notice wrap">${icon('alert')}<span>${esc(e.message)}</span></div>`);
+    return;
+  }
+  try { ha = await api('ha'); } catch (_) {}
+  try { backup = await api('backup/status'); } catch (_) {}
+  const core = (o.modules && o.modules.core) || [], apps = (o.modules && o.modules.apps) || [];
+  const by = id => core.find(x => x.id === id) || {};
+  const ips = ((o.status && o.status.ips) || []).filter(x => !String(x).includes(':'));
+  const ip = ips[0] || location.hostname;
+  const origin = location.origin;
+  const on = v => v ? 'running' : 'backoff';
+  const ts = by('tailscale'), tst = (ts.tailscale && ts.tailscale.status) || {};
+  const adguard = apps.find(x => x.id === 'adguard') || {};
+  const rows = [];
+  const row = (name, detail, state, actions) => rows.push(`<div class="conn-row">
+    <span class="dot ${state}"></span>
+    <div class="grow"><b>${name}</b><div class="hint">${detail}</div></div>
+    <div class="row" style="flex-wrap:wrap">${actions}</div></div>`);
+  row('Dashboard', `<span class="mono">${esc(origin)}</span> · ${esc(ip)}:${s.dashboardPort}`, 'running',
+    `<a class="btn sm" href="${esc(origin)}" target="_blank" rel="noopener">${icon('external')}Open</a>
+     <button class="btn ghost sm" data-conn-copy="${esc(origin)}">Copy URL</button>`);
+  row('SSH &amp; SFTP', `<span class="mono">ssh -p ${s.sshPort} ${esc(ip)}</span> · port ${s.sshPort} · ${s.sshEnabled ? 'enabled' : 'off'}`, on(s.sshEnabled),
+    `<button class="btn ghost sm" data-conn-copy="ssh -p ${s.sshPort} ${esc(ip)}">Copy command</button>
+     <a class="btn sm" href="#ssh">${icon('terminal')}Terminal</a>`);
+  row('Web hosting', `<span class="mono">http://${esc(ip)}:${s.webPort}</span> · Caddy · ${s.webEnabled ? 'enabled' : 'off'}`, on(s.webEnabled),
+    `<a class="btn sm" href="http://${esc(ip)}:${s.webPort}" target="_blank" rel="noopener">${icon('external')}Open</a>
+     <a class="btn ghost sm" href="#deploys">Deployments</a>`);
+  row('Tailscale', tst.dnsName ? `<span class="mono">${esc(tst.dnsName)}</span> · ${esc(tst.state || 'starting')} · ${tst.peersOnline ?? 0}/${tst.peers ?? 0} peers online` : `Not connected${ts.enabled ? '' : ' · off'}`, on(ts.enabled && tst.state === 'Running'),
+    `${tst.dnsName ? `<button class="btn ghost sm" data-conn-copy="${esc(tst.dnsName)}">Copy name</button>` : ''}
+     <a class="btn ghost sm" href="https://login.tailscale.com/admin/machines" target="_blank" rel="noopener">Admin</a>
+     <a class="btn sm" href="#modules">Settings</a>`);
+  row('Cloudflare Tunnel', s.tunnelEnabled ? `Publishes selected services · ${esc(by('tunnel').state || 'starting')}` : 'Off · add a tunnel token in the module card', on(s.tunnelEnabled && by('tunnel').state === 'running'),
+    `<a class="btn sm" href="#modules">${icon('cloud')}Configure</a>`);
+  row('MCP for AI agents', `<span class="mono">${esc(origin)}/mcp</span> · ${s.mcpEnabled ? 'on' : 'off'}${s.mcpAllowWrite ? ' · writes allowed' : ' · read-only'}`, on(s.mcpEnabled),
+    `<button class="btn ghost sm" data-conn-copy="${esc(origin)}/mcp">Copy URL</button><a class="btn sm" href="#mcp">${icon('plug')}Tokens</a>`);
+  row('Cluster &amp; high availability', ha ? `${ha.members || 1} online · leader ${esc(ha.leader || 'this phone')}${ha.isLeader ? ' (this phone)' : ''} · HA modules: ${(ha.apps || []).length}` : 'Cluster status unavailable', ha ? 'running' : 'backoff',
+    `<a class="btn sm" href="#cluster">${icon('cluster')}Cluster</a><a class="btn ghost sm" href="#cluster">Failover</a>`);
+  row('DNS &amp; AdGuard', `${adguard.installed ? `AdGuard ${adguard.enabled ? 'on' : 'off'}${adguard.state ? ' · ' + esc(adguard.state) : ''}` : 'AdGuard not installed'} · app DNS: ${esc(s.appsDns || 'automatic')}`, adguard.installed && adguard.enabled ? 'running' : 'starting',
+    `<a class="btn sm" href="#modules">${icon('shield')}DNS settings</a>`);
+  row('Backup', backup && backup.done ? `Last backup ready · ${bytesText(backup.total)}` : backup && backup.running ? `Backup running · ${backup.percent || 0}%` : 'No backup made yet', backup && backup.done ? 'running' : 'starting',
+    `<button class="btn sm" data-act="backupDownload">${icon('download')}Save backup</button>`);
+  setHTML(box, `<div class="stack">${rows.join('')}
+    <div class="hint">Tip: add a phone from <a href="#cluster">Cluster</a>, pair a computer from <a href="#desktop">Desktop &amp; MacroPads</a>, or put a domain in front from <a href="#domains">Domains</a>.</div></div>`);
+  box.querySelectorAll('[data-conn-copy]').forEach(b => b.onclick = () => copyText(b.dataset.connCopy, 'Copied'));
+}
+
+/** Settings → Power: the four profiles plus the apps that used the battery in the last day. */
+async function renderPower() {
+  const box = $('#powerBox');
+  if (!box) return;
+  let s, a;
+  try {
+    [s, a] = await Promise.all([api('power'), api('power/apps')]);
+  } catch (e) {
+    setHTML(box, `<div class="notice wrap">${icon('alert')}<span>${esc(e.message)}</span></div>`);
+    return;
+  }
+  const bat = s.battery?.percent != null ? `${s.battery.percent}%${s.battery.charging ? ' · charging' : ''}` : 'battery unknown';
+  const profiles = (s.profiles || []).map(p => `<div class="conn-row">
+      <span class="dot ${p.id === s.profile ? 'running' : 'starting'}"></span>
+      <div class="grow"><b>${esc(p.title)}</b><div class="hint">${esc(p.summary)}</div></div>
+      <button class="btn ${p.id === s.profile ? 'primary' : ''} sm" data-power-profile="${esc(p.id)}" ${p.id === s.profile ? 'disabled' : ''}>${p.id === s.profile ? 'Active' : 'Use'}</button>
+    </div>`).join('');
+  const missing = (s.needsShizuku || []).length
+    ? `<div class="notice wrap">${icon('alert')}<span>This profile also changes ${esc((s.needsShizuku || []).join(', '))}. That part needs Shizuku; the server-side part already applied.</span></div>` : '';
+  const usage = !a.access
+    ? `<div class="notice wrap">${icon('alert')}<span>Android only reveals app use after you grant <b>Usage access</b>.</span><button class="btn sm" data-power-usage="1">Allow usage access</button></div>`
+    : (a.apps || []).length ? (a.apps || []).map(x => `<div class="conn-row">
+        <span class="dot ${x.system ? 'starting' : 'running'}"></span>
+        <div class="grow"><b>${esc(x.name)}</b><div class="hint mono">${esc(x.package)}</div></div>
+        <span class="chip">${esc(x.time)}</span>
+        ${x.system ? '' : `<button class="btn ghost sm" data-power-app="${esc(x.package)}" data-power-do="rare">Limit</button>
+        <button class="btn ghost sm danger" data-power-app="${esc(x.package)}" data-power-do="stop">Stop</button>`}
+        <button class="btn ghost sm" data-power-app="${esc(x.package)}" data-power-do="open">Info</button>
+      </div>`).join('') : `<div class="hint">No app used the screen for more than a minute in the last 24 hours.</div>`;
+  setHTML(box, `<div class="stack">
+    <div class="row" style="flex-wrap:wrap"><span class="badge running">${esc(PowerCoreTitle(s.profile))}</span>
+      <span class="chip">${icon('pulse')}${esc(bat)}</span>
+      <span class="chip">Battery saver: ${s.batterySaver ? 'on' : 'off'}</span>
+      <span class="chip">Usage access: ${s.usageAccess ? 'allowed' : 'not allowed'}</span>
+      <span class="chip">Shizuku: ${esc(s.shizuku?.state || 'missing')}</span></div>
+    ${missing}${profiles}
+    <div class="hint" style="margin-top:6px"><b>App use · last 24 hours.</b> “Limit” puts a background app in Android's rare bucket; “Stop” force-stops it. Both need Shizuku to be reliable.</div>
+    ${usage}
+  </div>`);
+  box.querySelectorAll('[data-power-profile]').forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    try {
+      const r = await api('power/apply', {method: 'POST', body: {profile: b.dataset.powerProfile}});
+      const failed = r.failed || [];
+      toast(failed.length ? `Profile saved; ${failed.length} Shizuku action(s) need permission` : 'Power profile applied', failed.length > 0);
+      renderPower();
+    } catch (e) { toast(e.message, true); b.disabled = false; }
+  });
+  box.querySelector('[data-power-usage]')?.addEventListener('click', async () => {
+    try { const r = await api('power/usage', {method: 'POST'}); toast(r.message || 'Check the phone notification'); }
+    catch (e) { toast(e.message, true); }
+  });
+  box.querySelectorAll('[data-power-app]').forEach(b => b.onclick = async () => {
+    const pkg = b.dataset.powerApp, act = b.dataset.powerDo;
+    if (act === 'stop' && !await ask({title: 'Force-stop this app?', text: `${pkg} stops now. Android may restart it later; its data is kept.`, confirm: 'Stop', danger: true})) return;
+    try {
+      await api('power/app', {method: 'POST', body: {package: pkg, action: act}});
+      toast(act === 'open' ? 'Opened app info on the phone' : act === 'stop' ? 'Stop requested' : 'App limited');
+      if (act !== 'open') renderPower();
+    } catch (e) { toast(e.message, true); }
+  });
+}
+function PowerCoreTitle(id) {
+  return ({extreme: 'Ultimate', balanced: 'Balanced', saver: 'Battery saver', max: 'Maximum saver'})[id] || id;
+}
+
+/** Settings → Shizuku: install/start/grant path, and what the grant unlocks. */
+async function renderShizuku() {
+  const box = $('#shizukuBox');
+  if (!box) return;
+  let s;
+  try { s = await api('shizuku'); } catch (e) {
+    setHTML(box, `<div class="notice wrap">${icon('alert')}<span>${esc(e.message)}</span></div>`);
+    return;
+  }
+  const state = s.state;
+  const badge = state === 'ready' ? `<span class="badge running">Connected${s.uid === 0 ? ' as root' : s.uid === 2000 ? ' as ADB shell' : ''}</span>`
+    : state === 'permission' ? `<span class="badge starting">Permission needed</span>`
+    : state === 'stopped' ? `<span class="badge backoff">Shizuku is stopped</span>` : `<span class="badge">Not installed</span>`;
+  const body = state === 'ready'
+    ? `<div class="hint">Phone Server can now force-stop apps, change standby buckets, apply battery saver/brightness and install its own APK updates silently. Your data stays on the phone; nothing leaves it.</div>`
+    : state === 'permission'
+      ? `<div class="hint">Tap below; Shizuku shows its own permission dialog. This is the only permission Phone Server asks Shizuku for.</div>
+         <div class="row"><button class="btn primary" data-shizuku="grant">Grant Shizuku permission</button></div>`
+      : state === 'stopped'
+        ? `<div class="hint">Open Shizuku and start it. On Android 11+ it can start itself with Wireless debugging; on older phones start it once from a computer with <span class="mono">adb shell sh /storage/emulated/0/Android/data/moe.shizuku.privileged.api/start.sh</span>.</div>`
+        : `<div class="hint">Install Shizuku, start it over Wireless debugging, then come back here.</div>
+           <a class="btn primary" href="${esc(s.download)}" target="_blank" rel="noopener">${icon('download')}Get Shizuku</a>`;
+  setHTML(box, `<div class="stack"><div class="row" style="flex-wrap:wrap">${badge}
+      <span class="chip">Version ${s.version || '—'}</span>${s.error ? `<span class="chip">${esc(s.error)}</span>` : ''}
+      <button class="btn ghost sm" data-shizuku="refresh">Re-check</button>
+      <a class="btn ghost sm" href="#modules">Module list</a></div>
+    ${body}
+    <div class="hint">Optional: without Shizuku, Phone Server still works; updates use Android's installer and app actions fall back to normal Android APIs.</div></div>`);
+  box.querySelector('[data-shizuku="refresh"]')?.addEventListener('click', () => renderShizuku());
+  box.querySelector('[data-shizuku="grant"]')?.addEventListener('click', async (ev) => {
+    ev.currentTarget.disabled = true;
+    try {
+      await api('shizuku/grant', {method: 'POST'});
+      toast('Approve the Shizuku dialog on the phone');
+      for (let i = 0; i < 20; i++) {
+        await new Promise(r => setTimeout(r, 1000));
+        const n = await api('shizuku');
+        if (n.granted) break;
+      }
+      renderShizuku();
+    } catch (e) { toast(e.message, true); }
+    ev.currentTarget.disabled = false;
+  });
+}
+
 async function renderSettings() {
   renderUpdate();
   renderEmergency();
+  renderPower();
+  renderShizuku();
+  renderConnections();
   if (settingsLoaded) return;
   try {
     const data = await api('settings');

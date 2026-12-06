@@ -12,12 +12,12 @@
 > a full update center and Arabic support. Upstream: [mecheri-abdellatif-dz/phone-server](https://github.com/mecheri-abdellatif-dz/phone-server).
 
 [![Release](https://img.shields.io/github/v/release/mecheri-abdellatif-dz/phone-server?include_prereleases&label=release&color=2ea043)](https://github.com/mecheri-abdellatif-dz/phone-server/releases)
-[![Build](https://img.shields.io/github/actions/workflow/status/mecheri-abdellatif-dz/phone-server/build.yml?branch=main)](https://github.com/mecheri-abdellatif-dz/phone-server/actions/workflows/build.yml)
+[![Build](https://img.shields.io/github/actions/workflow/status/mecheri-abdellatif-dz/phone-server/build.yml?branch=my-main)](https://github.com/mecheri-abdellatif-dz/phone-server/actions/workflows/build.yml)
 [![GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-3ddc84)](LICENSE)
 ![Android 10+](https://img.shields.io/badge/Android-10%2B-3ddc84)
 ![No root](https://img.shields.io/badge/root-not%20needed-00e5ff)
 
-**[Website](https://mecheri-abdellatif-dz.github.io/phone-server/) · [Video guides](https://mecheri-abdellatif-dz.github.io/phone-server/guides/) · [Download 0.9.8.1 beta](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v0.9.8.1-beta) · [Desktop companion](#homedroid-desktop) · [Send feedback](https://github.com/mecheri-abdellatif-dz/phone-server/issues/new/choose)**
+**[Website](https://mecheri-abdellatif-dz.github.io/phone-server/) · [Video guides](https://mecheri-abdellatif-dz.github.io/phone-server/guides/) · [Download 1.0.8](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.8) · [Desktop companion](#phone-server-desktop-downloads) · [Send feedback](https://github.com/mecheri-abdellatif-dz/phone-server/issues/new/choose)**
 
 That phone in your drawer still has a CPU, a camera, Wi-Fi and storage. It can do more than
 hold a charge badly. **Phone Server turns an old Android phone into a self-hosted home server**:
@@ -30,63 +30,44 @@ deck and a wireless webcam through Phone Server Desktop. Free software, built by
 <img src="docs/screenshots/dashboard-overview-dark.png" width="1000" alt="Phone Server 0.9.6 web dashboard: an old Android phone home server, Forest theme, server health and live vitals">
 
 *Phone screenshots are from an emulator. Dashboard screenshots use the actual dashboard with
-mock API data, not hardware benchmarks. Last updated: 4 December 2026.*
+mock API data, not hardware benchmarks. Last updated: 6 December 2026.*
 
 ## What’s new
 
-**0.9.8.1 beta** adds a guest device list to Direct Share. Open the same LAN address in both
-browsers, choose a device, and send files directly. See the [release notes](docs/releases/v0.9.8.1-beta.md).
+**1.0.8** makes the phone easier to live with and to control: four power profiles with an app
+usage list, optional Shizuku for shell-level actions and silent updates, backup progress with a
+save-where-you-want dialog, a dock status strip (update dot, download and backup percent, cluster
+and HA state), module categories, and five new modules: Ntfy, Memos, Radicale, Gonic and vnStat.
+Grafana now starts with Alpine's real config path, and encrypted DNS can fetch its certificate
+through the Tailscale LocalAPI when the CLI returns 404. MCP gains power, app-use, Shizuku and
+backup tools.
 
-**0.9.8 beta** adds Direct Share for encrypted browser-to-browser transfers, app logos on the
-dashboard’s Modules page, and an Eclipse Mosquitto module for MQTT. Files can also locate more
-USB mounts when Android limits directory listing. See the [release notes](docs/releases/v0.9.8-beta.md).
-
-**0.9.7 beta** adds search to the Android app library and dashboard Modules, corrects CPU
-temperature readings on phones with a battery charge gauge named `soc`, and discovers more USB
-drives on Android 11 and later. See the [release notes](docs/releases/v0.9.7-beta.md).
-
-**0.9.6.9 beta** fixes web hosting on Android devices that cannot resolve `localhost`
-when Caddy starts ([#44](https://github.com/mecheri-abdellatif-dz/phone-server/issues/44)).
-**0.9.6.8 beta** adds four community modules: Vaultwarden (password manager), Syncthing (folder
-sync), aria2 (a light torrent client) and a Cloudflare solver for Prowlarr, with their address
-filter and RPC binding hardened.
-**0.9.6.6 beta** stops servers restarting in a loop on some Android 11 and 12 phones
-([#31](https://github.com/mecheri-abdellatif-dz/phone-server/issues/31)), lets 32-bit phones install apps
-again ([#28](https://github.com/mecheri-abdellatif-dz/phone-server/issues/28)) and shows USB drives in Files
-([#24](https://github.com/mecheri-abdellatif-dz/phone-server/issues/24)).
-**0.9.6.5 beta** fixes local AI crashing on Android 17
-([#27](https://github.com/mecheri-abdellatif-dz/phone-server/issues/27)) and asks you to type "delete" before an
-app's library is deleted. Phone Server Desktop no longer freezes after Unpair, and its Windows 11 virtual camera
-now shows up in Windows apps.
-**0.9.6.4 beta** shows whether an installed app really has an update (Update highlighted, Up to date,
-or Checking...), adds a "Check for updates" button and an "Update all" button that updates only the
-outdated apps, one by one, in both the dashboard and the Android app
-([#22](https://github.com/mecheri-abdellatif-dz/phone-server/pull/22)). It also finishes the Tailscale fix for phones that
-block the network interface list ([#17](https://github.com/mecheri-abdellatif-dz/phone-server/issues/17),
-[#20](https://github.com/mecheri-abdellatif-dz/phone-server/issues/20)): 0.9.6.2 still crashed on some of them. **0.9.6.2 beta** added the first fallback. **0.9.6.1 beta** calms the dashboard
-sidebar scrollbar and uses wide screens better. See the **[changelog](CHANGELOG.md)** for every
-release.
+**1.0.7** adds high availability across the cluster: leader election, automatic promotion when a
+node goes offline, a cluster picker, and MCP `ha_status` / `set_ha`. **1.0.6** shows prose release
+notes in the update card, adds choose-where-to-save for backups and exports, and moves encrypted
+DNS into the AdGuard card. **1.0.5** adds AdGuard encrypted DNS (DoH + DoT), MCP resources and
+prompts, settings and update preferences over MCP, and Prometheus + Grafana. See the
+**[changelog](CHANGELOG.md)** for every release.
 
 ## Download
 
-Phone Server is **0.9.8.1 beta**. Android 10+ is required. Use ARM64 for most modern phones;
-Immich and local llama.cpp need 64-bit. Per-ABI APKs are about 50 to 60 MB and the universal
-APK is larger. Apps and AI models download separately.
+Phone Server is **1.0.8**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
+and local llama.cpp need 64-bit. The APK is about 52 MB; apps and AI models download separately.
 
 | Phone | APK |
 |---|---|
-| Most phones, 64-bit ARM | [homedroid-0.9.8.1-beta-arm64-v8a.apk](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v0.9.8.1-beta/homedroid-0.9.8.1-beta-arm64-v8a.apk) |
-| Older 32-bit ARM phones | [homedroid-0.9.8.1-beta-armeabi-v7a.apk](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v0.9.8.1-beta/homedroid-0.9.8.1-beta-armeabi-v7a.apk) |
-| x86_64 emulators / compatible Chromebooks | [homedroid-0.9.8.1-beta-x86_64.apk](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v0.9.8.1-beta/homedroid-0.9.8.1-beta-x86_64.apk) |
-| Not sure; larger download | [homedroid-0.9.8.1-beta-universal.apk](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v0.9.8.1-beta/homedroid-0.9.8.1-beta-universal.apk) |
+| Most phones, 64-bit ARM | [phone-server-1.0.8-arm64-v8a.apk](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.8/phone-server-1.0.8-arm64-v8a.apk) |
+
+Older 32-bit ARM and x86_64 builds are published by the release workflow when they are needed;
+see [all releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
 Open the APK on the phone and allow installation from your browser or file manager, or run:
 
 ```sh
-adb install homedroid-0.9.8.1-beta-arm64-v8a.apk
+adb install phone-server-1.0.8-arm64-v8a.apk
 ```
 
-Check APK downloads against [SHA256SUMS](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v0.9.8.1-beta/SHA256SUMS).
+Check APK downloads against [SHA256SUMS](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.8/SHA256SUMS).
 Signed releases install over earlier signed releases and keep your apps and data.
 **Updating Phone Server:** dashboard → Settings → App updates. Android may ask for confirmation
 on the phone. **Updating installed server apps:** use their Update button in Apps or Modules.
@@ -95,14 +76,15 @@ on the phone. **Updating installed server apps:** use their Update button in App
 
 The companion is a small Rust binary, about 1 MB on Linux, with no separate language runtime.
 Unpack it and run `homedroid-desktop` (`homedroid-desktop.exe` on Windows). With no arguments,
-it opens a local control page at `http://127.0.0.1:8891`.
+it opens a local control page at `http://127.0.0.1:8891`. The desktop companion is unchanged in
+1.0.8; these are the 1.0.7 binaries.
 
-| Computer | 0.9.6 beta download |
+| Computer | 1.0.7 download |
 |---|---|
-| Linux x86_64 | [homedroid-desktop-v0.9.8.1-beta-linux-x86_64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v0.9.8.1-beta/homedroid-desktop-v0.9.8.1-beta-linux-x86_64.tar.gz) |
-| Linux ARM64 | [homedroid-desktop-v0.9.8.1-beta-linux-aarch64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v0.9.8.1-beta/homedroid-desktop-v0.9.8.1-beta-linux-aarch64.tar.gz) |
-| Windows x86_64 | [homedroid-desktop-v0.9.8.1-beta-windows-x86_64.zip](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v0.9.8.1-beta/homedroid-desktop-v0.9.8.1-beta-windows-x86_64.zip) |
-| macOS Intel + Apple Silicon | [homedroid-desktop-v0.9.8.1-beta-macos-universal.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v0.9.8.1-beta/homedroid-desktop-v0.9.8.1-beta-macos-universal.tar.gz) |
+| Linux x86_64 | [homedroid-desktop-v1.0.7-linux-x86_64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.7/homedroid-desktop-v1.0.7-linux-x86_64.tar.gz) |
+| Linux ARM64 | [homedroid-desktop-v1.0.7-linux-aarch64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.7/homedroid-desktop-v1.0.7-linux-aarch64.tar.gz) |
+| Windows x86_64 | [homedroid-desktop-v1.0.7-windows-x86_64.zip](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.7/homedroid-desktop-v1.0.7-windows-x86_64.zip) |
+| macOS Intel + Apple Silicon | [homedroid-desktop-v1.0.7-macos-universal.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.7/homedroid-desktop-v1.0.7-macos-universal.tar.gz) |
 
 [All releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases) ·
 [Desktop setup and permissions](desktop/README.md) ·
@@ -162,6 +144,12 @@ use a trusted network or an encrypted tunnel.
 | Mail (Stalwart) | SMTP, IMAP and JMAP for your own domain; web admin | 2525, 2587, 4650, 9930, 8825 |
 | Syncthing | Peer-to-peer folder sync with your computers and phones, no cloud account | UI 8384, sync 22000, discovery 21027 |
 | Vaultwarden | Self-hosted Bitwarden password manager ([guide](docs/guides/vaultwarden.md)) | 8000 |
+| Gitea | Git hosting, issues and pull requests for your projects | 13000 |
+| Memos | Private notes and journal, one SQLite file, first account is admin | 5230 |
+| Ntfy | Push notifications for scripts and modules, with an admin account | 8085 |
+| Radicale | CalDAV/CardDAV calendar and contacts | 5232 |
+| Gonic | Light Subsonic music server for `Media/Music` | 4747 |
+| vnStat | Per-interface traffic counters, read with `vnstat` in the terminal | — |
 | Wi-Fi repeater | Wi-Fi Direct network with HTTP, SOCKS5 and PAC proxies | 8282, 8283, 8284 |
 | Tailscale / Cloudflare Tunnel | Private / public remote access | Service-dependent |
 
@@ -204,6 +192,11 @@ each module card, and the phone app on each app.
 | MinIO | 100-300 MB | low | Keeps object metadata in memory; uploading large backups or photos uses more. |
 | Prometheus | 80-200 MB | medium | Grows with the number of metrics and how long they are kept; scraping this phone is light. |
 | Grafana | 120-350 MB | medium | Grows with the number of dashboards and the panels loading at once. |
+| Ntfy | 40-100 MB | low | Keeps a small message cache; busy only while delivering a notification. |
+| Memos | 40-90 MB | low | One SQLite database and a small Go server; searching a large journal is briefly busier. |
+| Radicale | 30-70 MB | low | Python CalDAV/CardDAV server; calendar and contact syncs use a little more while they run. |
+| Gonic | 40-120 MB | medium | Grows with the library size; scanning tags and transcoding keep a core busy for a while. |
+| vnStat | 5-15 MB | low | A tiny background counter; the database grows slowly with traffic history. |
 | Mail (Stalwart) | 80–200 MB | low | Spam checks add a little for each message. |
 | Syncthing | 40–150 MB | medium | Grows with the number of files it keeps in sync. Scanning and hashing new or changed files keeps a core busy for a while. |
 | Vaultwarden | 30–90 MB | low | About 32 MB idle; rises briefly during Argon2 logins or vault sync. |

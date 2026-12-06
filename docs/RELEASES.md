@@ -66,19 +66,19 @@ Creating an organisation needs the `admin:org` scope, which the local token does
 - **1.0.1** — restored the control panel after the rebrand corrupted the CSRF header/ids/paths; whole-server one-file backup that reinstalls modules and restarts on restore.
 - **1.0.2** — emergency & recovery (safe mode, reset panel layout, pre-update settings snapshot, restore, update-to-latest) from the dashboard and MCP; Solver card fits phones; user-facing text is Phone Server.
 - **1.0.3** (CI) — on-phone AI runtime (`llama-runtime-<abi>.tar.gz` + `assets/llama-runtime.json`) built and shipped by `release.yml`; runtime downloaded from this repo.
-- **1.0.4 (next)** — developer workspace over MCP for OpenCode (`list_projects`, `list_project_files`, `read_project_file`, `write_project_file`, `apply_patch`, `search_project`, `run_command`, `git`), optional shared projects folder; automatic `<name>.home.arpa` rewrites for tailnet devices in AdGuard.
+- **1.0.4** — developer workspace over MCP for OpenCode (`list_projects`, `list_project_files`, `read_project_file`, `write_project_file`, `apply_patch`, `search_project`, `run_command`, `git`), optional shared projects folder; automatic `<name>.home.arpa` rewrites for tailnet devices in AdGuard.
+- **1.0.5** — MCP resources + prompts, AdGuard encrypted DNS (HTTPS admin + DoH + DoT 853), write settings/update preferences over MCP, Prometheus and Grafana modules.
+- **1.0.6** — update card shows prose release notes; choose-where-to-save for backups and per-app exports; AdGuard encrypted DNS moved into the AdGuard card with raw-TCP DoT on 853; `docs/ROADMAP.md` feature ledger.
+- **1.0.7** — high availability across the cluster: leader election, automatic promotion, cluster picker, MCP `ha_status`/`set_ha`.
+- **1.0.8** — power & app use (four profiles, UsageStats, force-stop/open), optional Shizuku bridge for shell actions and silent updates, backup progress + save flow, dock status strip, module categories, Ntfy/Memos/Radicale/Gonic/vnStat, MCP power/app/Shizuku/backup tools, encrypted DNS certificate fallback via the Tailscale LocalAPI, Grafana startup fixed.
 
 ## Features still to build
 
 Kept here so they survive across sessions:
 
-- **AdGuard TLS**: HTTPS admin + DoH + DoT (853) using a `tailscale cert` certificate, wired into `AdGuardHome.yaml`.
 - **LAN device discovery + naming**: read the router/gateway (ARP/DHCP) and give LAN devices names/domains too, not only tailnet devices.
-- **More modules**: Forgejo/Gonic/vnStat/Ntfy/Prometheus/Grafana, each with an update driver and the catalog tests.
-- **HA across the cluster**: choose what is highly available per node, with health checks and failover.
-- **Device Admin** (lock/wipe/password) and **app consumption control** (UsageStats, battery, standby bucket); optional Device Owner.
-- **In-app Phone Control UI** as a service.
-- **MCP resources + prompts** (repo tree, README, DB schema, PR review/fix-test templates) and a separate developer token scope.
+- **Device Admin** (lock/wipe/password) and optional **Device Owner** (needs a factory-reset phone); app consumption control shipped in 1.0.8.
+- **Dedicated Phone Control screen**: power/app use, Shizuku and connections currently live in Settings.
 - **Arabic web dashboard + website**, and the full RTL/phone-fit pass.
-- **Shizuku** (optional silent install / real downgrades) — needs its API without adding a third-party Gradle dependency.
-- **MCP**: write settings/update preferences, cluster and job details.
+- **Separate developer token scope** and per-project tokens.
+- **Forgejo** — verified in Alpine 3.24 but deferred because it duplicates Gitea.

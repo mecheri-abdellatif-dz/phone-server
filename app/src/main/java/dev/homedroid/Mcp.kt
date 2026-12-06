@@ -340,6 +340,26 @@ class Mcp(
             call("POST", "/api/ha", body = JSONObject().put("id", a.getString("id")).put("on", a.optBoolean("on", true)))
             "High availability " + (if (a.optBoolean("on", true)) "enabled" else "disabled") + " for ${a.getString("id")}"
         }
+        "power_status" -> call("GET", "/api/power")
+        "set_power_profile" -> {
+            call("POST", "/api/power/apply", body = JSONObject().put("profile", a.getString("profile")))
+            "Power profile set to ${a.getString("profile")}"
+        }
+        "app_usage" -> call("GET", "/api/power/apps")
+        "app_control" -> {
+            call("POST", "/api/power/app", body = JSONObject().put("package", a.getString("package")).put("action", a.getString("action")))
+            "${a.getString("action")} requested for ${a.getString("package")}; check app_usage for the result"
+        }
+        "shizuku_status" -> call("GET", "/api/shizuku")
+        "shizuku_grant" -> {
+            call("POST", "/api/shizuku/grant")
+            "Shizuku permission dialog requested on the phone"
+        }
+        "backup_status" -> call("GET", "/api/backup/status")
+        "backup_make" -> {
+            call("POST", "/api/backup/prepare")
+            "Backup started; poll backup_status for its percentage"
+        }
         "emergency" -> {
             val action = a.getString("action")
             val path = if (action == "status") "/api/emergency"
