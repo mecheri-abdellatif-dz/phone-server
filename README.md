@@ -76,15 +76,14 @@ on the phone. **Updating installed server apps:** use their Update button in App
 
 The companion is a small Rust binary, about 1 MB on Linux, with no separate language runtime.
 Unpack it and run `homedroid-desktop` (`homedroid-desktop.exe` on Windows). With no arguments,
-it opens a local control page at `http://127.0.0.1:8891`. The desktop companion is unchanged in
-1.0.8; these are the 1.0.7 binaries.
+it opens a local control page at `http://127.0.0.1:8891`. The desktop companion carries the same 1.0.8 version.
 
-| Computer | 1.0.7 download |
+| Computer | 1.0.8 download |
 |---|---|
-| Linux x86_64 | [homedroid-desktop-v1.0.7-linux-x86_64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.7/homedroid-desktop-v1.0.7-linux-x86_64.tar.gz) |
-| Linux ARM64 | [homedroid-desktop-v1.0.7-linux-aarch64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.7/homedroid-desktop-v1.0.7-linux-aarch64.tar.gz) |
-| Windows x86_64 | [homedroid-desktop-v1.0.7-windows-x86_64.zip](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.7/homedroid-desktop-v1.0.7-windows-x86_64.zip) |
-| macOS Intel + Apple Silicon | [homedroid-desktop-v1.0.7-macos-universal.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.7/homedroid-desktop-v1.0.7-macos-universal.tar.gz) |
+| Linux x86_64 | [homedroid-desktop-v1.0.8-linux-x86_64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.8/homedroid-desktop-v1.0.8-linux-x86_64.tar.gz) |
+| Linux ARM64 | [homedroid-desktop-v1.0.8-linux-aarch64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.8/homedroid-desktop-v1.0.8-linux-aarch64.tar.gz) |
+| Windows x86_64 | [homedroid-desktop-v1.0.8-windows-x86_64.zip](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.8/homedroid-desktop-v1.0.8-windows-x86_64.zip) |
+| macOS Intel + Apple Silicon | [homedroid-desktop-v1.0.8-macos-universal.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.8/homedroid-desktop-v1.0.8-macos-universal.tar.gz) |
 
 [All releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases) ·
 [Desktop setup and permissions](desktop/README.md) ·
