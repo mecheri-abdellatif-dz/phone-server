@@ -15,4 +15,10 @@ class AppLibraryCoreTest {
         assertFalse(matches("home", true, 2))
         assertFalse(matches("server", true, 0))
     }
+
+    @Test fun categoriesKeepTheLibraryOrderAndUnknownAppsLast() {
+        assertTrue(AppLibraryCore.categoryRank("media") < AppLibraryCore.categoryRank("dev"))
+        assertEquals(AppLibraryCore.categoryRank("other"), AppLibraryCore.categoryRank("made-up"))
+        assertEquals("other", AppLibraryCore.categoryKey("made-up"))
+    }
 }

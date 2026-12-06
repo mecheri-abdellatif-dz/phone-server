@@ -49,6 +49,10 @@ class AppsTest {
             assertEquals("apk", byId.getValue(id).update.kind)
             assertEquals(listOf(id), byId.getValue(id).update.packages)
         }
+        assertEquals("dev", byId.getValue("gitea").category)
+        assertEquals("media", byId.getValue("navidrome").category)
+        assertEquals("files", byId.getValue("minio").category)
+        assertTrue(catalog.all { it.category != "other" })
 
         for (id in listOf("prometheus", "grafana")) {
             assertEquals("apk", byId.getValue(id).update.kind)

@@ -213,6 +213,9 @@ pre { margin: 0; background: var(--code); border-radius: var(--r-sm); padding: 1
 
 /* Modules and deployments */
 .mod { display: flex; flex-direction: column; gap: 10px; padding: 16px; min-width: 0; }
+.mod-cat-head { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; margin: 8px 0 -6px; }
+.mod-cat-head b { font-size: calc(13px * var(--fs)); font-weight: 650; }
+.mod-cat-head .hint { font-size: calc(11.5px * var(--fs)); }
 .mod-head { display: flex; align-items: center; gap: 12px; }
 .avatar { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: calc(15px * var(--fs)); color: #fff; flex: none; }
 .module-avatar { background: var(--accent-soft); color: var(--accent); }
@@ -450,7 +453,18 @@ body { font-family: var(--font-sans); }
 .side[data-more~="down"] .nav-more:not([hidden]) { display: grid; }
 @media (prefers-reduced-motion: no-preference) { .side[data-more~="down"] .nav-more svg { animation: navnudge 2.4s ease-in-out 3; } }
 @keyframes navnudge { 0%, 70%, 100% { transform: translateY(0); } 80% { transform: translateY(3px); } }
-.nav-group { margin: 20px 10px 6px; font-size: calc(10px * var(--fs)); line-height: 16px; color: var(--muted); font-weight: 650; letter-spacing: .09em; text-transform: uppercase; }
+.nav-group { display: flex; align-items: center; gap: 6px; margin: 20px 10px 6px; font-size: calc(10px * var(--fs)); line-height: 16px; color: var(--muted); font-weight: 650; letter-spacing: .09em; text-transform: uppercase; }
+.nav-group .chev { width: 13px; height: 13px; margin-left: auto; opacity: .55; transition: transform .16s ease; }
+.ng.collapsed > .ng-items { display: none; }
+.ng.collapsed > .nav-group .chev { transform: rotate(-90deg); }
+.nav-group[role="button"] { cursor: pointer; }
+.nav-group[role="button"]:hover { color: var(--text); }
+.nav-group[role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 4px; }
+#settingsTabs { flex-wrap: wrap; margin-bottom: 20px; }
+.settings-pane { animation: panein .16s ease; }
+@keyframes panein { from { opacity: 0; transform: translateY(3px); } }
+@media (prefers-reduced-motion: reduce) { .settings-pane { animation: none; } }
+.settings-pane > h2:first-child, .settings-pane > .card:first-child > h2:first-child { margin-top: 0; }
 .nav a { min-height: 36px; padding: 8px 10px; font-size: var(--text-sm); border: 1px solid transparent; }
 .nav a[aria-current="page"] { border-color: var(--line); background: var(--surface); color: var(--text); box-shadow: var(--elevation-1); }
 .nav a[aria-current="page"] svg { color: var(--accent); }
@@ -1203,46 +1217,46 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       <div class="ng solo" data-group="overview"><div class="ng-items">
         <a title="Overview" href="#overview" data-tab="overview"><svg class="i"><use href="#i-overview"/></svg><span class="nav-label">Overview</span></a>
       </div></div>
-      <div class="ng" data-group="apps"><div class="nav-group" id="ng-apps">Apps &amp; Services</div><div class="ng-items" role="group" aria-labelledby="ng-apps">
+      <div class="ng" data-group="apps"><div class="nav-group" id="ng-apps">Apps<svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-apps">
         <a title="Modules" href="#modules" data-tab="modules"><svg class="i"><use href="#i-modules"/></svg><span class="nav-label">Modules</span><span class="count hidden" data-jobdot title="A job is running"></span></a>
         <a title="Deployments" href="#deploys" data-tab="deploys"><svg class="i"><use href="#i-deploy"/></svg><span class="nav-label">Deployments</span></a>
         <a title="Mail" href="#mail" data-tab="mail"><svg class="i"><use href="#i-mail"/></svg><span class="nav-label">Mail</span></a>
         <!-- Pipelines live inside each deployment (Deployments, Pipelines tab); a top-level slot stays free: href="#pipelines" data-tab="pipelines" -->
       </div></div>
-      <div class="ng" data-group="data"><div class="nav-group" id="ng-data">Files &amp; Data</div><div class="ng-items" role="group" aria-labelledby="ng-data">
-        <a class="nav-ext" id="directShareLink" href="/share/" target="_blank" rel="noopener noreferrer"><svg class="i" aria-hidden="true"><use href="#i-net"/></svg><span class="nav-label"></span></a>
+      <div class="ng" data-group="data"><div class="nav-group" id="ng-data">Storage<svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-data">
+        <a class="nav-ext" id="directShareLink" href="/share/"><svg class="i" aria-hidden="true"><use href="#i-net"/></svg><span class="nav-label"></span></a>
         <a title="Files" href="#files" data-tab="files"><svg class="i"><use href="#i-folder"/></svg><span class="nav-label">Files</span></a>
         <a title="Databases" href="#databases" data-tab="databases"><svg class="i"><use href="#i-db"/></svg><span class="nav-label">Databases</span></a>
         <a title="Documents" href="#documents" data-tab="documents"><svg class="i"><use href="#i-docs"/></svg><span class="nav-label">Documents</span></a>
       </div></div>
-      <div class="ng" data-group="network" ><div class="nav-group" id="ng-network">Network &amp; Access</div><div class="ng-items" role="group" aria-labelledby="ng-network">
+      <div class="ng" data-group="network" ><div class="nav-group" id="ng-network">Network<svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-network">
         <a title="Network" href="#network" data-tab="network" data-network-nav class="hidden"><svg class="i"><use href="#i-net"/></svg><span class="nav-label">Network</span></a>
-        <a title="Wake on LAN" href="#wol" data-tab="wol" data-wol-nav class="hidden"><svg class="i"><use href="#i-power"/></svg><span class="nav-label">Wake on LAN</span></a>
         <a title="Domains" href="#domains" data-tab="domains"><svg class="i"><use href="#i-globe"/></svg><span class="nav-label">Domains</span></a>
-        <a title="Request logs" href="#request-logs" data-tab="request-logs"><svg class="i"><use href="#i-logs"/></svg><span class="nav-label">Request logs</span></a>
         <a title="Dynamic DNS" href="#ddns" data-tab="ddns"><svg class="i"><use href="#i-cloud"/></svg><span class="nav-label">Dynamic DNS</span></a>
         <a title="Firewall" href="#firewall" data-tab="firewall"><svg class="i"><use href="#i-shield"/></svg><span class="nav-label">Firewall</span></a>
         <a title="Wi-Fi repeater" href="#repeater" data-tab="repeater"><svg class="i"><use href="#i-wifi"/></svg><span class="nav-label">Wi-Fi repeater</span></a>
+        <a title="Wake on LAN" href="#wol" data-tab="wol" data-wol-nav class="hidden"><svg class="i"><use href="#i-power"/></svg><span class="nav-label">Wake on LAN</span></a>
+        <a title="Request logs" href="#request-logs" data-tab="request-logs"><svg class="i"><use href="#i-logs"/></svg><span class="nav-label">Request logs</span></a>
       </div></div>
-      <div class="ng" data-group="devices"><div class="nav-group" id="ng-devices">Devices</div><div class="ng-items" role="group" aria-labelledby="ng-devices">
+      <div class="ng" data-group="devices"><div class="nav-group" id="ng-devices">Devices<svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-devices">
         <a title="Phone control" href="#phone" data-tab="phone"><svg class="i"><use href="#i-battery"/></svg><span class="nav-label">Phone control</span></a>
         <a title="IPCam" href="#camera" data-tab="camera" data-camera-nav class="hidden"><svg class="i"><use href="#i-camera"/></svg><span class="nav-label">IPCam</span></a>
         <a title="All cameras" href="#cameras" data-tab="cameras" data-wall-nav class="hidden"><svg class="i"><use href="#i-eye"/></svg><span class="nav-label">All cameras</span></a>
         <a title="Cluster" href="#cluster" data-tab="cluster"><svg class="i"><use href="#i-cluster"/></svg><span class="nav-label">Cluster</span><span class="count hidden" data-pairdot title="A phone asks to join"></span></a>
         <a title="Desktop & MacroPads" href="#desktop" data-tab="desktop"><svg class="i"><use href="#i-desktop"/></svg><span class="nav-label">Desktop &amp; MacroPads</span></a>
       </div></div>
-      <div class="ng" data-group="intelligence"><div class="nav-group" id="ng-intelligence">Intelligence</div><div class="ng-items" role="group" aria-labelledby="ng-intelligence">
+      <div class="ng" data-group="intelligence"><div class="nav-group" id="ng-intelligence">AI &amp; automation<svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-intelligence">
         <a title="AI" href="#ai" data-tab="ai"><svg class="i"><use href="#i-sparkle"/></svg><span class="nav-label">AI</span></a>
         <a title="MCP" href="#mcp" data-tab="mcp"><svg class="i"><use href="#i-plug"/></svg><span class="nav-label">MCP</span></a>
       </div></div>
-      <div class="ng" data-group="system"><div class="nav-group" id="ng-system">System</div><div class="ng-items" role="group" aria-labelledby="ng-system">
+      <div class="ng" data-group="system"><div class="nav-group" id="ng-system">System<svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-system">
         <a title="Terminal &amp; SSH" href="#ssh" data-tab="ssh"><svg class="i"><use href="#i-terminal"/></svg><span class="nav-label">Terminal &amp; SSH</span></a>
         <a title="Settings" href="#settings" data-tab="settings"><svg class="i"><use href="#i-settings"/></svg><span class="nav-label">Settings</span></a>
       </div></div>
     </nav>
     <button class="nav-more" id="navMore" type="button" aria-label="Scroll the menu down" tabindex="-1" hidden><svg class="i"><use href="#i-chev-down"/></svg></button>
     <div class="side-foot">
-      <a href="#settings" class="update-pill hidden" data-update-pill><svg class="i"><use href="#i-sparkle"/></svg><span></span></a>
+      <a href="#settings/updates" class="update-pill hidden" data-update-pill><svg class="i"><use href="#i-sparkle"/></svg><span></span></a>
       <div class="hint ellipsis" id="sideDevice"></div>
       <div class="sig sm" title="Mecheri Abdellatif"><span class="sig-mono" aria-hidden="true">MA</span><span class="sig-text"><span class="sig-line">Maintained by</span><span class="sig-name">Mecheri Abdellatif</span></span></div>
       <div class="row">
@@ -1261,7 +1275,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
     <div class="grow"></div><span id="refreshState" role="status"></span>
     <button class="btn command-trigger" id="commandOpen" aria-label="Jump to a page or action" aria-haspopup="dialog"><svg class="i"><use href="#i-terminal"/></svg><span>Jump to…</span><kbd>⌘ K / Ctrl K</kbd></button>
     <button class="btn ghost icon" data-act="customize" title="Customize the dashboard" aria-label="Customize the dashboard"><svg class="i"><use href="#i-sliders"/></svg></button>
-    <a href="#settings" class="btn ghost icon hidden" data-update-pill title="Update available" aria-label="Update available" style="color:var(--accent)"><svg class="i"><use href="#i-sparkle"/></svg><span class="sr"></span></a>
+    <a href="#settings/updates" class="btn ghost icon hidden" data-update-pill title="Update available" aria-label="Update available" style="color:var(--accent)"><svg class="i"><use href="#i-sparkle"/></svg><span class="sr"></span></a>
   </header>
 
   <aside id="inspector" aria-label="Live inspector">
@@ -1476,61 +1490,92 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
     </section>
 
     <section data-view="settings" class="hidden">
-      <div class="page-head"><div><h1>Settings</h1><div class="sub">Connection preferences, startup and dashboard access.</div></div></div>
-      <form class="card pad ipcam-stack" id="settingsForm">
-        <label class="check"><input id="settingsAutostart" type="checkbox" style="width:auto"> Start server when the phone boots</label>
-        <div class="hint">IPCam access must be enabled on the phone after each restart.</div>
-        <h2>Connections</h2>
-        <div class="ai-row">
-          <label class="field">SSH port<input id="settingsSshPort" type="number" min="1024" max="65535" step="1" required aria-describedby="sshPortHelp"><span class="hint" id="sshPortHelp">1024–65535. Changing this restarts SSH; reconnect with the new port.</span></label>
-          <label class="field">App DNS servers<input id="settingsAppsDns" placeholder="Automatic" spellcheck="false" autocomplete="off" aria-describedby="appsDnsHelp"><span class="hint" id="appsDnsHelp">If app installs fail with DNS errors, try 1.1.1.1, 9.9.9.9. Up to three IP addresses, separated by commas. Leave empty for automatic DNS.</span></label>
-        </div>
-        <h2>Dashboard password</h2>
-        <label class="field">Current password<input id="currentPassword" type="password" autocomplete="current-password"></label>
-        <label class="field">New password<input id="newPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" placeholder="Leave blank to keep current password"></label>
-        <label class="field">Confirm new password<input id="confirmPassword" type="password" maxlength="128" autocomplete="new-password"></label>
-        <div class="hint">Use 12–128 characters. The current password remains visible in the phone app. Changing it signs out other browser sessions.</div>
-        <div class="row ipcam-actions"><button class="btn primary" id="saveSettings" type="submit">Save settings</button></div>
-        <div id="settingsMessage" role="status"></div>
-      </form>
-      <h2>Appearance</h2>
-      <div class="card pad ipcam-stack" id="appearanceBox">
-        <div class="row" style="flex-wrap:wrap"><div class="grow"><div style="font-weight:600" data-appear-summary>Theme, layout and fonts</div><div class="hint">Layouts, 13 themes, fonts, widgets and OLED burn-in care. Saved on this phone, so every browser gets the same look.</div></div>
-          <button class="btn" type="button" data-act="guide" data-id="dock">Dock strip</button>
-          <button class="btn primary" type="button" data-act="customize">Customize…</button></div>
-        <div class="row"><span class="hint">Colour mode</span><div class="seg" role="group" aria-label="Colour mode"><button type="button" data-act="themeMode" data-mode="system">System</button><button type="button" data-act="themeMode" data-mode="light">Light</button><button type="button" data-act="themeMode" data-mode="dark">Dark</button></div></div>
+      <div class="page-head"><div><h1>Settings</h1><div class="sub">Five clear sections instead of one long page: server, appearance, updates, backup and recovery.</div></div></div>
+      <div class="tabs" id="settingsTabs" role="tablist" aria-label="Settings sections">
+        <button type="button" role="tab" id="stab-server" aria-controls="spanel-server" aria-selected="true" data-settings-tab="server">Server</button>
+        <button type="button" role="tab" id="stab-appearance" aria-controls="spanel-appearance" aria-selected="false" tabindex="-1" data-settings-tab="appearance">Appearance</button>
+        <button type="button" role="tab" id="stab-updates" aria-controls="spanel-updates" aria-selected="false" tabindex="-1" data-settings-tab="updates">Updates</button>
+        <button type="button" role="tab" id="stab-backup" aria-controls="spanel-backup" aria-selected="false" tabindex="-1" data-settings-tab="backup">Backup</button>
+        <button type="button" role="tab" id="stab-recovery" aria-controls="spanel-recovery" aria-selected="false" tabindex="-1" data-settings-tab="recovery">Recovery</button>
       </div>
-      <h2>App updates</h2>
-      <div class="card pad ipcam-stack" id="updateBox"><div class="skeleton" style="width:40%"></div></div>
-      <h2>Emergency &amp; recovery</h2>
-      <div class="card pad ipcam-stack" id="emergencyBox">
-        <div class="hint">Use these if a release or a module broke the panel or a service. Nothing here deletes module data.</div>
-        <div class="hint" id="emergencyStatus">Loading…</div>
-        <div class="row ipcam-actions" style="flex-wrap:wrap">
-          <button class="btn" type="button" data-act="emSafe">Enter safe mode</button>
-          <button class="btn" type="button" data-act="emExit">Leave safe mode</button>
-          <button class="btn" type="button" data-act="emResetUi">Reset panel layout</button>
-          <button class="btn" type="button" data-act="emSnapshot">Snapshot settings</button>
-          <button class="btn" type="button" data-act="emRestore">Restore settings snapshot</button>
-          <button class="btn primary" type="button" data-act="emUpdate">Update to latest</button>
+
+      <div class="settings-pane" id="spanel-server" role="tabpanel" aria-labelledby="stab-server" data-settings-pane="server">
+        <form class="card pad ipcam-stack" id="settingsForm">
+          <label class="check"><input id="settingsAutostart" type="checkbox" style="width:auto"> Start server when the phone boots</label>
+          <div class="hint">IPCam access must be enabled on the phone after each restart.</div>
+          <h2>SSH &amp; DNS</h2>
+          <div class="ai-row">
+            <label class="field">SSH port<input id="settingsSshPort" type="number" min="1024" max="65535" step="1" required aria-describedby="sshPortHelp"><span class="hint" id="sshPortHelp">1024–65535. Changing this restarts SSH; reconnect with the new port.</span></label>
+            <label class="field">App DNS servers<input id="settingsAppsDns" placeholder="Automatic" spellcheck="false" autocomplete="off" aria-describedby="appsDnsHelp"><span class="hint" id="appsDnsHelp">If app installs fail with DNS errors, try 1.1.1.1, 9.9.9.9. Up to three IP addresses, separated by commas. Leave empty for automatic DNS.</span></label>
+          </div>
+          <h2>Dashboard password</h2>
+          <label class="field">Current password<input id="currentPassword" type="password" autocomplete="current-password"></label>
+          <label class="field">New password<input id="newPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" placeholder="Leave blank to keep current password"></label>
+          <label class="field">Confirm new password<input id="confirmPassword" type="password" maxlength="128" autocomplete="new-password"></label>
+          <div class="hint">Use 12–128 characters. The current password remains visible in the phone app. Changing it signs out other browser sessions.</div>
+          <div class="row ipcam-actions"><button class="btn primary" id="saveSettings" type="submit">Save settings</button></div>
+          <div id="settingsMessage" role="status"></div>
+        </form>
+        <h2>This server</h2>
+        <p class="hint">How to reach every built-in service from this phone. Status updates every 5 seconds.</p>
+        <div class="card pad" id="settingsConnections"><div class="hint">Loading connections…</div></div>
+      </div>
+
+      <div class="settings-pane hidden" id="spanel-appearance" role="tabpanel" aria-labelledby="stab-appearance" data-settings-pane="appearance">
+        <h2 style="margin-top:0">Appearance</h2>
+        <p class="hint">Layouts, 13 themes, fonts, widgets and OLED burn-in care. Saved on this phone, so every browser gets the same look.</p>
+        <div class="card pad ipcam-stack" id="appearanceBox">
+          <div class="row" style="flex-wrap:wrap"><div class="grow"><div style="font-weight:600" data-appear-summary>Theme, layout and fonts</div><div class="hint">Change the whole look in one place, or fine-tune individual pieces.</div></div>
+            <button class="btn" type="button" data-act="guide" data-id="dock">Dock strip</button>
+            <button class="btn primary" type="button" data-act="customize">Customize…</button></div>
+          <div class="row"><span class="hint">Colour mode</span><div class="seg" role="group" aria-label="Colour mode"><button type="button" data-act="themeMode" data-mode="system">System</button><button type="button" data-act="themeMode" data-mode="light">Light</button><button type="button" data-act="themeMode" data-mode="dark">Dark</button></div></div>
         </div>
       </div>
-      <h2>Backup &amp; restore</h2>
-      <div class="card pad ipcam-stack" id="backupBox">
-        <div class="hint"><b>Save full backup:</b> one file with every installed module's data, the Tailscale identity and settings. You choose where to save it.</div>
-        <div class="hint"><b>Restore from a file:</b> missing modules are installed, their data is put back and the server restarts — no re-registration.</div>
-        <div class="row ipcam-actions" style="flex-wrap:wrap">
-          <button class="btn primary" type="button" data-act="backupDownload" title="Choose where to save the full backup file">Save full backup…</button>
-          <button class="btn" type="button" data-act="backupRestore" title="Restore every module from a backup file">Restore from a file…</button>
-          <button class="btn ghost" type="button" data-act="guide" data-id="backup">How backups work</button>
+
+      <div class="settings-pane hidden" id="spanel-updates" role="tabpanel" aria-labelledby="stab-updates" data-settings-pane="updates">
+        <h2 style="margin-top:0">Phone updates</h2>
+        <p class="hint">This is only about Phone Server itself: check, download, install and choose when it updates.</p>
+        <div class="card pad ipcam-stack" id="updateBox"><div class="skeleton" style="width:40%"></div></div>
+        <div class="card pad ipcam-stack" style="margin-top:14px">
+          <div class="hint"><b>Not updating from the card above?</b> Force a fresh download of the latest release.</div>
+          <div class="row ipcam-actions"><button class="btn" type="button" data-act="emUpdate">Force update to latest</button><button class="btn ghost" type="button" data-act="guide" data-id="updates">How updates work</button></div>
         </div>
-        <input type="file" id="backupPick" accept=".psbackup,.bin,application/octet-stream" class="hidden">
+        <p class="hint">Looking for app or module updates? Open <a href="#modules">Modules</a>; each installed app shows its own version there.</p>
       </div>
+
+      <div class="settings-pane hidden" id="spanel-backup" role="tabpanel" aria-labelledby="stab-backup" data-settings-pane="backup">
+        <h2 style="margin-top:0">Backup &amp; restore</h2>
+        <p class="hint">One file holds everything. Keep it somewhere safe before a big change or a phone reset.</p>
+        <div class="card pad ipcam-stack" id="backupBox">
+          <div class="hint"><b>Save full backup:</b> one file with every installed module's data, the Tailscale identity and settings. You choose where to save it.</div>
+          <div class="hint"><b>Restore from a file:</b> missing modules are installed, their data is put back and the server restarts — no re-registration.</div>
+          <div class="row ipcam-actions" style="flex-wrap:wrap">
+            <button class="btn primary" type="button" data-act="backupDownload" title="Choose where to save the full backup file">Save full backup…</button>
+            <button class="btn" type="button" data-act="backupRestore" title="Restore every module from a backup file">Restore from a file…</button>
+            <button class="btn ghost" type="button" data-act="guide" data-id="backup">How backups work</button>
+          </div>
+          <input type="file" id="backupPick" accept=".psbackup,.bin,application/octet-stream" class="hidden">
+        </div>
+      </div>
+
+      <div class="settings-pane hidden" id="spanel-recovery" role="tabpanel" aria-labelledby="stab-recovery" data-settings-pane="recovery">
+        <h2 style="margin-top:0">Emergency &amp; recovery</h2>
+        <p class="hint">Use these if a release or a module broke the panel or a service. Nothing here deletes module data.</p>
+        <div class="card pad ipcam-stack" id="emergencyBox">
+          <div class="hint" id="emergencyStatus">Loading…</div>
+          <div class="row ipcam-actions" style="flex-wrap:wrap">
+            <button class="btn" type="button" data-act="emSafe">Enter safe mode</button>
+            <button class="btn" type="button" data-act="emExit">Leave safe mode</button>
+            <button class="btn" type="button" data-act="emResetUi">Reset panel layout</button>
+            <button class="btn" type="button" data-act="emSnapshot">Snapshot settings</button>
+            <button class="btn" type="button" data-act="emRestore">Restore settings snapshot</button>
+          </div>
+        </div>
+      </div>
+
       <input type="file" id="aiRuntimePick" accept=".gz,application/gzip" class="hidden">
       <input type="file" id="apkPick" accept=".apk,application/vnd.android.package-archive" class="hidden">
       <input type="file" id="modImportPick" accept=".psapp,.tar,.bin,application/octet-stream" class="hidden">
-      <h2>Connections</h2>
-      <div class="card pad" id="settingsConnections"></div>
     </section>
 
     <section data-view="camera" class="hidden">
@@ -2361,6 +2406,61 @@ document.addEventListener('keydown', e => {
 narrowScreen.addEventListener('change', () => setSidebar(false, false));
 setSidebar(false, false);
 
+// ---- Navigation accordion: one group open at a time --------------------------------
+// Keeps the sidebar short as pages accumulate. The last group is remembered, and the page
+// you are on always opens its own group so the current item stays visible.
+const NAV_OPEN_KEY = 'hd.nav.open';
+let navOpenGroup = stored(NAV_OPEN_KEY) || '', navReady = false;
+function navAccordion() { return ['sidebar', 'split'].includes(prefs.layout.shell); }
+function navGroupHead(ng) { return ng && !ng.classList.contains('solo') && ng.dataset.group !== 'links' ? $('.nav-group', ng) : null; }
+function syncNavGroups() {
+  const acc = navAccordion(), topbar = prefs.layout.shell === 'topbar';
+  $$('.nav .ng[data-group]').forEach(ng => {
+    const head = navGroupHead(ng);
+    if (!head) return;
+    if (acc) {
+      head.tabIndex = 0;
+      head.setAttribute('role', 'button');
+      head.setAttribute('aria-expanded', String(!ng.classList.contains('collapsed')));
+    } else if (topbar) {
+      head.tabIndex = 0;
+      head.setAttribute('role', 'button');
+      head.setAttribute('aria-expanded', String(ng.classList.contains('open')));
+      ng.classList.remove('collapsed');
+    } else {
+      head.tabIndex = -1;
+      head.removeAttribute('role');
+      head.removeAttribute('aria-expanded');
+      ng.classList.remove('collapsed');
+    }
+  });
+}
+function openNavGroup(id, scroll) {
+  if (!navAccordion()) { syncNavGroups(); return; }
+  $$('.nav .ng[data-group]').forEach(ng => {
+    if (!navGroupHead(ng)) return;
+    ng.classList.toggle('collapsed', ng.dataset.group !== id);
+  });
+  navOpenGroup = id || '';
+  store(NAV_OPEN_KEY, navOpenGroup);
+  syncNavGroups();
+  if (id && scroll) $(`.nav .ng[data-group="${id}"] .nav-group`)?.scrollIntoView({block: 'nearest'});
+}
+function toggleNavGroup(ng) {
+  if (!navGroupHead(ng)) return;
+  openNavGroup(ng.classList.contains('collapsed') ? ng.dataset.group : '');
+}
+function initNavGroups() {
+  navReady = true;
+  navAccordion() ? openNavGroup(navOpenGroup) : syncNavGroups();
+}
+function revealActiveNavGroup() {
+  if (!navReady) return;
+  const active = $('.nav a[data-tab][aria-current="page"]')?.closest('.ng[data-group]');
+  if (navGroupHead(active)) openNavGroup(active.dataset.group, true);
+  else initNavGroups();
+}
+
 // ---- Routing and polling ---------------------------------------------------------------
 // The tab (and the open folder) live in the URL hash, so reloads and the back button work.
 // Only the visible tab polls, never while the page is hidden, faster only while a job runs.
@@ -2374,9 +2474,13 @@ function route() {
   if (tab === 'camera' && t !== 'camera') { stopListening(); closeLive(); }
   if (tab === 'cameras' && t !== 'cameras') stopWall();
   tab = t in POLL ? t : 'overview';
-  if (tab === 'settings') { settingsLoaded = false; settingsDirty.clear(); $('#settingsMessage').textContent = ''; }
+  if (tab === 'settings') {
+    showSettingsTab(rest[0]);
+    settingsLoaded = false; settingsDirty.clear(); $('#settingsMessage').textContent = '';
+  }
   $$('[data-tab]').forEach(a => a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $('.nav a[aria-current="page"]')?.scrollIntoView({block: 'nearest'});
+  revealActiveNavGroup();
   $$('[data-view]').forEach(s => s.classList.toggle('hidden', s.dataset.view !== tab));
   if (tab === 'files') { files.root = rest[0] || files.root; files.path = rest.slice(1).join('/'); }
   closeMenu();
@@ -2514,7 +2618,9 @@ const MOD_CATEGORY = {
   'code-server': 'dev', 'uptime-kuma': 'dev', vaultwarden: 'security', stalwart: 'mail',
 };
 const CATEGORY_RANK = Object.fromEntries(MOD_CATEGORIES.map((c, i) => [c.id, i]));
-const modCategory = x => MOD_CATEGORY[x.id] || (x.kind === 'core' ? 'system' : 'other');
+// apps.json carries the category with each app, so a newly added module is grouped everywhere
+// without editing this page. The map below only covers built-in modules and older phone builds.
+const modCategory = x => x.category || MOD_CATEGORY[x.id] || (x.kind === 'core' ? 'system' : 'other');
 const modCategoryTitle = id => (MOD_CATEGORIES.find(c => c.id === id) || MOD_CATEGORIES.at(-1)).title;
 
 const VIDEO_GUIDES = {tailscale: 'remote-access', tunnel: 'remote-access', adguard: 'adguard', mail: 'mail', stalwart: 'mail', prowlarr: 'media-automation', radarr: 'media-automation', sonarr: 'media-automation', seerr: 'media-automation', ai: 'ai', repeater: 'wifi-repeater', mcp: 'mcp', desktop: 'desktop'};
@@ -2764,7 +2870,16 @@ function drawModuleList() {
         && [x.name, x.id].some(value => value.toLowerCase().includes(query)))
       .sort((a, b) => (CATEGORY_RANK[modCategory(a)] ?? 99) - (CATEGORY_RANK[modCategory(b)] ?? 99)
         || a.name.localeCompare(b.name, 'en', {sensitivity: 'base'}));
-    setHTML($(selector), matches.map(modCard).join(''));
+    // With no filter, show a heading whenever the category changes, so new catalog entries land
+    // under their own group instead of disappearing into one flat list.
+    const html = !cat && selector === '#modApps' && matches.length > 1
+      ? matches.map((x, i) => {
+          const c = modCategory(x), first = i === 0 || modCategory(matches[i - 1]) !== c;
+          const head = first ? `<div class="mod-cat-head"><b>${esc(modCategoryTitle(c))}</b><span class="hint">${matches.filter(y => modCategory(y) === c).length}</span></div>` : '';
+          return head + modCard(x);
+        }).join('')
+      : matches.map(modCard).join('');
+    setHTML($(selector), html);
     $(selector + 'Heading').classList.toggle('hidden', !!query && !matches.length);
     count += matches.length;
   }
@@ -4764,7 +4879,7 @@ function applyAppearance() {
   $('#sidebarCollapse').setAttribute('aria-expanded', String(!document.body.classList.contains('nav-collapsed')));
   $$('.brand-name').forEach(s => s.textContent = dashTitle());
   $$('.top .brand').forEach(b => { b.lastChild.nodeType === 3 && (b.lastChild.textContent = dashTitle()); });
-  $$('.nav-group').forEach(g => { const topbar = prefs.layout.shell === 'topbar'; g.tabIndex = topbar ? 0 : -1; topbar ? g.setAttribute('role', 'button') : g.removeAttribute('role'); if (!topbar) g.closest('.ng')?.classList.remove('open'); });
+  $$('.ng.open').forEach(ng => { if (prefs.layout.shell !== 'topbar') ng.classList.remove('open'); });
   applyNav(); buildDock(); markDock(); startDockStrip(); cluster && drawNodes(); retheme(); setupOled(); tickClocks();
   if (document.title) document.title = document.title.replace(/ · .*$/, ' · ' + dashTitle());
 }
@@ -4790,7 +4905,7 @@ function applyNav() {
   let pinned = $('.ng[data-group="pinned"]', nav);
   if (!pinned) {
     pinned = document.createElement('div'); pinned.className = 'ng'; pinned.dataset.group = 'pinned';
-    pinned.innerHTML = '<div class="nav-group" id="ng-pinned">Pinned</div><div class="ng-items" role="group" aria-labelledby="ng-pinned"></div>';
+    pinned.innerHTML = '<div class="nav-group" id="ng-pinned">Pinned<svg class="i chev"><use href="#i-chev-down"/></svg></div><div class="ng-items" role="group" aria-labelledby="ng-pinned"></div>';
     nav.children[0].after(pinned);
   }
   pinnedIds.forEach(id => $('.ng-items', pinned).append(byId(id)));
@@ -4802,6 +4917,7 @@ function applyNav() {
   let links = $('.ng[data-group="links"]', nav);
   if (!links) { links = document.createElement('div'); links.className = 'ng'; links.dataset.group = 'links'; links.innerHTML = '<div class="nav-group" id="ng-links">Quick links</div><div class="ng-items" role="group" aria-labelledby="ng-links"></div>'; nav.append(links); }
   setHTML($('.ng-items', links), n.links.map(l => `<a class="nav-ext" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(l.label)}">${icon('external')}<span class="nav-label">${esc(l.label)}</span></a>`).join(''));
+  initNavGroups();
 }
 /** Every page the nav knows, with its group: the source for the Navigation tab and the command palette. */
 function navPages() {
@@ -4883,13 +4999,19 @@ document.addEventListener('focusin', e => { const a = prefs.layout.shell === 'ra
 // Top-bar groups open on hover or focus; clicking or Enter keeps one open for touch screens.
 document.addEventListener('click', e => {
   const g = e.target.closest?.('.nav-group');
-  $$('.ng.open').forEach(x => { if (x !== g?.closest('.ng')) x.classList.remove('open'); });
-  if (g && prefs.layout.shell === 'topbar') g.closest('.ng').classList.toggle('open');
+  if (g && navReady && navAccordion() && navGroupHead(g.closest('.ng'))) { e.preventDefault(); toggleNavGroup(g.closest('.ng')); return; }
+  const keeping = g?.closest('.ng');
+  $$('.ng.open').forEach(x => { if (x !== keeping) { x.classList.remove('open'); $('.nav-group', x)?.setAttribute('aria-expanded', 'false'); } });
+  if (g && prefs.layout.shell === 'topbar') {
+    keeping.classList.toggle('open');
+    g.setAttribute('aria-expanded', String(keeping.classList.contains('open')));
+  }
 });
 document.addEventListener('keydown', e => {
   const g = e.target.closest?.('.nav-group');
-  if (g && prefs.layout.shell === 'topbar' && ['Enter', ' ', 'ArrowDown'].includes(e.key)) { e.preventDefault(); const ng = g.closest('.ng'); ng.classList.add('open'); $('a:not(.hidden):not(.pref-hidden)', ng)?.focus(); }
-  if (e.key === 'Escape') $$('.ng.open').forEach(x => x.classList.remove('open'));
+  if (g && navReady && navAccordion() && ['Enter', ' '].includes(e.key) && navGroupHead(g.closest('.ng'))) { e.preventDefault(); toggleNavGroup(g.closest('.ng')); return; }
+  if (g && prefs.layout.shell === 'topbar' && ['Enter', ' ', 'ArrowDown'].includes(e.key)) { e.preventDefault(); const ng = g.closest('.ng'); ng.classList.add('open'); g.setAttribute('aria-expanded', 'true'); $('a:not(.hidden):not(.pref-hidden)', ng)?.focus(); }
+  if (e.key === 'Escape') $$('.ng.open').forEach(x => { x.classList.remove('open'); $('.nav-group', x)?.setAttribute('aria-expanded', 'false'); });
 });
 
 // ---- Split layout: the live inspector ----
@@ -8091,12 +8213,13 @@ async function renderEmergency() {
 }
 
 /** Settings → Services & connections: one place that shows how to reach every built-in service. */
-async function renderConnections() {
+async function renderConnections(known) {
   const box = $('#settingsConnections');
   if (!box) return;
-  let o, s, ha = null, backup = null;
+  let o, s = known, ha = null, backup = null;
   try {
-    [o, s] = await Promise.all([api('overview'), api('settings')]);
+    if (known) o = await api('overview');
+    else [o, s] = await Promise.all([api('overview'), api('settings')]);
   } catch (e) {
     setHTML(box, `<div class="notice wrap">${icon('alert')}<span>${esc(e.message)}</span></div>`);
     return;
@@ -8295,19 +8418,43 @@ async function renderPhone() {
   await Promise.all([renderPower(), renderShizuku()]);
 }
 
+// Each Settings tab loads only what it shows: opening Appearance never checks for updates.
+const SETTINGS_TABS = ['server', 'appearance', 'updates', 'backup', 'recovery'];
+let settingsTab = 'server';
+function showSettingsTab(id) {
+  settingsTab = SETTINGS_TABS.includes(id) ? id : 'server';
+  $$('#settingsTabs [role="tab"]').forEach(b => {
+    const on = b.dataset.settingsTab === settingsTab;
+    b.setAttribute('aria-selected', String(on));
+    b.tabIndex = on ? 0 : -1;
+  });
+  $$('[data-settings-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.settingsPane !== settingsTab));
+}
+$('#settingsTabs').onclick = e => {
+  const b = e.target.closest('[data-settings-tab]');
+  if (b) location.hash = 'settings/' + b.dataset.settingsTab;
+};
+$('#settingsTabs').onkeydown = e => {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+  e.preventDefault();
+  const i = SETTINGS_TABS.indexOf(settingsTab);
+  const next = e.key === 'Home' ? 0 : e.key === 'End' ? SETTINGS_TABS.length - 1
+    : (i + (e.key === 'ArrowRight' ? 1 : -1) + SETTINGS_TABS.length) % SETTINGS_TABS.length;
+  location.hash = 'settings/' + SETTINGS_TABS[next];
+  $('#settingsTabs [data-settings-tab="' + SETTINGS_TABS[next] + '"]')?.focus();
+};
 async function renderSettings() {
-  renderUpdate();
-  renderEmergency();
-  renderConnections();
-  if (settingsLoaded) return;
+  if (settingsTab === 'updates') { renderUpdate(); return; }
+  if (settingsTab === 'recovery') { renderEmergency(); return; }
+  if (settingsTab !== 'server' || settingsLoaded) return;
   try {
     const data = await api('settings');
     connectionSettings = data;
     if (!settingsDirty.has('settingsAutostart')) $('#settingsAutostart').checked = data.autostart;
     if (!settingsDirty.has('settingsSshPort')) $('#settingsSshPort').value = data.sshPort || 8022;
     if (!settingsDirty.has('settingsAppsDns')) $('#settingsAppsDns').value = data.appsDns || '';
-    $('#settingsConnections').textContent = `Dashboard: ${data.dashboardPort} · SSH: ${data.sshPort} · Web hosting: ${data.webPort}`;
     settingsLoaded = true;
+    renderConnections(data);
   } catch (e) { $('#settingsMessage').textContent = e.message; }
 }
 $('#settingsForm').onsubmit = async e => {
@@ -8394,7 +8541,7 @@ async function renderUpdate(refresh = false) {
   try { update = await api('update' + (refresh ? '?refresh=1' : '')); }
   catch (e) {
     const msg = waitingForUpdate ? 'Android is installing the update; the server restarts on the new version in a moment…' : e.message;
-    if (waitingForUpdate) updateTimer = setTimeout(() => tab === 'settings' && renderUpdate(), 2000);
+    if (waitingForUpdate) updateTimer = setTimeout(() => tab === 'settings' && settingsTab === 'updates' && renderUpdate(), 2000);
     return setHTML(box, `<div class="notice ${waitingForUpdate ? 'info' : ''}">${waitingForUpdate ? '<span class="spinner"></span>' : icon('alert')}<span>${esc(msg)}</span></div>`);
   }
   const u = update, l = u.latest, busy = ['downloading', 'installing', 'confirm'].includes(u.state);
@@ -8497,7 +8644,7 @@ async function renderUpdate(refresh = false) {
     try { await api('update/prefs', {method: 'POST', body: {reset: true}}); toast('Recommended update settings restored'); } catch (e) { toast(e.message, true); }
     renderUpdate();
   };
-  if (busy) updateTimer = setTimeout(() => tab === 'settings' && renderUpdate(), 1500);
+  if (busy) updateTimer = setTimeout(() => tab === 'settings' && settingsTab === 'updates' && renderUpdate(), 1500);
   if (u.state === 'installing' || u.state === 'confirm') waitForNewVersion();
 }
 /** While Android installs, the server goes away; reload once it's back on a new version. */
@@ -8512,7 +8659,7 @@ async function waitForNewVersion() {
       if (res.status === 401) { location.reload(); return; }
       const s = await res.json();
       if (s.version && updateVersion && s.version !== updateVersion) { toast(`Updated to ${s.version}`); setTimeout(() => location.reload(), 800); return; }
-      if (update && !['installing', 'confirm'].includes((await api('update')).state)) { waitingForUpdate = false; if (tab === 'settings') renderUpdate(); return; }
+      if (update && !['installing', 'confirm'].includes((await api('update')).state)) { waitingForUpdate = false; if (tab === 'settings' && settingsTab === 'updates') renderUpdate(); return; }
     } catch (e) { /* the server is restarting */ }
   }
 }

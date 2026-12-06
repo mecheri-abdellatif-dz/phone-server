@@ -92,18 +92,52 @@ normally without it.
 **How to check it:** choose Kiosk, then trigger **Check for updates** in the dashboard. The dot
 should blink orange if an update exists and turn green after it is installed.
 
+## Navigation groups and Settings tabs
+
+**What it does:** the sidebar and split layouts keep one navigation group open at a time (Apps,
+Storage, Network, Devices, AI & automation, System). Opening a page expands its own group and the
+choice is remembered. Settings is split into Server, Appearance, Updates, Backup and Recovery
+tabs; each tab has an address such as `#settings/updates`.
+
+**When to use it:** when the sidebar feels long, or when you only need one part of Settings and do
+not want the whole page to load.
+
+**What it needs:** nothing. The layout works at phone widths and in every dashboard shell.
+
+**How to check it:** open two pages in different groups; the previous group should collapse. Open
+**Settings**, switch tabs with the mouse or arrow keys, and reload: the address keeps the same tab.
+
 ## Module categories
 
-**What it does:** sorts the module catalog by category and adds a category filter and search box.
-The list stays flat for existing links and for the regular module cards.
+**What it does:** groups the module catalog and the Android app library by the `category` declared
+for each app in `apps.json`. The dashboard adds category headings when no filter is active, and the
+existing category filter and search still narrow the list. The Android library uses the same order
+and hides a heading when its cards are filtered out.
 
 **When to use it:** the catalog has 24 apps and you want to find media, networking, productivity or
-developer tools quickly.
+developer tools quickly, or you want the phone app and the dashboard to agree.
 
-**What it needs:** nothing.
+**What it needs:** nothing. A missing or unknown category falls back to **Other apps**.
 
-**How to check it:** open **Modules**, choose a category, and confirm the cards below match it.
-Clear the filter to see everything again.
+**How to check it:** open **Modules** and the Android Apps screen; both should show Media, Home &
+automation, Files, Developer & monitoring, Security & passwords and Mail in the same order. Choose a
+category in Modules and confirm the cards match; clear it to see grouped headings again.
+
+## Direct Share display and invitations
+
+**What it does:** shows one **Choose files** control, the selected file count or name, and a
+**Create invitation** button. Invitation links are the fallback when the other browser is not
+listed, including over Tailscale where LAN discovery is intentionally unavailable.
+
+**When to use it:** sending a file to a browser that is not on the same private LAN, or when the
+device list stays empty.
+
+**What it needs:** creating an invitation needs a signed-in dashboard session and an HTTPS address.
+Opening an invitation needs neither. Plain HTTP still works for LAN discovery on a trusted network.
+
+**How to check it:** open `/share/`, confirm the Phone Server title and one file picker, then create
+an invitation and open the link in another browser. The LAN-only note should be informational, not
+an error, and **Open dashboard** should appear when sign-in is required.
 
 ## Encrypted DNS (HTTPS, DoH and DoT)
 

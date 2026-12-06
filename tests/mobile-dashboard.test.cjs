@@ -20,7 +20,8 @@ function setup(mobile = true) {
     return nodes.get(id);
   }
   const media = {matches: mobile, addEventListener(name, handler) { this.change = handler; }};
-  const context = vm.createContext({$, document, matchMedia: () => media});
+  const context = vm.createContext({$, document, matchMedia: () => media,
+    stored: () => '', store: () => {}, prefs: {layout: {shell: 'sidebar'}}});
   vm.runInContext(script, context);
   return {$, document, classes, media, listeners, run: code => vm.runInContext(code, context)};
 }
@@ -72,6 +73,25 @@ test('each page has one navigation entry, including optional cameras, and no bot
     assert.equal((nav.match(new RegExp(`data-tab="${page}"`, 'g')) || []).length, 1);
   }
 });
+test('settings is split into five tabs and update links open the updates tab', () => {
+  const settings = html.match(/<section data-view="settings"[\s\S]*?<\/section>/)[0];
+  for (const id of ['server', 'appearance', 'updates', 'backup', 'recovery']) {
+    assert.match(settings, new RegExp(`data-settings-tab="${id}"`));
+    assert.match(settings, new RegExp(`data-settings-pane="${id}"`));
+  }
+  const pane = id => settings.match(new RegExp(`data-settings-pane="${id}"[\\s\\S]*?(?=<div class="settings-pane|<!--|$)`))[0];
+  assert.match(pane('server'), /id="settingsForm"/);
+  assert.match(pane('server'), /id="settingsConnections"/);
+  assert.match(pane('updates'), /id="updateBox"/);
+  assert.doesNotMatch(pane('server'), /id="updateBox"/, 'updates live under their own tab');
+  assert.match(pane('backup'), /id="backupBox"/);
+  assert.match(pane('recovery'), /id="emergencyBox"/);
+  assert.match(pane('recovery'), /data-act="emSafe"/);
+  assert.doesNotMatch(pane('recovery'), /data-act="emUpdate"/, 'update actions stay with updates');
+  assert.match(settings, /data-act="emUpdate"/);
+  assert.equal((html.match(/href="#settings\/updates"/g) || []).length, 2, 'sidebar and top update pills open the updates tab');
+});
+
 test('phone control owns power and Shizuku, and the new features have setup guides', () => {
   const phone = html.match(/<section data-view="phone"[\s\S]*?<\/section>/)[0];
   const settings = html.match(/<section data-view="settings"[\s\S]*?<\/section>/)[0];

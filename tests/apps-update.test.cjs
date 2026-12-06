@@ -8,6 +8,14 @@ const fs = require('node:fs');
 const catalog = JSON.parse(fs.readFileSync('app/src/main/assets/apps.json', 'utf8'));
 const mediaStack = fs.readFileSync('app/src/main/assets/media-stack.sh', 'utf8');
 const validKinds = new Set(['apk', 'oci', 'stamp', 'pypi', 'manual']);
+const validCategories = new Set(['system', 'network', 'media', 'home', 'files', 'dev', 'security', 'mail', 'ai', 'other']);
+
+test('every catalog app declares a known category, so new additions are grouped automatically', () => {
+  for (const app of catalog) {
+    assert.ok(app.category, `${app.id} is missing category`);
+    assert.ok(validCategories.has(app.category), `${app.id} has unknown category "${app.category}"`);
+  }
+});
 
 test('every catalog app declares a valid update spec', () => {
   for (const app of catalog) {

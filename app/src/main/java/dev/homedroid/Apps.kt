@@ -68,6 +68,8 @@ class AppDef(
     val openable: Boolean = true,
     /** Connection credentials for services without their own web UI. */
     val connection: ModuleConnection? = null,
+    /** Catalog category used to group and filter modules ("media", "files", "dev", ...). */
+    val category: String = "other",
 ) {
     /** Supervisor names of this app's processes. */
     val serviceNames get() = if (services.isEmpty()) listOf(id) else services.map { "$id-${it.name}" }
@@ -163,6 +165,7 @@ class Apps(ctx: Context, private val paths: Paths) {
                     connection = o.optJSONObject("connection")?.let { connection ->
                         ModuleConnection(connection.getString("username"), connection.getString("passwordFile"))
                     },
+                    category = o.optString("category", "other"),
                 )
             }
         }

@@ -24,6 +24,7 @@ class AppsActivity : MobileActivity() {
     // A location picked before storage access was granted, applied once it is.
     private var pending: Pair<AppDef, File>? = null
     private val cards = mutableListOf<Card>()
+    private val sections = mutableListOf<Section>()
     private var query = ""
     private lateinit var noMatches: TextView
     private var filter = 0
@@ -61,6 +62,22 @@ class AppsActivity : MobileActivity() {
         var installed: Boolean = false,
         var updateVisualKey: String = "",
     )
+
+    /** A category heading and the cards under it; both hide together when a search has no match. */
+    private class Section(val head: View, val cards: List<Card>)
+
+    private fun categoryTitle(category: String) = getString(when (category) {
+        "media" -> R.string.apps_category_media
+        "home" -> R.string.apps_category_home
+        "files" -> R.string.apps_category_files
+        "dev" -> R.string.apps_category_dev
+        "security" -> R.string.apps_category_security
+        "mail" -> R.string.apps_category_mail
+        "system" -> R.string.apps_category_system
+        "network" -> R.string.apps_category_network
+        "ai" -> R.string.apps_category_ai
+        else -> R.string.apps_category_other
+    })
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -111,7 +128,25 @@ class AppsActivity : MobileActivity() {
         emptyInstalled = design.state(Icon.Apps, "No apps installed yet", "Pick one from the library to get started. Installs run in the background.",
             "Show all apps") { seg.select(0, notify = true) }
         page.addView(emptyInstalled)
-        apps.catalog.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }).forEachIndexed { i, app -> page.addView(card(app, i)) }
+        var index = 0
+        apps.catalog
+            .groupBy { AppLibraryCore.categoryKey(it.category) }
+            .toList()
+            .sortedWith(compareBy({ AppLibraryCore.categoryRank(it.first) }, { it.first }))
+            .forEach { (category, list) ->
+                val head = design.text(categoryTitle(category), TypeStyle.TitleSmall, p.primary).apply {
+                    isAccessibilityHeading = true
+                    setPadding(0, design.dp(Space.LG), 0, design.dp(Space.XS))
+                }
+                page.addView(head)
+                val sectionCards = list.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+                    .map { app ->
+                        val view = card(app, index++)
+                        page.addView(view)
+                        cards.last()
+                    }
+                sections += Section(head, sectionCards)
+            }
         if (savedInstanceState == null) design.enter(page)
     }
 
@@ -207,6 +242,7 @@ class AppsActivity : MobileActivity() {
             val visible = AppLibraryCore.matches(c.app.name, c.app.id, query, c.installed, filter)
             c.view.setVisibleIfChanged(visible)
         }
+        for (s in sections) s.head.setVisibleIfChanged(s.cards.any { it.view.visibility == View.VISIBLE })
         emptyInstalled.setVisibleIfChanged(query.isEmpty() && filter == 1 && cards.none { it.installed })
         noMatches.setVisibleIfChanged(query.isNotEmpty() && cards.none { it.view.visibility == View.VISIBLE })
     }

@@ -17,7 +17,7 @@
 ![Android 10+](https://img.shields.io/badge/Android-10%2B-3ddc84)
 ![No root](https://img.shields.io/badge/root-not%20needed-00e5ff)
 
-**[Website](https://mecheri-abdellatif-dz.github.io/phone-server/) · [Video guides](https://mecheri-abdellatif-dz.github.io/phone-server/guides/) · [Download 1.0.11](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.11) · [Desktop companion](#phone-server-desktop-downloads) · [Send feedback](https://github.com/mecheri-abdellatif-dz/phone-server/issues/new/choose)**
+**[Website](https://mecheri-abdellatif-dz.github.io/phone-server/) · [Video guides](https://mecheri-abdellatif-dz.github.io/phone-server/guides/) · [Download 1.0.12](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.12) · [Desktop companion](#phone-server-desktop-downloads) · [Send feedback](https://github.com/mecheri-abdellatif-dz/phone-server/issues/new/choose)**
 
 That phone in your drawer still has a CPU, a camera, Wi-Fi and storage. It can do more than
 hold a charge badly. **Phone Server turns an old Android phone into a self-hosted home server**:
@@ -33,6 +33,12 @@ deck and a wireless webcam through Phone Server Desktop. Free software, built by
 mock API data, not hardware benchmarks. Last updated: 6 December 2026.*
 
 ## What’s new
+
+**1.0.12** makes the dashboard easier to scan. The sidebar opens one group at a time and remembers
+it, Settings is split into Server, Appearance, Updates, Backup and Recovery, and module categories
+come from `apps.json` so the web dashboard and the Android app library group apps the same way.
+Direct Share gets its Phone Server title, one clear file picker, a selection summary and a visible
+**Create invitation** fallback when the other browser is not listed.
 
 **1.0.11** puts phone features where they belong. Power profiles, app use and Shizuku now have a
 **Phone control** page under Devices instead of sitting at the bottom of Settings. The Shizuku card
@@ -72,12 +78,12 @@ feature — what it does, when to use it and how to check it — read the
 
 ## Download
 
-Phone Server is **1.0.11**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
+Phone Server is **1.0.12**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
 and local llama.cpp need 64-bit. The APK is about 52 MB; apps and AI models download separately.
 
 | Phone | APK |
 |---|---|
-| Most phones, 64-bit ARM | [phone-server-1.0.11-arm64-v8a.apk](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.11/phone-server-1.0.11-arm64-v8a.apk) |
+| Most phones, 64-bit ARM | [phone-server-1.0.12-arm64-v8a.apk](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.12/phone-server-1.0.12-arm64-v8a.apk) |
 
 Older 32-bit ARM and x86_64 builds are published by the release workflow when they are needed;
 see [all releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
@@ -85,26 +91,26 @@ see [all releases](https://github.com/mecheri-abdellatif-dz/phone-server/release
 Open the APK on the phone and allow installation from your browser or file manager, or run:
 
 ```sh
-adb install phone-server-1.0.11-arm64-v8a.apk
+adb install phone-server-1.0.12-arm64-v8a.apk
 ```
 
-Check APK downloads against [SHA256SUMS](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.11/SHA256SUMS).
+Check APK downloads against [SHA256SUMS](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.12/SHA256SUMS).
 Signed releases install over earlier signed releases and keep your apps and data.
-**Updating Phone Server:** dashboard → Settings → App updates. Android may ask for confirmation
+**Updating Phone Server:** dashboard → Settings → Updates. Android may ask for confirmation
 on the phone. **Updating installed server apps:** use their Update button in Apps or Modules.
 
 ### Phone Server Desktop downloads
 
 The companion is a small Rust binary, about 1 MB on Linux, with no separate language runtime.
 Unpack it and run `homedroid-desktop` (`homedroid-desktop.exe` on Windows). With no arguments,
-it opens a local control page at `http://127.0.0.1:8891`. The desktop companion carries the same 1.0.11 version.
+it opens a local control page at `http://127.0.0.1:8891`. The desktop companion carries the same 1.0.12 version.
 
-| Computer | 1.0.11 download |
+| Computer | 1.0.12 download |
 |---|---|
-| Linux x86_64 | [homedroid-desktop-v1.0.11-linux-x86_64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.11/homedroid-desktop-v1.0.11-linux-x86_64.tar.gz) |
-| Linux ARM64 | [homedroid-desktop-v1.0.11-linux-aarch64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.11/homedroid-desktop-v1.0.11-linux-aarch64.tar.gz) |
-| Windows x86_64 | [homedroid-desktop-v1.0.11-windows-x86_64.zip](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.11/homedroid-desktop-v1.0.11-windows-x86_64.zip) |
-| macOS Intel + Apple Silicon | [homedroid-desktop-v1.0.11-macos-universal.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.11/homedroid-desktop-v1.0.11-macos-universal.tar.gz) |
+| Linux x86_64 | [homedroid-desktop-v1.0.12-linux-x86_64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.12/homedroid-desktop-v1.0.12-linux-x86_64.tar.gz) |
+| Linux ARM64 | [homedroid-desktop-v1.0.12-linux-aarch64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.12/homedroid-desktop-v1.0.12-linux-aarch64.tar.gz) |
+| Windows x86_64 | [homedroid-desktop-v1.0.12-windows-x86_64.zip](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.12/homedroid-desktop-v1.0.12-windows-x86_64.zip) |
+| macOS Intel + Apple Silicon | [homedroid-desktop-v1.0.12-macos-universal.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.12/homedroid-desktop-v1.0.12-macos-universal.tar.gz) |
 
 [All releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases) ·
 [Desktop setup and permissions](desktop/README.md) ·
@@ -249,13 +255,20 @@ Coverage and the translation rules are in [docs/i18n.md](docs/i18n.md).
 
 The dashboard ships inside the APK, so it works on your LAN without internet access. Pick
 sidebar, rail, top bar, split, focus or kiosk mode; choose a theme and arrange overview widgets.
-Use Ctrl/Cmd+K to jump between pages.
+Use Ctrl/Cmd+K to jump between pages. The sidebar opens one group at a time, Settings is split
+into Server, Appearance, Updates, Backup and Recovery tabs, and module cards follow the category
+declared in `apps.json`.
 
 ### Direct Share
 
-Open **Files & Data → Direct Share** or go straight to `http://<phone-ip>:8800/share/` on each
+Open **Storage → Direct Share** or go straight to `http://<phone-ip>:8800/share/` on each
 device. The page lists other browsers that have it open on the same LAN. Choose a device, choose
 your files, and let the recipient accept them. The LAN device list needs no dashboard password.
+
+If the other browser is not listed, choose **Create invitation** and open the one-time link on
+that device. Creating an invitation needs a dashboard login and a secure HTTPS address; opening
+the invitation does not. Over Tailscale, discovery is unavailable by design, so use the
+invitation.
 
 The phone exchanges connection setup messages. WebRTC sends file data directly between the
 browsers on an encrypted, reliable channel. On a plain HTTP address, the browser cannot verify

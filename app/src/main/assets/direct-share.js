@@ -9,9 +9,10 @@ const shareCopy = {
     busyPeer: '{name} is busy', choosePeer: 'Connect to {name}', peerLeft: 'That device is busy or has left. Try again.',
     computer: 'Computer {code}', phone: 'Phone {code}', tablet: 'Tablet {code}', browser: 'Browser {code}',
     lanHttp: 'Files are encrypted in transit. On this HTTP page, device identity cannot be verified. Use it on a network you trust.',
-    lanOnly: 'Open the same Direct Share address on both devices from the local network.',
+    lanOnly: 'Device discovery needs both devices on the same local network. From this address you can still send a one-time invitation link.',
     create: 'Create invitation', join: 'Join transfer', disconnect: 'Disconnect', dashboard: 'Open dashboard',
     inviteLabel: 'One-time invitation link', copy: 'Copy link', copied: 'Invitation copied.',
+    inviteHint: 'Can’t see the other device? Create a one-time invitation link and open it there.',
     copyManually: 'Select and copy the invitation link.',
     https: 'Open this page at a trusted HTTPS address. Use your existing HTTPS reverse proxy or enable the dashboard’s private HTTPS address with Tailscale.',
     unsupported: 'This browser does not support direct file transfers. Try a current browser.',
@@ -24,9 +25,10 @@ const shareCopy = {
     connected: 'Direct encrypted connection active.', connectedTo: 'Connected to {name}.',
     noPath: 'A direct connection could not be established. Check that both devices are on the same network and can reach each other.',
     closed: 'Connection closed.',
-    offline: 'Could not reach Homedroid to finish pairing. Try a new invitation.',
+    offline: 'Could not reach Phone Server to finish pairing. Try a new invitation.',
     protocol: 'The transfer was interrupted. Reconnect to try again.',
     sendTitle: 'Send files', receiveTitle: 'Incoming file', choose: 'Choose files', send: 'Send',
+    noFiles: 'No files chosen yet.', filesChosen: '{count} files ready to send.',
     accept: 'Accept', decline: 'Decline', download: 'Download {name}',
     awaiting: 'Waiting for the other device to accept…', finishing: 'Waiting for the other device to finish saving…',
     sent: 'Received by the other device.', declined: 'The other device declined this file.',
@@ -43,9 +45,10 @@ const shareCopy = {
     busyPeer: '{name} está ocupado', choosePeer: 'Conectar a {name}', peerLeft: 'O dispositivo está ocupado ou saiu. Tente novamente.',
     computer: 'Computador {code}', phone: 'Celular {code}', tablet: 'Tablet {code}', browser: 'Navegador {code}',
     lanHttp: 'Os arquivos são criptografados em trânsito. Nesta página HTTP, não é possível verificar a identidade dos dispositivos. Use uma rede de confiança.',
-    lanOnly: 'Abra o mesmo endereço do compartilhamento direto nos dois dispositivos da rede local.',
+    lanOnly: 'A descoberta de dispositivos exige os dois dispositivos na mesma rede local. Neste endereço, você ainda pode enviar um link de convite de uso único.',
     create: 'Criar convite', join: 'Aceitar convite', disconnect: 'Desconectar', dashboard: 'Abrir painel',
     inviteLabel: 'Link de convite de uso único', copy: 'Copiar link', copied: 'Convite copiado.',
+    inviteHint: 'Não encontra o outro dispositivo? Crie um link de convite de uso único e abra-o nele.',
     copyManually: 'Selecione e copie o link de convite.',
     https: 'Abra esta página em um endereço HTTPS confiável. Use seu proxy reverso HTTPS ou ative o endereço HTTPS privado do painel com o Tailscale.',
     unsupported: 'Este navegador não aceita transferências diretas. Experimente um navegador atualizado.',
@@ -58,9 +61,10 @@ const shareCopy = {
     connected: 'Conexão direta e criptografada ativa.', connectedTo: 'Conectado a {name}.',
     noPath: 'Não foi possível estabelecer uma conexão direta. Confira se os dispositivos estão na mesma rede e conseguem se comunicar.',
     closed: 'Conexão encerrada.',
-    offline: 'Não foi possível acessar o Homedroid para concluir o pareamento. Tente um novo convite.',
+    offline: 'Não foi possível acessar o Phone Server para concluir o pareamento. Tente um novo convite.',
     protocol: 'A transferência foi interrompida. Reconecte para tentar novamente.',
     sendTitle: 'Enviar arquivos', receiveTitle: 'Arquivo a receber', choose: 'Escolher arquivos', send: 'Enviar',
+    noFiles: 'Nenhum arquivo escolhido ainda.', filesChosen: '{count} arquivos prontos para enviar.',
     accept: 'Aceitar', decline: 'Recusar', download: 'Baixar {name}',
     awaiting: 'Aguardando a confirmação do outro dispositivo…', finishing: 'Aguardando o outro dispositivo terminar de salvar…',
     sent: 'Recebido pelo outro dispositivo.', declined: 'O outro dispositivo recusou este arquivo.',
@@ -324,7 +328,7 @@ function directShare() {
     return `${number.format(bytes)} ${['B', 'KiB', 'MiB', 'GiB', 'TiB'][unit]}`;
   };
   document.documentElement.lang = locale;
-  document.title = `${copy('title')} · Homedroid`;
+  document.title = `${copy('title')} · Phone Server`;
   document.querySelectorAll('[data-copy]').forEach(node => { node.textContent = copy(node.dataset.copy); });
 
   if (!window.RTCPeerConnection) { status('unsupported', true); return; }
@@ -368,7 +372,9 @@ function directShare() {
     const pipe = session?.pipe;
     show('lobby', useLobby && !lobbyDenied && !session);
     show('lanHttp', Boolean(lobby) && !window.isSecureContext);
-    show('create', window.isSecureContext && !session && (lobbyDenied || !useLobby && !invited));
+    const canInvite = Boolean(window.isSecureContext && !session && !invited);
+    show('create', canInvite);
+    show('inviteHint', canInvite && useLobby && !lobbyDenied);
     byId('peerList').querySelectorAll('button').forEach(button => {
       button.disabled = pickingPeer || button.dataset.busy === 'true';
     });
@@ -532,7 +538,7 @@ function directShare() {
     } catch (e) {
       if (e.message === 'lanOnly') {
         lobbyDenied = true;
-        status('lanOnly', true);
+        status('lanOnly');
       } else if (e.message === 'expired') {
         lobby = null;
         if (!session) renderPeers([]);
@@ -615,7 +621,11 @@ function directShare() {
     try { await navigator.clipboard.writeText(field.value); status('copied'); }
     catch (e) { field.focus(); field.select(); status('copyManually'); }
   };
-  byId('files').onchange = redraw;
+  byId('files').onchange = () => {
+    const chosen = Array.from(byId('files').files);
+    text('fileChoice', !chosen.length ? copy('noFiles') : chosen.length === 1 ? chosen[0].name : copy('filesChosen', {count: chosen.length}));
+    redraw();
+  };
   byId('send').onclick = async () => {
     const pipe = session?.pipe;
     if (!pipe || sendInProgress) return;
@@ -630,6 +640,7 @@ function directShare() {
         announce(result);
       }
       byId('files').value = '';
+      text('fileChoice', copy('noFiles'));
     } finally {
       sendInProgress = false;
       redraw();
