@@ -8,6 +8,9 @@ import java.io.File
  * A whole-server backup built in the background, so the dashboard can show a real percentage
  * instead of an opaque download. The finished file is cached; [BackupTransfer] copies it to a
  * location the user chooses.
+ *
+ * Now includes COMPLETE backup: all app data, Tailscale, SSH, AdGuard, passwords,
+ * SSL certs, Caddy, network config, scripts, cron, Alpine packages, etc.
  */
 object BackupJob {
     @Volatile var running = false; private set
@@ -16,7 +19,7 @@ object BackupJob {
     @Volatile var total = 0L; private set
     @Volatile var sent = 0L; private set
     @Volatile var started = 0L; private set
-    @Volatile private var finishedAt = 0L
+    @Volatile var finishedAt = 0L
 
     fun file(ctx: Context): File = File(ctx.cacheDir, "phone-server-backup.psbackup")
 
@@ -31,6 +34,7 @@ object BackupJob {
         if (running) return "A backup is already running"
         val f = file(ctx)
         f.delete()
+        // Use COMPREHENSIVE roots (includes everything)
         val roots = Backup.roots(apps, cfg, alpine, paths)
         val manifest = Backup.manifest(apps, cfg)
         total = Backup.size(roots)

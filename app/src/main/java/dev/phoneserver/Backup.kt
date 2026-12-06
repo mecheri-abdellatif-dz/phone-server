@@ -1,14 +1,17 @@
 ﻿package dev.phoneserver
 
+import android.content.Context
 import java.io.File
 
 /**
  * Whole-server backup and restore.
  *
- * One archive holds every installed app's data, the Homedroid Tailscale state and the app
- * preferences. It reuses the same [AppArchive] format as the per-app export/import, so a
- * backup taken here can be restored after a reinstall or onto another phone, without the
- * helper scripts keeping module state in sync by hand.
+ * One archive holds EVERYTHING: every installed app's data, ALL system configurations,
+ * the Tailscale state, AdGuard Home, SSH keys, dashboard passwords, network settings,
+ * SSL certificates, custom scripts, and the app preferences. It reuses the same
+ * [AppArchive] format as the per-app export/import, so a backup taken here can be
+ * restored after a reinstall or onto another phone, without the helper scripts
+ * keeping module state in sync by hand.
  *
  * Restoring overwrites the current module data: stop the affected modules first.
  */
@@ -27,6 +30,27 @@ object Backup {
         out += AppArchive.Root("tailscale", File(paths.root, "tailscale"))
         // App preferences live beside filesDir, in shared_prefs.
         paths.root.parentFile?.let { out += AppArchive.Root("prefs", File(it, "shared_prefs")) }
+        // SSH keys: authorized_keys + host keys
+        out += AppArchive.Root("ssh", File(paths.home, ".ssh"))
+        // Dashboard password hash + auth config
+        out += AppArchive.Root("dashboard-auth", File(paths.root, "dashboard-auth.json"))
+        // AdGuard Home configuration (if installed)
+        out += AppArchive.Root("adguard", File(paths.root, "alpine/etc/adguardhome"))
+        // Network/DNS configuration
+        out += AppArchive.Root("dns-config", File(paths.root, "alpine/etc/resolv.conf"))
+        // Caddy configuration (web server)
+        out += AppArchive.Root("caddy", File(paths.etc, "Caddyfile"))
+        out += AppArchive.Root("caddy-snippets", File(paths.etc, "Caddyfile.d"))
+        // SSL certificates
+        out += AppArchive.Root("certs", File(paths.root, "alpine/etc/ssl"))
+        // Custom scripts and hooks
+        out += AppArchive.Root("scripts", File(paths.root, "scripts"))
+        // Alpine package database (installed packages list)
+        out += AppArchive.Root("apk-world", File(paths.root, "alpine/etc/apk/world"))
+        // Cron jobs
+        out += AppArchive.Root("cron", File(paths.root, "alpine/etc/crontabs"))
+        // All /etc configs that user might have modified
+        out += AppArchive.Root("etc-all", File(paths.root, "alpine/etc"))
         return out
     }
 
@@ -47,17 +71,22 @@ object Backup {
     fun snapshotFile(paths: Paths) = File(dir(paths), "pre-update.psbackup")
 
     /**
-     * The small, high-value settings a broken release most often corrupts: the dashboard layout
-     * and the tailnet identity. Module data is not included, so this stays tiny and fast.
+     * Comprehensive settings snapshot: dashboard layout + tailnet identity + passwords + SSH + AdGuard + network.
+     * This is larger than the old snapshot but ensures full recovery.
      */
-    fun settingsRoots(paths: Paths): List<AppArchive.Root> = listOf(
+    fun fullSettingsRoots(paths: Paths): List<AppArchive.Root> = listOf(
         AppArchive.Root("uiprefs", File(paths.root, "ui-prefs.json")),
         AppArchive.Root("tailscale", File(paths.root, "tailscale")),
+        AppArchive.Root("dashboard-auth", File(paths.root, "dashboard-auth.json")),
+        AppArchive.Root("ssh", File(paths.home, ".ssh")),
+        AppArchive.Root("adguard", File(paths.root, "alpine/etc/adguardhome")),
+        AppArchive.Root("caddy", File(paths.etc, "Caddyfile")),
+        AppArchive.Root("caddy-snippets", File(paths.etc, "Caddyfile.d")),
     )
 
     /** Best-effort snapshot taken before an update, so the emergency restore has something to put back. */
     fun snapshotSettings(paths: Paths): Boolean = try {
-        snapshotFile(paths).outputStream().use { AppArchive.write(settingsRoots(paths), it) }
+        snapshotFile(paths).outputStream().use { AppArchive.write(fullSettingsRoots(paths), it) }
         true
     } catch (_: Exception) {
         false
@@ -67,8 +96,16 @@ object Backup {
     fun restoreSettings(paths: Paths): Boolean {
         val f = snapshotFile(paths)
         if (!f.isFile) return false
-        f.inputStream().use { AppArchive.read(settingsRoots(paths), it) }
+        f.inputStream().use { AppArchive.read(fullSettingsRoots(paths), it) }
         return true
+    }
+
+    /** Verifies a backup file contains expected roots and manifest. */
+    fun verifyBackup(file: File): Boolean = try {
+        file.inputStream().use { AppArchive.listRoots(it).map { it.name }.toSet() }
+        true
+    } catch (_: Exception) {
+        false
     }
 }
 

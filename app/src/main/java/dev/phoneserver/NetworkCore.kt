@@ -56,6 +56,9 @@ object NetworkCore {
         return offsets.map { offset -> (3 downTo 0).joinToString(".") { ((base + offset) shr (it * 8) and 255).toString() } }
     }
 
+    /** Alias for [subnet] used by LAN discovery. */
+    fun expandCidr(s: String): List<String> = subnet(s)
+
     fun target(s: String): String {
         if ('/' in s) subnet(s) else host(s)
         return s

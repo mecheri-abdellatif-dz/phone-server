@@ -11,7 +11,7 @@ import org.json.JSONObject
  * Pure and Android-free so it is unit-tested directly.
  */
 object BackupCore {
-    const val FORMAT = 1
+    const val FORMAT = 2 // Bumped for comprehensive backup
 
     /** One module in the backup: its id, and whether it was running (not turned off). */
     class Entry(val id: String, val enabled: Boolean)
@@ -23,6 +23,7 @@ object BackupCore {
             .put("format", FORMAT)
             .put("created", created)
             .put("apps", apps)
+            .put("version", "1.0.13")
             .toString()
             .toByteArray(Charsets.UTF_8)
     }

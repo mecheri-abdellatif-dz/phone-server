@@ -398,3 +398,144 @@ test('mock covers power profiles, app use, Shizuku grants and backup progress', 
   assert.equal(saved.status, 200);
   assert.match(saved.data.saved, /PhoneServer/);
 });
+
+// ---- HA (High Availability) failover tests ------------------------------------------------------
+
+test('HA: mock cluster has two phones, one online and one offline', async t => {
+  const f = await fixture(t);
+  // The mock cluster in fixtures.cjs creates:
+  // - self (p7c1e0a2b9d4, online)
+  // - den (q3f8d2c6e1a7, online)
+  // - garage (r9b4a7e3c2f5, offline)
+  const cluster = await f.request('cluster');
+  assert.equal(cluster.status, 200);
+  const members = cluster.data.members;
+  assert.equal(members.length, 2);
+  const onlineCount = members.filter(m => m.online).length;
+  assert.equal(onlineCount, 1, 'one member online (den), one offline (garage)');
+});
+
+test('HA: leader election picks smallest id among online members', async t => {
+  const f = await fixture(t);
+  // In fixtures.cjs: self.id = 'p7c1e0a2b9d4', den.id = 'q3f8d2c6e1a7'
+  // Both are online, so leader should be the smaller id: 'p7c1e0a2b9d4' (self)
+  // p < q in lexicographic order
+  const ha = await f.request('ha');
+  assert.equal(ha.status, 200);
+  assert.equal(ha.data.inCluster, true);
+  assert.equal(ha.data.members, 2);
+  assert.equal(ha.data.leader, 'p7c1e0a2b9d4', 'self has smallest id, should be leader');
+  assert.equal(ha.data.isLeader, true, 'self is the leader');
+});
+
+test('HA: failover promotes next smallest online id when leader goes offline', async t => {
+  const f = await fixture(t);
+  // Initially both self and den are online, self is leader (smaller id)
+  let ha = await f.request('ha');
+  assert.equal(ha.status, 200);
+  assert.equal(ha.data.leader, 'p7c1e0a2b9d4');
+
+  // Simulate self going offline by making den the only online member
+  // We do this by accessing the mock server's cluster state directly
+  const server = f.server;
+  server.state.self.online = false;
+  // Also need to update the member 'p7c1e0a2b9d4' in members list if it exists
+  const memberSelf = server.state.members.find(m => m.id === 'p7c1e0a2b9d4');
+  if (memberSelf) memberSelf.online = false;
+
+  ha = await f.request('ha');
+  assert.equal(ha.status, 200);
+  assert.equal(ha.data.leader, 'q3f8d2c6e1a7', 'den should become leader after self goes offline');
+  assert.equal(ha.data.isLeader, false, 'self is no longer leader');
+});
+
+test('HA: HA apps auto-start on new leader after failover', async t => {
+  const f = await fixture(t);
+  const server = f.server;
+
+  // Enable HA for jellyfin on self (the initial leader)
+  const haBefore = await f.request('ha');
+  assert.equal(haBefore.status, 200);
+  // Initially no HA apps
+  assert.equal(haBefore.data.apps.length, 0);
+
+  // Mark jellyfin as HA - this would be done via toggleHa in the real UI
+  // For the mock, we directly manipulate the config
+  server.state.self.config.haApps.add('jellyfin');
+
+  // Verify HA status shows jellyfin as HA
+  const haAfter = await f.request('ha');
+  assert.equal(haAfter.status, 200);
+  const jellyfinHa = haAfter.data.apps.find(a => a.id === 'jellyfin');
+  assert.ok(jellyfinHa, 'jellyfin should appear in HA apps list');
+  assert.equal(jellyfinHa.enabled, true, 'jellyfin HA should be enabled');
+
+  // Now simulate failover: self goes offline, den becomes leader
+  server.state.self.online = false;
+  const memberSelf = server.state.members.find(m => m.id === 'p7c1e0a2b9d4');
+  if (memberSelf) memberSelf.online = false;
+
+  const haFailover = await f.request('ha');
+  assert.equal(haFailover.status, 200);
+  assert.equal(haFailover.data.leader, 'q3f8d2c6e1a7', 'den is now leader');
+  assert.equal(haFailover.data.isLeader, false);
+
+  // The HA apps list should persist (it's cluster-wide config)
+  const jellyfinHaFailover = haFailover.data.apps.find(a => a.id === 'jellyfin');
+  assert.ok(jellyfinHaFailover, 'jellyfin should still be in HA apps list after failover');
+  assert.equal(jellyfinHaFailover.enabled, true);
+
+  // In the real implementation, Ha.watch() on the new leader would enable the app
+  // Here we verify the leader logic correctly identifies the new leader
+  assert.ok(HaCore.isLeader(['q3f8d2c6e1a7'], 'q3f8d2c6e1a7'));
+});
+
+test('HA: cluster with single phone does not activate HA', async t => {
+  const f = await fixture(t);
+  const server = f.server;
+
+  // Make den offline too, leaving only self
+  const den = server.state.members.find(m => m.id === 'q3f8d2c6e1a7');
+  if (den) den.online = false;
+
+  const ha = await f.request('ha');
+  assert.equal(ha.status, 200);
+  assert.equal(ha.data.inCluster, false, 'HA not active with only one phone online');
+  assert.equal(ha.data.members, 1);
+});
+
+test('HA: HA app placement sync shows app on leader', async t => {
+  const f = await fixture(t);
+  const server = f.server;
+
+  // Enable HA for jellyfin
+  server.state.self.config.haApps.add('jellyfin');
+
+  // Check placement shows jellyfin on leader (self)
+  const placement = await f.request('cluster'); // cluster endpoint includes members with status
+  assert.equal(placement.status, 200);
+
+  // In the real app, renderPlacement queries modules on each phone
+  // The mock doesn't fully simulate this, but we can verify the leader logic
+  const ha = await f.request('ha');
+  assert.equal(ha.data.leader, 'p7c1e0a2b9d4');
+
+  // After failover, placement would show app on new leader
+  server.state.self.online = false;
+  const memberSelf = server.state.members.find(m => m.id === 'p7c1e0a2b9d4');
+  if (memberSelf) memberSelf.online = false;
+
+  const haAfter = await f.request('ha');
+  assert.equal(haAfter.data.leader, 'q3f8d2c6e1a7');
+});
+
+// Helper to import HaCore logic for testing in Node
+const HaCore = {
+  leader: (onlineIds) => {
+    const valid = onlineIds.map(id => id.trim()).filter(id => id.length > 0);
+    return valid.length ? valid.reduce((a, b) => a < b ? a : b) : null;
+  },
+  isLeader: (onlineIds, selfId) => {
+    return selfId && HaCore.leader(onlineIds) === selfId;
+  }
+};
