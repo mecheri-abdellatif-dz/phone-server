@@ -17,7 +17,7 @@
 ![Android 10+](https://img.shields.io/badge/Android-10%2B-3ddc84)
 ![No root](https://img.shields.io/badge/root-not%20needed-00e5ff)
 
-**[Website](https://mecheri-abdellatif-dz.github.io/phone-server/) · [Video guides](https://mecheri-abdellatif-dz.github.io/phone-server/guides/) · [Download 1.0.9](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.9) · [Desktop companion](#phone-server-desktop-downloads) · [Send feedback](https://github.com/mecheri-abdellatif-dz/phone-server/issues/new/choose)**
+**[Website](https://mecheri-abdellatif-dz.github.io/phone-server/) · [Video guides](https://mecheri-abdellatif-dz.github.io/phone-server/guides/) · [Download 1.0.10](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.10) · [Desktop companion](#phone-server-desktop-downloads) · [Send feedback](https://github.com/mecheri-abdellatif-dz/phone-server/issues/new/choose)**
 
 That phone in your drawer still has a CPU, a camera, Wi-Fi and storage. It can do more than
 hold a charge badly. **Phone Server turns an old Android phone into a self-hosted home server**:
@@ -34,7 +34,12 @@ mock API data, not hardware benchmarks. Last updated: 6 December 2026.*
 
 ## What’s new
 
-**1.0.9** fixes encrypted DNS on the phone. Android builds of tailscaled compile the LocalAPI
+**1.0.10** fixes the last encrypted-DNS blocker. AdGuard's DoT listener and the app's own DoH
+listener both used port 8853, so AdGuard exited with "address already in use" even though its
+certificate was valid. DoT now uses 8854, and the status card requires both the HTTPS and DoT
+listeners. Verified on the phone with a real DoH query and a TLS 1.3 DoT handshake.
+
+**1.0.9** fixed encrypted DNS on the phone. Android builds of tailscaled compile the LocalAPI
 certificate route out, so `tailscale cert` always answered 404. Encrypted DNS now reuses the
 certificate tailscaled caches for HTTPS Serve, briefly configuring Serve when needed and checking
 that the key matches the certificate before AdGuard starts.
@@ -52,16 +57,18 @@ node goes offline, a cluster picker, and MCP `ha_status` / `set_ha`. **1.0.6** s
 notes in the update card, adds choose-where-to-save for backups and exports, and moves encrypted
 DNS into the AdGuard card. **1.0.5** adds AdGuard encrypted DNS (DoH + DoT), MCP resources and
 prompts, settings and update preferences over MCP, and Prometheus + Grafana. See the
-**[changelog](CHANGELOG.md)** for every release.
+**[changelog](CHANGELOG.md)** for every release. For a plain-language explanation of every new
+feature — what it does, when to use it and how to check it — read the
+**[new features guide](docs/guides/new-features.md)**.
 
 ## Download
 
-Phone Server is **1.0.9**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
+Phone Server is **1.0.10**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
 and local llama.cpp need 64-bit. The APK is about 52 MB; apps and AI models download separately.
 
 | Phone | APK |
 |---|---|
-| Most phones, 64-bit ARM | [phone-server-1.0.9-arm64-v8a.apk](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.9/phone-server-1.0.9-arm64-v8a.apk) |
+| Most phones, 64-bit ARM | [phone-server-1.0.10-arm64-v8a.apk](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.10/phone-server-1.0.10-arm64-v8a.apk) |
 
 Older 32-bit ARM and x86_64 builds are published by the release workflow when they are needed;
 see [all releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
@@ -69,10 +76,10 @@ see [all releases](https://github.com/mecheri-abdellatif-dz/phone-server/release
 Open the APK on the phone and allow installation from your browser or file manager, or run:
 
 ```sh
-adb install phone-server-1.0.9-arm64-v8a.apk
+adb install phone-server-1.0.10-arm64-v8a.apk
 ```
 
-Check APK downloads against [SHA256SUMS](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.9/SHA256SUMS).
+Check APK downloads against [SHA256SUMS](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.10/SHA256SUMS).
 Signed releases install over earlier signed releases and keep your apps and data.
 **Updating Phone Server:** dashboard → Settings → App updates. Android may ask for confirmation
 on the phone. **Updating installed server apps:** use their Update button in Apps or Modules.

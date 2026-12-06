@@ -8,11 +8,12 @@ import java.io.File
  * Encrypted DNS for AdGuard Home: the admin UI over HTTPS, DNS-over-HTTPS and DNS-over-TLS, using
  * the phone's Tailscale certificate (`tailscale cert`). Android apps can't bind 443/853, so the
  * admin UI and DoH listen on [HTTPS_PORT] and AdGuard's DoT on [DOT_PORT]; Tailscale Serve maps the
- * well-known ports to them on the tailnet.
+ * well-known ports to them on the tailnet. [DOT_PORT] must stay different from [Doh.PORT], the
+ * loopback listener used by the app's own DoH fallback.
  */
 object AdGuardTls {
     const val HTTPS_PORT = 8443
-    const val DOT_PORT = 8853
+    const val DOT_PORT = 8854
     /** Guest (proot) path of the certificate folder; AdGuard can't see Android's real paths. */
     private const val GUEST_HOME = "/var/lib/adguardhome"
 
@@ -22,10 +23,15 @@ object AdGuardTls {
     private fun yaml(ctx: Context) = File(home(ctx), "AdGuardHome.yaml")
     private fun cert(ctx: Context, name: String) = File(home(ctx), "certs/$name")
 
-    /** True when AdGuard's TLS listener accepts a TCP connection (it has restarted with the cert). */
-    private fun listening(): Boolean = try {
-        java.net.Socket().use { it.connect(java.net.InetSocketAddress("127.0.0.1", HTTPS_PORT), 700); true }
-    } catch (_: Exception) { false }
+    /**
+     * True when AdGuard accepts both the HTTPS admin/DoH listener and the DoT listener. Checking
+     * only 8443 used to report success while DoT was unable to bind its port.
+     */
+    private fun listening(): Boolean = listOf(HTTPS_PORT, DOT_PORT).all { port ->
+        try {
+            java.net.Socket().use { it.connect(java.net.InetSocketAddress("127.0.0.1", port), 700); true }
+        } catch (_: Exception) { false }
+    }
 
     fun status(ctx: Context): JSONObject {
         val cfg = Config(ctx)

@@ -13,7 +13,11 @@ import java.net.InetAddress
  * DNS on [UPSTREAM_PORT] and the raw answer is returned.
  */
 object Doh {
-    /** Local port the loopback listener uses; `Doh.PORT` in the serve rule must match. */
+    /**
+     * Local port the app's fallback DoH listener uses; `Doh.PORT` in the serve rule must match.
+     * AdGuard's DoT deliberately uses a different port ([AdGuardTls.DOT_PORT]) so the two
+     * listeners can run at the same time.
+     */
     const val PORT = 8853
     const val UPSTREAM_PORT = 1053
     private const val MAX_ANSWER = 4096

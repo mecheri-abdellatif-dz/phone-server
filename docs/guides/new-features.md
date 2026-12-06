@@ -1,0 +1,182 @@
+# New features, explained (1.0.8 – 1.0.10)
+
+This guide covers the features added after 1.0.7: what each one does, when it helps, what it needs,
+and how to check that it is working. It is written for the person using the phone, not for the
+developer.
+
+## Power profiles
+
+**What it does:** chooses how aggressively the phone saves power while it stays a server. The four
+profiles are:
+
+| Profile | Standby dimming | Brightness | Android battery saver | Fixed performance |
+|---|---|---|---|---|
+| Ultimate | 60 min | 100% | off | on |
+| Balanced (recommended) | 10 min | unchanged | off | off |
+| Battery saver | 5 min | 60% | on | off |
+| Maximum saver | 2 min | 35% | on | off |
+
+**When to use it:** Ultimate while the phone is charging or when a module must never wait;
+Balanced for normal use; Battery saver or Maximum saver on a small battery or during a power cut.
+
+**What it needs:** the brightness, battery-saver and performance toggles need Shizuku or a one-time
+ADB grant. Without it, the dashboard still dims the screen, but Android's own power settings are
+left alone.
+
+**How to check it:** open **Settings → Power** and pick a profile. The phone applies it
+immediately. Change the brightness in the table above and confirm the screen follows.
+
+## App use and screen time
+
+**What it does:** lists installed apps with their screen time and last use, and lets you force-stop
+an app or open it. It uses Android's UsageStats, so the numbers cover the whole phone, not only
+Phone Server.
+
+**When to use it:** find what is draining the battery, stop a misbehaving app, or open an app that
+has no dashboard card.
+
+**What it needs:** Usage Access for Phone Server. The dashboard links to the Android screen; grant
+it once. Force-stop works directly; opening an app may need Shizuku on newer Android versions.
+
+**How to check it:** open **Phone control → App use**. The list should fill within a few seconds and
+the screen-time totals should change after you use an app. If the list is empty, grant Usage Access.
+
+## Shizuku (optional)
+
+**What it does:** gives Phone Server a shell-level bridge for actions Android does not expose to
+normal apps: silent APK updates, some power toggles, and a few device commands. It is optional and
+every feature that uses it has a fallback.
+
+**When to use it:** you want silent updates or the power-profile toggles without connecting ADB.
+
+**What it needs:** the Shizuku app installed, Shizuku started after each reboot, and the permission
+granted to Phone Server. Shizuku itself uses wireless debugging on Android 11+; no root is needed.
+
+**How to check it:** open **Settings → Shizuku**. It should say *running* and *granted*. If it says
+*stopped*, open Shizuku and start it, then press **Grant** again.
+
+## Backups and save-where
+
+**What it does:** one-file backup of the server (settings, app data, databases where supported) with
+a live progress percentage, and a dialog that lets you choose the folder before the backup starts.
+Restoring the file does not require registering the phone again.
+
+**When to use it:** before an update, before deleting an app's data, or when moving to another
+phone.
+
+**What it needs:** free storage for the backup plus the original data. Large libraries can take a
+while; keep the app open or the server in the foreground.
+
+**How to check it:** open **Backup**, press **Create backup**, choose a folder, and watch the
+percentage. After it finishes, the file appears in the folder you chose. Restore it on a test phone
+before relying on it.
+
+## Dock status strip
+
+**What it does:** a small strip on the dock screen that shows the state of the server without
+opening the dashboard:
+
+- **Blinking orange:** an update is available.
+- **Green:** everything is current.
+- **Red:** the last update or check failed.
+- It also shows download and backup percentages, the cluster size, and whether this phone is the
+  HA leader.
+
+**When to use it:** the phone is on a stand and you want a glanceable status.
+
+**What it needs:** Dock mode. Updates still work normally without it.
+
+**How to check it:** open Dock mode, then trigger **Check for updates** in the dashboard. The dot
+should blink orange if an update exists and turn green after it is installed.
+
+## Module categories
+
+**What it does:** sorts the module catalog by category and adds a category filter and search box.
+The list stays flat for existing links and for the regular module cards.
+
+**When to use it:** the catalog has 24 apps and you want to find media, networking, productivity or
+developer tools quickly.
+
+**What it needs:** nothing.
+
+**How to check it:** open **Modules**, choose a category, and confirm the cards below match it.
+Clear the filter to see everything again.
+
+## Encrypted DNS (HTTPS, DoH and DoT)
+
+**What it does:** AdGuard Home serves its admin UI and DoH over HTTPS on port 8443 and DoT on port
+8854 inside the phone. Tailscale Serve publishes them on the tailnet name: HTTPS and DoH on 443,
+DoT on 853. The certificate is the one Tailscale issues for the phone's `.ts.net` name.
+
+**When to use it:** you want DNS filtering to keep working on the tailnet without a browser warning,
+and you want DoH/DoT profiles for phones and laptops.
+
+**What it needs:**
+
+- HTTPS Certificates enabled for the tailnet in the Tailscale admin console.
+- Tailscale running in **Serve (tailnet)** mode.
+- AdGuard Home installed and running.
+
+**Why `tailscale cert` reported 404:** Android builds of tailscaled compile the LocalAPI certificate
+route out. Phone Server 1.0.9 and later read the certificate tailscaled caches for HTTPS Serve
+instead. 1.0.10 moved AdGuard's DoT to 8854 because the app's own DoH listener already used 8853.
+
+**How to check it:**
+
+1. Open **AdGuard → Encrypted DNS** and press **Enable encrypted DNS**. The card should show
+   `certs` and `listening` both true.
+2. Open `https://<phone>.<tailnet>.ts.net` from a tailnet device. The certificate should be valid.
+3. Send a DoH query to `https://<phone>.<tailnet>.ts.net/dns-query` with
+   `Content-Type: application/dns-message` and a DNS wire-format body. A `200` with a DNS answer
+   means DoH works.
+4. Test DoT on port 853 with SNI `<phone>.<tailnet>.ts.net`. `openssl s_client` should show
+   `Verification: OK` and the `.ts.net` certificate.
+
+The dashboard's **Test DoH** button checks the local path; the external checks above prove the
+Tailscale Serve mapping and the certificate too.
+
+## New modules
+
+- **Ntfy** — send push notifications from scripts and apps to your phone.
+- **Memos** — a small, self-hosted notes app.
+- **Radicale** — CalDAV and CardDAV calendars and contacts.
+- **Gonic** — a Subsonic-compatible music server.
+- **vnStat** — network traffic history per interface.
+
+Install them from **Modules**. They follow the same storage, backup and update rules as the other
+apps: choose a storage location during install, and updates keep their data.
+
+## MCP tools for power, apps, Shizuku and backups
+
+**What it does:** AI assistants connected over MCP can read the power profile, list app use, request
+Shizuku actions and start a backup, in addition to the existing server, module and file tools.
+
+**When to use it:** you are automating the phone from OpenCode or another MCP client.
+
+**What it needs:** MCP enabled, a bearer token, and for shell-level actions the same Shizuku grant as
+the dashboard. Write tools are disabled unless **Allow MCP writes** is on.
+
+**How to check it:** call `tools/list` against `POST /mcp` and look for the power, app, Shizuku and
+backup tools. A read-only token should be refused for write tools.
+
+## High availability (HA)
+
+**What it does:** elects one phone as the cluster leader, promotes another when the leader goes
+offline, and shows the leader in the dashboard and the dock strip. Deployments and module actions go
+through the leader.
+
+**When to use it:** you have two or more phones and want a module to survive one phone going down.
+
+**What it needs:** a cluster with at least two nodes on the same network, and the same dashboard
+password on each. HA does not replicate every app's data; it coordinates which node is in charge.
+
+**How to check it:** open **Cluster**, confirm one node is the leader, then stop the server on the
+leader. Another node should take over within the timeout. Start the first phone again and confirm it
+rejoins without two leaders.
+
+## Where to ask for help
+
+If a check above fails, open the dashboard's **Diagnostics** page and copy the relevant log. The
+release notes list the verification limits for each version, and the
+[issue tracker](https://github.com/mecheri-abdellatif-dz/phone-server/issues) is the place to report
+a reproducible problem.

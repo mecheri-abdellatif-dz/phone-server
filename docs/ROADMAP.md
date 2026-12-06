@@ -22,7 +22,7 @@ Status: `[x]` done, `[~]` partial, `[ ]` to do.
 
 ## DNS & AdGuard
 - [x] Per-client DNS attribution fixed (rebuilt patched tailscaled).
-- [~] AdGuard encrypted DNS: HTTPS admin + DoH + DoT 853. `tailscale cert` returns 404 on Android because tailscaled compiles the LocalAPI cert route out; 1.0.9 reuses the certificate tailscaled caches for HTTPS Serve instead (unit-tested; on-device verification pending).
+- [x] AdGuard encrypted DNS: HTTPS admin + DoH + DoT 853. 1.0.9 reuses the certificate tailscaled caches for HTTPS Serve (Android builds have no LocalAPI cert route); 1.0.10 moves AdGuard's DoT to 8854 so it no longer collides with the app's own DoH listener on 8853. Verified on the phone: DoH answered a real query and DoT served the `.ts.net` certificate over TLS 1.3.
 - [~] Automatic naming: tailnet devices get `<name>.home.arpa` rewrites; LAN devices via the router are still to do.
 - [ ] LAN/gateway device discovery and naming.
 
@@ -64,7 +64,7 @@ Status: `[x]` done, `[~]` partial, `[ ]` to do.
 - [x] Settings → Services & connections: dashboard/SSH/web/Tailscale/tunnel/MCP/cluster/DNS/backup addresses, state dots, copy buttons (1.0.8).
 
 ## Guides & explanation
-- [ ] A user-facing guide and a short in-dashboard explanation for every 1.0.8/1.0.9 addition: power profiles and app use, Shizuku (what it unlocks, safety, fallback), backup progress and save-where, dock strip colours and percentages, module categories and filter, encrypted DNS (HTTPS/DoH/DoT, certificate steps, limits), the five new modules, the MCP power/app/Shizuku/backup tools and HA. Each one says what it does, when to use it, what it needs and how to check it works (open; requested 6 December 2026).
+- [~] A user-facing guide and a short in-dashboard explanation for every 1.0.8/1.0.9 addition: power profiles and app use, Shizuku (what it unlocks, safety, fallback), backup progress and save-where, dock strip colours and percentages, module categories and filter, encrypted DNS (HTTPS/DoH/DoT, certificate steps, limits), the five new modules, the MCP power/app/Shizuku/backup tools and HA. Each one says what it does, when to use it, what it needs and how to check it. `docs/guides/new-features.md` now ships; short in-dashboard notes and the Arabic translation are still open (requested 6 December 2026).
 
 ## Update experience
 - [x] Update center: notifications, auto-download, download-then-install, triggers, MCP `list_updates`.
