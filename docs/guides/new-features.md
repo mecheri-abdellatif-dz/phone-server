@@ -105,8 +105,10 @@ Clear the filter to see everything again.
 ## Encrypted DNS (HTTPS, DoH and DoT)
 
 **What it does:** AdGuard Home serves its admin UI and DoH over HTTPS on port 8443 and DoT on port
-8854 inside the phone. Tailscale Serve publishes them on the tailnet name: HTTPS and DoH on 443,
-DoT on 853. The certificate is the one Tailscale issues for the phone's `.ts.net` name.
+8854 inside the phone. When Tailscale is set to **Serve (tailnet)**, Tailscale Serve publishes them
+on the tailnet name: HTTPS and DoH on 443, DoT on 853. In **Funnel** mode the dashboard is public but
+those 443/853 mappings are not installed; reach DoH and DoT directly at 8443 and 8854 on the phone's
+tailnet address. The certificate is the one Tailscale issues for the phone's `.ts.net` name.
 
 **When to use it:** you want DNS filtering to keep working on the tailnet without a browser warning,
 and you want DoH/DoT profiles for phones and laptops.
@@ -128,9 +130,10 @@ instead. 1.0.10 moved AdGuard's DoT to 8854 because the app's own DoH listener a
 2. Open `https://<phone>.<tailnet>.ts.net` from a tailnet device. The certificate should be valid.
 3. Send a DoH query to `https://<phone>.<tailnet>.ts.net/dns-query` with
    `Content-Type: application/dns-message` and a DNS wire-format body. A `200` with a DNS answer
-   means DoH works.
-4. Test DoT on port 853 with SNI `<phone>.<tailnet>.ts.net`. `openssl s_client` should show
-   `Verification: OK` and the `.ts.net` certificate.
+   means DoH works. In Funnel mode, use `https://<tailnet-ip>:8443/dns-query` instead.
+4. Test DoT on port 853 (or 8854 directly in Funnel mode) with SNI
+   `<phone>.<tailnet>.ts.net`. `openssl s_client` should show `Verification: OK` and the `.ts.net`
+   certificate.
 
 The dashboard's **Test DoH** button checks the local path; the external checks above prove the
 Tailscale Serve mapping and the certificate too.
