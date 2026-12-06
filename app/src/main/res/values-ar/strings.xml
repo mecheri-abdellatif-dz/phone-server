@@ -364,4 +364,7 @@
     <string name="update_progress">%1$s من %2$s</string>
     <string name="update_ready_title">تحديث Phone Server جاهز</string>
     <string name="update_ready_text">اضغط لتثبيته</string>
+    <string name="shizuku_channel">Shizuku</string>
+    <string name="shizuku_open_title">فتح Shizuku</string>
+    <string name="shizuku_open_text">اضغط لبدء Shizuku أو مراجعة إذن Phone Server.</string>
 </resources>

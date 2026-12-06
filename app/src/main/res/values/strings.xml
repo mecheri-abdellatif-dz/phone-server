@@ -352,4 +352,7 @@
     <string name="update_progress">%1$s of %2$s</string>
     <string name="update_ready_title">Phone Server update ready</string>
     <string name="update_ready_text">Tap to install it</string>
+    <string name="shizuku_channel">Shizuku</string>
+    <string name="shizuku_open_title">Open Shizuku</string>
+    <string name="shizuku_open_text">Tap to start Shizuku or review Phone Server\'s permission.</string>
 </resources>

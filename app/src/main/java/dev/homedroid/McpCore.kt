@@ -28,6 +28,16 @@ object McpCore {
     fun tokenMatches(given: String?, expected: String) =
         given != null && expected.isNotEmpty() && MessageDigest.isEqual(given.toByteArray(), expected.toByteArray())
 
+    /**
+     * The MCP address over Tailscale, from the node's real DNS name. Serve and Funnel
+     * publish the dashboard on HTTPS 443; with Serve off the direct HTTP port works.
+     */
+    fun tailscaleUrl(dnsName: String, serve: String, port: Int): String? {
+        val dns = dnsName.trim().trimEnd('.')
+        if (dns.isEmpty()) return null
+        return if (serve == "off") "http://$dns:$port/mcp" else "https://$dns/mcp"
+    }
+
     class Tool(val name: String, val title: String, val description: String, val schema: JSONObject, val write: Boolean = false) {
         fun json(): JSONObject = JSONObject().put("name", name).put("title", title).put("description", description)
             .put("inputSchema", schema)
@@ -160,11 +170,12 @@ object McpCore {
             "query" to string("Regular expression or text", maxLength = 256),
             "maxResults" to integer("Most matches to return", 1, 1000, 100),
             required = listOf("project", "query"))),
-        Tool("run_command", "Run a command", "Runs a shell command in a project inside Alpine (needs a toolchain module for builds).", schema(
-            "project" to string("Project name", "^[A-Za-z0-9._-]{1,64}$", 64),
+        Tool("run_command", "Run a command", "Runs a shell command in a project inside Alpine (needs a toolchain module for builds). The project defaults to scratch.", schema(
+            "project" to string("Project name, from list_projects; defaults to scratch", "^[A-Za-z0-9._-]{1,64}$", 64),
             "command" to string("Command line", maxLength = 4096),
             "timeoutSec" to integer("Timeout in seconds", 1, 1800, 120),
-            required = listOf("project", "command")), write = true),
+            "timeout" to integer("Alias of timeoutSec, for clients that use this name", 1, 1800, 120),
+            required = listOf("command")), write = true),
         Tool("git", "Git", "Runs a git action in a project: status, diff, log, add, commit, checkout, push, pull…", schema(
             "project" to string("Project name", "^[A-Za-z0-9._-]{1,64}$", 64),
             "action" to string("status, diff, log, add, commit, checkout, branch, switch, push, pull, fetch, init, show, rev-parse or stash", maxLength = 24),
