@@ -1,8 +1,14 @@
 package dev.homedroid
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import org.json.JSONObject
 import rikka.shizuku.Shizuku
 import java.io.File
@@ -16,6 +22,8 @@ import java.io.File
  */
 object ShizukuBridge {
     const val REQUEST_CODE = 4242
+    private const val CHANNEL = "shizuku"
+    private const val NOTIFICATION_ID = 8
     private val PACKAGES = listOf("moe.shizuku.privileged.api", "moe.shizuku.manager", "com.rikka.shizuku")
 
     @Volatile var lastError: String? = null
@@ -79,6 +87,45 @@ object ShizukuBridge {
             .put("error", lastError ?: JSONObject.NULL)
             .put("package", PACKAGES.first())
             .put("download", "https://shizuku.rikka.app/download/")
+    }
+
+    /**
+     * Opens Shizuku's own screen. Android blocks background activity starts unless the app
+     * can draw over other apps, so without that permission it posts a notification whose tap
+     * opens Shizuku instead of failing silently.
+     */
+    fun open(ctx: Context): JSONObject {
+        if (!installed(ctx)) return JSONObject().put("ok", false)
+            .put("error", "Install Shizuku first, then start it over wireless debugging.")
+        val intent = PACKAGES.firstNotNullOfOrNull { pkg ->
+            runCatching { ctx.packageManager.getLaunchIntentForPackage(pkg) }.getOrNull()
+        } ?: return JSONObject().put("ok", false).put("error", "Shizuku has no launch screen on this phone.")
+        val direct = if (Settings.canDrawOverlays(ctx)) runCatching {
+            ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.isSuccess else false
+        if (direct) return JSONObject().put("ok", true).put("message", "Shizuku opened on the phone")
+        return try {
+            notifyOpen(ctx, intent)
+            JSONObject().put("ok", true)
+                .put("message", "Posted a notification on the phone: tap it to open Shizuku")
+        } catch (e: Throwable) {
+            JSONObject().put("ok", false).put("error", e.message ?: "Could not open Shizuku")
+        }
+    }
+
+    private fun notifyOpen(ctx: Context, intent: Intent) {
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, ctx.getString(R.string.shizuku_channel), NotificationManager.IMPORTANCE_DEFAULT))
+        val pi = PendingIntent.getActivity(ctx, 4, intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val n = Notification.Builder(ctx, CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_menu_manage)
+            .setContentTitle(ctx.getString(R.string.shizuku_open_title))
+            .setContentText(ctx.getString(R.string.shizuku_open_text))
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .build()
+        nm.notify(NOTIFICATION_ID, n)
     }
 
     /** Asks the Shizuku app to show its permission dialog. Returns an error, or null. */

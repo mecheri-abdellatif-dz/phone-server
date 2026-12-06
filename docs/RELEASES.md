@@ -73,16 +73,17 @@ Creating an organisation needs the `admin:org` scope, which the local token does
 - **1.0.8** — power & app use (four profiles, UsageStats, force-stop/open), optional Shizuku bridge for shell actions and silent updates, backup progress + save flow, dock status strip, module categories, Ntfy/Memos/Radicale/Gonic/vnStat, MCP power/app/Shizuku/backup tools, encrypted DNS certificate fallback via the Tailscale LocalAPI, Grafana startup fixed.
 - **1.0.9** — encrypted DNS on Android: tailscaled has no LocalAPI cert route in Android builds, so the app now reuses the certificate tailscaled caches for HTTPS Serve (with a Serve warm-up and key/certificate validation) instead of relying on `tailscale cert`.
 - **1.0.10** — encrypted DNS port collision fixed: AdGuard's DoT moved to 8854 because the app's own DoH listener owns 8853, and the status now checks both HTTPS and DoT. Verified on the phone with a real DoH query and a TLS 1.3 DoT handshake.
+- **1.0.11** — Phone control moved out of Settings into its own page under Devices, with a phone-fit Shizuku card and Open/Grant/Re-check/guide actions; in-dashboard setup guides for the 1.0.8–1.0.11 features; MCP now shows the real Tailscale `.ts.net` address instead of a placeholder, and `run_command` defaults to `scratch` and accepts `timeout`.
 
 ## Features still to build
 
 Kept here so they survive across sessions:
 
-- **In-dashboard notes and Arabic coverage for the 1.0.8–1.0.10 additions**: the English guide ships in `docs/guides/new-features.md`; the dashboard still needs short explanations, and Arabic needs to cover them.
+- **Arabic coverage for the 1.0.8–1.0.11 additions**: the English in-dashboard guides and `docs/guides/new-features.md` ship; the web dashboard, website and guide pages still need Arabic and a full RTL/phone-fit pass.
 
 - **LAN device discovery + naming**: read the router/gateway (ARP/DHCP) and give LAN devices names/domains too, not only tailnet devices.
 - **Device Admin** (lock/wipe/password) and optional **Device Owner** (needs a factory-reset phone); app consumption control shipped in 1.0.8.
-- **Dedicated Phone Control screen**: power/app use, Shizuku and connections currently live in Settings.
 - **Arabic web dashboard + website**, and the full RTL/phone-fit pass.
+- **Website deployment**: GitHub Pages is disabled on the fork and the public URL returns 404; site changes are in git but not published yet.
 - **Separate developer token scope** and per-project tokens.
 - **Forgejo** — verified in Alpine 3.24 but deferred because it duplicates Gitea.

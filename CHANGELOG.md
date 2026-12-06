@@ -3,6 +3,21 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.11
+
+- **Phone control page:** power profiles, app use and Shizuku moved out of Settings into a
+  dedicated page under **Devices**, next to IPCam and Cluster. Settings keeps the server and app
+  preferences, including Services & connections.
+- **Shizuku card:** rebuilt for phone widths with a clear state row, wrapped chips and the missing
+  actions: **Open Shizuku**, **Grant permission**, **Check again** and **Setup guide**. When
+  Android blocks a background activity start, Open posts a notification whose tap opens Shizuku.
+- **In-dashboard guides:** setup guides for phone control, Shizuku, backups, module categories,
+  high availability, MCP, the dock status strip and encrypted DNS, using the existing
+  step-by-step dialog. The encrypted-DNS guide now says DoT **8854**, not 8853.
+- **MCP:** the Tailscale address is built from the phone's real `.ts.net` name instead of showing
+  `<your-tailnet>`, so the copied URL connects. `run_command` defaults to the `scratch` project and
+  accepts `timeout` as an alias for `timeoutSec`, fixing the two argument errors in the audit log.
+
 ## 1.0.10
 
 - **Encrypted DNS:** AdGuard's DoT listener now uses port 8854. The app's own loopback DoH

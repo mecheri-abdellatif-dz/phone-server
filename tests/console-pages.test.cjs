@@ -138,6 +138,7 @@ test('mock: domains, logs, ddns and firewall', async t => {
 });
 test('mock: MCP settings, token, agent approvals', async t => {
   const r = await mock(t), s = (await r('mcp/settings')).data; assert.ok(s.tools.some(x => x.write)); assert.ok(s.urls.length);
+  assert.match(s.tailscaleUrl, /^https:\/\/[a-z0-9-]+\.[a-z0-9]+\.ts\.net\/mcp$/); assert.ok(!s.tailscaleUrl.includes('your-tailnet'));
   assert.equal((await r('mcp/settings', 'POST', {enabled: 'yes'})).status, 400); assert.equal((await r('mcp/settings', 'POST', {allowWrite: true})).data.allowWrite, true);
   const t1 = (await r('mcp/token')).data.token, t2 = (await r('mcp/token', 'POST')).data.token; assert.notEqual(t1, t2);
   const a = (await r('mcp/agent', 'POST', {message: 'Restart sshd'})).data; assert.equal(a.toolCalls[0].pending, true); assert.equal(a.pending.length, 1);

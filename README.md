@@ -17,7 +17,7 @@
 ![Android 10+](https://img.shields.io/badge/Android-10%2B-3ddc84)
 ![No root](https://img.shields.io/badge/root-not%20needed-00e5ff)
 
-**[Website](https://mecheri-abdellatif-dz.github.io/phone-server/) · [Video guides](https://mecheri-abdellatif-dz.github.io/phone-server/guides/) · [Download 1.0.10](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.10) · [Desktop companion](#phone-server-desktop-downloads) · [Send feedback](https://github.com/mecheri-abdellatif-dz/phone-server/issues/new/choose)**
+**[Website](https://mecheri-abdellatif-dz.github.io/phone-server/) · [Video guides](https://mecheri-abdellatif-dz.github.io/phone-server/guides/) · [Download 1.0.11](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.11) · [Desktop companion](#phone-server-desktop-downloads) · [Send feedback](https://github.com/mecheri-abdellatif-dz/phone-server/issues/new/choose)**
 
 That phone in your drawer still has a CPU, a camera, Wi-Fi and storage. It can do more than
 hold a charge badly. **Phone Server turns an old Android phone into a self-hosted home server**:
@@ -34,7 +34,16 @@ mock API data, not hardware benchmarks. Last updated: 6 December 2026.*
 
 ## What’s new
 
-**1.0.10** fixes the last encrypted-DNS blocker. AdGuard's DoT listener and the app's own DoH
+**1.0.11** puts phone features where they belong. Power profiles, app use and Shizuku now have a
+**Phone control** page under Devices instead of sitting at the bottom of Settings. The Shizuku card
+fits phone widths and adds **Open Shizuku**, **Grant permission**, **Check again** and a setup
+guide; when Android blocks a background activity start, Open posts a notification whose tap opens
+Shizuku. Eight in-dashboard guides explain phone control, Shizuku, backups, module categories, HA,
+MCP, the dock strip and encrypted DNS. MCP now shows the phone's real Tailscale `.ts.net` address
+instead of a `<your-tailnet>` placeholder, and `run_command` defaults to `scratch` and accepts
+`timeout`.
+
+**1.0.10** fixed the last encrypted-DNS blocker. AdGuard's DoT listener and the app's own DoH
 listener both used port 8853, so AdGuard exited with "address already in use" even though its
 certificate was valid. DoT now uses 8854, and the status card requires both the HTTPS and DoT
 listeners. Verified on the phone with a real DoH query and a TLS 1.3 DoT handshake.
@@ -63,12 +72,12 @@ feature — what it does, when to use it and how to check it — read the
 
 ## Download
 
-Phone Server is **1.0.10**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
+Phone Server is **1.0.11**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
 and local llama.cpp need 64-bit. The APK is about 52 MB; apps and AI models download separately.
 
 | Phone | APK |
 |---|---|
-| Most phones, 64-bit ARM | [phone-server-1.0.10-arm64-v8a.apk](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.10/phone-server-1.0.10-arm64-v8a.apk) |
+| Most phones, 64-bit ARM | [phone-server-1.0.11-arm64-v8a.apk](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.11/phone-server-1.0.11-arm64-v8a.apk) |
 
 Older 32-bit ARM and x86_64 builds are published by the release workflow when they are needed;
 see [all releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
@@ -76,10 +85,10 @@ see [all releases](https://github.com/mecheri-abdellatif-dz/phone-server/release
 Open the APK on the phone and allow installation from your browser or file manager, or run:
 
 ```sh
-adb install phone-server-1.0.10-arm64-v8a.apk
+adb install phone-server-1.0.11-arm64-v8a.apk
 ```
 
-Check APK downloads against [SHA256SUMS](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.10/SHA256SUMS).
+Check APK downloads against [SHA256SUMS](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.11/SHA256SUMS).
 Signed releases install over earlier signed releases and keep your apps and data.
 **Updating Phone Server:** dashboard → Settings → App updates. Android may ask for confirmation
 on the phone. **Updating installed server apps:** use their Update button in Apps or Modules.
@@ -88,7 +97,7 @@ on the phone. **Updating installed server apps:** use their Update button in App
 
 The companion is a small Rust binary, about 1 MB on Linux, with no separate language runtime.
 Unpack it and run `homedroid-desktop` (`homedroid-desktop.exe` on Windows). With no arguments,
-it opens a local control page at `http://127.0.0.1:8891`. The desktop companion carries the same 1.0.10 version.
+it opens a local control page at `http://127.0.0.1:8891`. The desktop companion is unchanged since 1.0.10 (same 0.9.6 binary) and works with the 1.0.11 app.
 
 | Computer | 1.0.10 download |
 |---|---|

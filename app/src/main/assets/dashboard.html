@@ -1225,6 +1225,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         <a title="Wi-Fi repeater" href="#repeater" data-tab="repeater"><svg class="i"><use href="#i-wifi"/></svg><span class="nav-label">Wi-Fi repeater</span></a>
       </div></div>
       <div class="ng" data-group="devices"><div class="nav-group" id="ng-devices">Devices</div><div class="ng-items" role="group" aria-labelledby="ng-devices">
+        <a title="Phone control" href="#phone" data-tab="phone"><svg class="i"><use href="#i-battery"/></svg><span class="nav-label">Phone control</span></a>
         <a title="IPCam" href="#camera" data-tab="camera" data-camera-nav class="hidden"><svg class="i"><use href="#i-camera"/></svg><span class="nav-label">IPCam</span></a>
         <a title="All cameras" href="#cameras" data-tab="cameras" data-wall-nav class="hidden"><svg class="i"><use href="#i-eye"/></svg><span class="nav-label">All cameras</span></a>
         <a title="Cluster" href="#cluster" data-tab="cluster"><svg class="i"><use href="#i-cluster"/></svg><span class="nav-label">Cluster</span><span class="count hidden" data-pairdot title="A phone asks to join"></span></a>
@@ -1274,9 +1275,21 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
   <main id="mainContent" tabindex="-1">
     <div id="loadStatus" role="status"></div>
     <div class="notice info wrap node-banner hidden" id="nodeBanner" role="status"></div>
+    <section data-view="phone" class="hidden">
+      <div class="page-head">
+        <div class="grow"><h1>Phone control</h1><div class="sub">Choose how this phone balances battery and speed, see which apps use it, and connect optional Shizuku shell access.</div></div>
+        <button class="btn ghost sm" type="button" data-act="guide" data-id="phone"><svg class="i"><use href="#i-book"/></svg>Setup guide</button>
+      </div>
+      <h2 style="margin-top:0">Power &amp; app use</h2>
+      <div class="card pad ipcam-stack" id="powerBox"><div class="hint">Loading power profiles…</div></div>
+      <h2>Shizuku (optional)</h2>
+      <div class="card pad ipcam-stack" id="shizukuBox"><div class="hint">Checking Shizuku…</div></div>
+    </section>
+
     <section data-view="cluster" class="hidden">
       <div class="page-head">
         <div class="grow"><h1>Cluster</h1><div class="sub">Several phones, one dashboard. Each phone runs its own modules; manage any of them from here.</div></div>
+        <button class="btn ghost sm" type="button" data-act="guide" data-id="ha"><svg class="i"><use href="#i-book"/></svg>How failover works</button>
         <button class="btn primary" data-act="addPhone"><svg class="i"><use href="#i-plus"/></svg>Add a phone</button>
       </div>
       <div id="clRequests"></div>
@@ -1432,7 +1445,8 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
     </section>
 
     <section data-view="modules" class="hidden">
-      <div class="page-head"><div><h1>Modules</h1><div class="sub">Your server, built around you. Enable services and install apps as you need them.</div></div></div>
+      <div class="page-head"><div class="grow"><h1>Modules</h1><div class="sub">Your server, built around you. Enable services and install apps as you need them.</div></div>
+        <button class="btn ghost sm" type="button" data-act="guide" data-id="modules"><svg class="i"><use href="#i-book"/></svg>Categories</button></div>
       <div id="jobBox"></div>
       <div class="row" style="align-items:end;flex-wrap:wrap;gap:10px">
         <label class="field" style="flex:1 1 14rem">Search modules<input id="modSearch" type="search" data-input="modSearch"></label>
@@ -1481,7 +1495,8 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       </form>
       <h2>Appearance</h2>
       <div class="card pad ipcam-stack" id="appearanceBox">
-        <div class="row"><div class="grow"><div style="font-weight:600" data-appear-summary>Theme, layout and fonts</div><div class="hint">Layouts, 13 themes, fonts, widgets and OLED burn-in care. Saved on this phone, so every browser gets the same look.</div></div>
+        <div class="row" style="flex-wrap:wrap"><div class="grow"><div style="font-weight:600" data-appear-summary>Theme, layout and fonts</div><div class="hint">Layouts, 13 themes, fonts, widgets and OLED burn-in care. Saved on this phone, so every browser gets the same look.</div></div>
+          <button class="btn" type="button" data-act="guide" data-id="dock">Dock strip</button>
           <button class="btn primary" type="button" data-act="customize">Customize…</button></div>
         <div class="row"><span class="hint">Colour mode</span><div class="seg" role="group" aria-label="Colour mode"><button type="button" data-act="themeMode" data-mode="system">System</button><button type="button" data-act="themeMode" data-mode="light">Light</button><button type="button" data-act="themeMode" data-mode="dark">Dark</button></div></div>
       </div>
@@ -1507,16 +1522,13 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         <div class="row ipcam-actions" style="flex-wrap:wrap">
           <button class="btn primary" type="button" data-act="backupDownload" title="Choose where to save the full backup file">Save full backup…</button>
           <button class="btn" type="button" data-act="backupRestore" title="Restore every module from a backup file">Restore from a file…</button>
+          <button class="btn ghost" type="button" data-act="guide" data-id="backup">How backups work</button>
         </div>
         <input type="file" id="backupPick" accept=".psbackup,.bin,application/octet-stream" class="hidden">
       </div>
-      <h2>Power &amp; app use</h2>
-      <div class="card pad ipcam-stack" id="powerBox"><div class="hint">Loading power profiles…</div></div>
-      <h2>Shizuku (optional)</h2>
-      <div class="card pad ipcam-stack" id="shizukuBox"><div class="hint">Checking Shizuku…</div></div>
-<input type="file" id="aiRuntimePick" accept=".gz,application/gzip" class="hidden">
+      <input type="file" id="aiRuntimePick" accept=".gz,application/gzip" class="hidden">
       <input type="file" id="apkPick" accept=".apk,application/vnd.android.package-archive" class="hidden">
-<input type="file" id="modImportPick" accept=".psapp,.tar,.bin,application/octet-stream" class="hidden">
+      <input type="file" id="modImportPick" accept=".psapp,.tar,.bin,application/octet-stream" class="hidden">
       <h2>Connections</h2>
       <div class="card pad" id="settingsConnections"></div>
     </section>
@@ -1705,7 +1717,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
     </section>
 
     <section data-view="mcp" class="hidden">
-      <div class="page-head"><div class="grow"><h1>MCP</h1><div class="sub">Let AI assistants such as Claude, Cursor and VS Code look after this phone through the Model Context Protocol, or ask the built-in agent yourself.</div></div><a class="btn ghost sm" href="https://homedroid.seltiv.com/guides/mcp/" target="_blank" rel="noopener">Video guide</a></div>
+      <div class="page-head"><div class="grow"><h1>MCP</h1><div class="sub">Let AI assistants such as Claude, Cursor and VS Code look after this phone through the Model Context Protocol, or ask the built-in agent yourself.</div></div><button class="btn ghost sm" type="button" data-act="guide" data-id="mcp"><svg class="i"><use href="#i-book"/></svg>Setup guide</button><a class="btn ghost sm" href="https://homedroid.seltiv.com/guides/mcp/" target="_blank" rel="noopener">Video guide</a></div>
       <div id="mcpSettings"><div class="grid"><div class="card pad"><div class="skeleton" style="height:18px;width:50%"></div><div class="skeleton" style="height:14px;width:80%;margin-top:12px"></div></div><div class="card pad"><div class="skeleton" style="height:18px;width:50%"></div><div class="skeleton" style="height:14px;width:80%;margin-top:12px"></div></div></div></div>
       <div id="mcpSetup">
         <h2>Server addresses</h2><div id="mcpEndpoints"></div>
@@ -2352,7 +2364,7 @@ setSidebar(false, false);
 // ---- Routing and polling ---------------------------------------------------------------
 // The tab (and the open folder) live in the URL hash, so reloads and the back button work.
 // Only the visible tab polls, never while the page is hidden, faster only while a job runs.
-const POLL = {overview: 5000, modules: 5000, deploys: 6000, files: 0, ssh: 10000, camera: 3000, settings: 0, cluster: 4000, cameras: 5000, ai: 4000, wol: 5000};
+const POLL = {overview: 5000, modules: 5000, deploys: 6000, files: 0, ssh: 10000, camera: 3000, settings: 0, phone: 5000, cluster: 4000, cameras: 5000, ai: 4000, wol: 5000};
 const pageLoaders = {};
 function registerPage(id, loader, interval = 0) { pageLoaders[id] = loader; POLL[id] = interval; }
 let tab = 'overview', authed = false, pollTimer = 0, seq = 0, busyJob = false;
@@ -2592,10 +2604,12 @@ async function showDnsTls() {
       <div class="dlg-foot">
         <button class="btn primary" type="button" data-dns="enable" ${busy ? 'disabled' : ''}>${busy ? 'Working…' : state.enabled ? 'Re-apply certificate' : 'Enable'}</button>
         ${state.enabled ? `<button class="btn danger" type="button" data-dns="disable" ${busy ? 'disabled' : ''}>Disable</button>` : ''}
+        <button class="btn" type="button" data-dns="guide">${icon('book')}Setup guide</button>
         <button class="btn" type="button" data-dns="close">Close</button>
       </div>`;
     form.querySelector('[data-dns="enable"]')?.addEventListener('click', () => act('enable'));
     form.querySelector('[data-dns="disable"]')?.addEventListener('click', () => act('disable'));
+    form.querySelector('[data-dns="guide"]')?.addEventListener('click', () => { dialog.close(); showGuide('encrypted-dns'); });
     form.querySelector('[data-dns="close"]')?.addEventListener('click', () => dialog.close());
   };
   async function act(what) {
@@ -2915,6 +2929,165 @@ function portTable() {
   return `<table class="ports">${rows.join('')}</table>`;
 }
 const GUIDES = {
+  phone: {title: 'Set up phone control', steps: [
+    {title: 'One place for this phone', html: () => `
+      <p><b>Phone control</b> groups the settings that belong to the phone itself: the power profile, app use and the optional Shizuku bridge. Server preferences stay in <b>Settings</b>; modules stay in <b>Modules</b>.</p>
+      <p>The page is under <b>Devices</b> in the sidebar, next to IPCam and Cluster.</p>`},
+    {title: 'Choose a power profile', html: () => `
+      <p>A profile changes how the phone behaves while it stays a server:</p>
+      <ul><li><b>Ultimate</b>: no dimming, 100% brightness and fixed performance. Best while charging.</li>
+      <li><b>Balanced</b>: the server always answers and the screen dims after ten idle minutes. Recommended.</li>
+      <li><b>Battery saver</b>: dims after five minutes, 60% brightness and Android battery saver on.</li>
+      <li><b>Maximum saver</b>: dims after two minutes, 35% brightness and battery saver on.</li></ul>
+      <p>Tap <b>Use</b> next to a profile. The badge and the <b>Active</b> button show what is in force.</p>`},
+    {title: 'See which apps use the phone', html: () => `
+      <p>Android keeps app-use history, but only after you allow <b>Usage access</b>. Press <b>Allow usage access</b>, then open the notification on the phone and allow Phone Server.</p>
+      <p>Come back to <b>Phone control</b>: the app list fills with screen time for the last 24 hours.</p>
+      <ul><li><b>Limit</b> moves a background app to Android's rare standby bucket.</li>
+      <li><b>Stop</b> force-stops it. Its data is kept.</li>
+      <li><b>Info</b> opens the app's Android settings.</li></ul>
+      <p>Limit and Stop need Shizuku to be reliable; without it Android may only reclaim the app later.</p>`},
+    {title: 'Add Shizuku only if you want shell actions', html: () => `
+      <p>Shizuku is optional. It gives Phone Server the few actions Android reserves for ADB, without root: real force-stop, standby buckets, battery saver, brightness, fixed performance and silent APK updates.</p>
+      <ol><li>Install Shizuku from its official site.</li>
+      <li>Start it. On Android 11+ it can start itself with <b>Wireless debugging</b>; older phones need one ADB command, shown on the card.</li>
+      <li>Open <b>Phone control → Shizuku</b> and press <b>Grant permission</b>. Approve Shizuku's own dialog.</li></ol>
+      <p>Every feature still works without it; the parts that need it are marked as pending instead of pretending they applied.</p>`},
+    {title: 'Check that it works', html: () => `
+      <ul><li>The battery chip shows a real percentage and whether the phone is charging.</li>
+      <li>The profile badge changes when you press <b>Use</b>.</li>
+      <li>The app list fills after Usage access is allowed.</li>
+      <li>The Shizuku card says <b>Connected</b> and shows a version and UID.</li></ul>
+      <p>If Shizuku says <b>Stopped</b> after a reboot, open the Shizuku app and start it again, then press <b>Check again</b>.</p>`},
+  ]},
+  shizuku: {title: 'Set up Shizuku (optional)', steps: [
+    {title: 'What Shizuku is', html: () => `
+      <p>Shizuku runs a small shell service over ADB or root and lets apps use it with your permission. Phone Server uses it for actions Android normally reserves for a computer: force-stop, standby buckets, some power settings and silent updates.</p>
+      <p>It is optional and needs no root. Nothing leaves the phone.</p>`},
+    {title: 'Install and start it', html: () => `
+      <ol><li>Install Shizuku from ${ext('https://shizuku.rikka.app/download/', 'shizuku.rikka.app')}.</li>
+      <li>Open Shizuku and follow its setup. On Android 11+ enable <b>Wireless debugging</b> in Developer options and let Shizuku start itself.</li>
+      <li>On older Android, connect the phone to a computer once and run the command Shizuku shows, or the one on the Phone control card.</li></ol>`},
+    {title: 'Grant Phone Server permission', html: () => `
+      <p>Open <b>Phone control → Shizuku</b>. When the card says <b>Permission needed</b>, press <b>Grant permission</b> and approve Shizuku's dialog.</p>
+      <p>If the card says <b>Stopped</b>, press <b>Open Shizuku</b>, start the service, then return and press <b>Check again</b>.</p>`},
+    {title: 'What it unlocks (and the fallback)', html: () => `
+      <ul><li><b>App use</b>: real force-stop and standby limits.</li>
+      <li><b>Power profiles</b>: Android battery saver, brightness and fixed performance.</li>
+      <li><b>Updates</b>: silent APK installs, without the system confirmation dialog.</li></ul>
+      <p>Without Shizuku, Phone Server still serves, installs updates through Android's installer and falls back to normal app APIs. The dashboard marks the privileged part as pending instead of reporting success.</p>`},
+    {title: 'Keep it working', html: () => `
+      <ul><li>Shizuku stops after a reboot unless Wireless debugging can restart it. Open it once after a restart.</li>
+      <li>If you revoke the permission, the card returns to <b>Permission needed</b>; grant it again.</li>
+      <li>Shizuku is a separate app with its own updates. Keep it current from its own releases.</li></ul>`},
+  ]},
+  backup: {title: 'Save and restore a full backup', steps: [
+    {title: 'What the file contains', html: () => `
+      <p>One backup file carries the server settings, the Tailscale identity and every installed module's data. It is made for moving to another phone or for rolling back before a risky change.</p>
+      <p>The backup does not include the phone's own photos or files outside the server roots.</p>`},
+    {title: 'Save it where you want', html: () => `
+      <ol><li>Open <b>Settings → Backup &amp; restore</b>.</li>
+      <li>Press <b>Save full backup…</b> and choose a folder. Android's picker is used, so the file can go to internal storage, an SD card or a cloud folder.</li>
+      <li>Watch the percentage. Large module libraries take longer; keep the app in the foreground.</li></ol>`},
+    {title: 'Restore it', html: () => `
+      <ol><li>On the new or repaired phone, install Phone Server and open <b>Settings → Backup &amp; restore</b>.</li>
+      <li>Press <b>Restore from a file…</b> and pick the backup.</li>
+      <li>Missing modules are installed, their data is written back and the server restarts. You do not register the phone again.</li></ol>
+      <p>Test a restore on a spare phone before relying on the backup for a real move.</p>`},
+    {title: 'Good to know', html: () => `
+      <ul><li>Keep at least one copy off the phone.</li>
+      <li>A backup made on a newer release may not restore on an older one; update first.</li>
+      <li>The file can be large. Check free space before starting.</li></ul>`},
+  ]},
+  modules: {title: 'Find apps by category', steps: [
+    {title: 'Categories', html: () => `
+      <p>The Modules page groups the catalog so a long list stays readable. The filter at the top has: <b>Built-in &amp; system</b>, <b>Network &amp; remote access</b>, <b>Media</b>, <b>Home &amp; automation</b>, <b>Files, notes &amp; photos</b>, <b>Developer &amp; monitoring</b>, <b>Security &amp; passwords</b>, <b>Mail</b>, <b>AI</b> and <b>Other apps</b>.</p>`},
+    {title: 'Filter and search', html: () => `
+      <p>Choose a category, type in the search box, or do both. The count under the filter says how many apps match. Clear the category to see everything again.</p>
+      <p>The filter only changes what you see; installed apps keep running and updating.</p>`},
+    {title: 'Install and update', html: () => `
+      <p>Open an app card to read what it does, choose a storage location and install it. Updates follow the same rules as before: one job at a time, data kept, and <b>Update all</b> only touches apps that are really outdated.</p>`},
+  ]},
+  ha: {title: 'High availability across phones', steps: [
+    {title: 'What HA does', html: () => `
+      <p>High availability elects one phone as the cluster leader. If it goes offline, another paired phone takes over and the dashboard and dock strip show the new leader.</p>
+      <p>HA coordinates <b>which phone is in charge</b>. It does not copy every app's database between phones; use each app's own backup or the full backup for that.</p>`},
+    {title: 'What you need', html: () => `
+      <ul><li>Two or more phones on the same network, paired in <b>Cluster</b>.</li>
+      <li>The same dashboard password on each phone.</li>
+      <li>The apps you want protected installed on the phones that should run them.</li></ul>`},
+    {title: 'Choose what is highly available', html: () => `
+      <p>Open <b>Cluster → High availability</b> and choose the apps that should follow the leader. Each phone can host a different set.</p>
+      <p>The leader is shown on the Cluster page and in the dock strip; the label updates when leadership moves.</p>`},
+    {title: 'Test a failover', html: () => `
+      <ol><li>Confirm one phone is the leader.</li>
+      <li>Stop Phone Server on that phone, or turn the phone off.</li>
+      <li>Wait for the timeout. Another online phone becomes the leader.</li>
+      <li>Start the first phone again. It rejoins as a follower; there should never be two leaders.</li></ol>`},
+    {title: 'Limits', html: () => `
+      <ul><li>Failover needs a second phone that is awake and reachable.</li>
+      <li>Data that was only on the failed phone is not copied automatically.</li>
+      <li>Test with your real modules before depending on it.</li></ul>`},
+  ]},
+  mcp: {title: 'Connect an AI assistant over MCP', steps: [
+    {title: 'What MCP gives you', html: () => `
+      <p>The Model Context Protocol lets an AI assistant read the phone and, only if you allow it, make changes: modules, files, backups, power profiles, app use and Shizuku.</p>
+      <p>The endpoint is <span class="mono">http://${esc(lanIp())}:8800/mcp</span> on your network, or the Tailscale address when you are away.</p>`},
+    {title: 'Create a token', html: () => `
+      <ol><li>Open <b>MCP</b> and turn it on.</li>
+      <li>Create a token and copy it once. Treat it like a password.</li>
+      <li>Leave <b>Allow changes</b> off for a read-only assistant; turn it on only when you want writes.</li></ol>`},
+    {title: 'Connect a client', html: () => `
+      <p>In OpenCode, Claude Desktop, Cursor or another MCP client, add a remote HTTP server with the URL above and the header <span class="mono">Authorization: Bearer &lt;token&gt;</span>.</p>
+      <p>The MCP page shows copy-ready client snippets and the exact URL for this phone.</p>`},
+    {title: 'Tools for the new features', html: () => `
+      <p>Beyond the server and module tools, the assistant can read the power profile and app use, ask Shizuku for permission, start a backup and check its progress. Write tools appear only when <b>Allow changes</b> is on, and every call is written to the audit log.</p>`},
+    {title: 'Stay safe', html: () => `
+      <ul><li>Use a read-only token for browsing and a separate write token only when needed.</li>
+      <li>Review the audit log after an assistant session.</li>
+      <li>Revoke a token immediately if it leaks.</li></ul>`},
+  ]},
+  dock: {title: 'Read the dock status strip', steps: [
+    {title: 'What it is', html: () => `
+      <p>In the <b>Kiosk</b> dashboard layout, a thin strip sits above the dock. It shows the server's state without opening a page: update dot, running work, backup or download percentage, cluster size and whether this phone is the HA leader.</p>`},
+    {title: 'Turn it on', html: () => `
+      <ol><li>Open <b>Settings → Appearance → Customize…</b>.</li>
+      <li>Choose the <b>Kiosk</b> layout.</li>
+      <li>The dock and the status strip appear at the bottom. Rotate or resize the window to check the fit.</li></ol>`},
+    {title: 'What the colours mean', html: () => `
+      <ul><li><b>Orange, blinking:</b> an update is available.</li>
+      <li><b>Green:</b> everything is current.</li>
+      <li><b>Red:</b> the last check or update failed.</li>
+      <li><b>Percentage:</b> a backup or download is running.</li></ul>`},
+    {title: 'Check it', html: () => `
+      <p>Press <b>Check for updates</b> in the update card. The dot should blink orange when a release exists, then turn green after the update is installed. The strip is read-only; tap the dock icons to open a page.</p>`},
+  ]},
+  'encrypted-dns': {title: 'Serve DNS over HTTPS and TLS', steps: [
+    {title: 'What you get', html: () => `
+      <p>AdGuard Home can answer DNS over HTTPS (DoH) and DNS over TLS (DoT), and serve its admin page over HTTPS. Phone Server reuses the certificate Tailscale issues for the phone's <span class="mono">.ts.net</span> name, so no separate domain or certificate is needed.</p>
+      <p>Inside the phone: HTTPS and DoH on <span class="mono">8443</span>, DoT on <span class="mono">8854</span>. Plain DNS on <span class="mono">1053</span> keeps working.</p>`},
+    {title: 'Before you start', html: () => `
+      <ul><li>AdGuard Home is installed and running.</li>
+      <li>Tailscale is on and signed in.</li>
+      <li>In the ${ext('https://login.tailscale.com/admin/dns', 'Tailscale admin console, DNS')}, <b>MagicDNS</b> and <b>HTTPS Certificates</b> are enabled.</li></ul>
+      <p>Tailscale <b>Serve (tailnet)</b> publishes HTTPS/DoH on 443 and DoT on 853. In <b>Funnel</b> mode those mappings are not installed; use the direct ports 8443 and 8854 on the tailnet address.</p>`},
+    {title: 'Enable it', html: () => `
+      <ol><li>Open <b>Modules → AdGuard Home</b> and press <b>Encrypted DNS</b>.</li>
+      <li>Read the current state, then press <b>Enable</b>. AdGuard restarts and copies the cached Tailscale certificate.</li>
+      <li>Wait until the dialog says <b>On</b> and <b>listening</b>. The certificate line should say <b>ready</b>.</li></ol>`},
+    {title: 'Test DoH and DoT', html: () => `
+      <p><b>DoH:</b> in Chrome, Edge or Firefox, set Secure DNS to <b>Custom</b> and enter:</p>
+      <pre class="mono">https://${esc(tsDns() || '<phone>.ts.net')}:8443/dns-query</pre>
+      <p>Then open a site. If it resolves, DoH works. On Serve (tailnet) mode, drop <span class="mono">:8443</span> because it is published on 443.</p>
+      <p><b>DoT:</b> from a computer on the tailnet:</p>
+      <pre class="mono">openssl s_client -connect ${esc(tsDns() || '<phone>.ts.net')}:8854 -servername ${esc(tsDns() || '<phone>.ts.net')}</pre>
+      <p>The output should show <span class="mono">TLSv1.3</span> and the <span class="mono">.ts.net</span> certificate.</p>`},
+    {title: 'If it stays off', html: () => `
+      <ul><li><b>certs = false</b>: Tailscale has no cached certificate yet. Turn on HTTPS Certificates in the admin console, then re-apply.</li>
+      <li><b>listening = false</b>: open the AdGuard module log. The 1.0.10 release moved DoT from 8853 to 8854 because the app's own DoH listener already used 8853.</li>
+      <li><b>Browser warning</b>: check that you use the exact <span class="mono">.ts.net</span> name and that the certificate is ready.</li>
+      <li><b>Tailnet name fails but LAN ports work</b>: switch Tailscale from Funnel to Serve (tailnet), or use the direct ports.</li></ul>`},
+  ]},
   tunnel: {title: 'Set up Cloudflare Tunnel', steps: [
     {title: 'What you need', html: () => `
       <p>Cloudflare Tunnel gives your apps public addresses like <span class="mono">https://media.example.com</span>. The phone connects out to Cloudflare, so it works on mobile data and behind CGNAT, with no port forwarding and HTTPS included.</p>
@@ -3007,7 +3180,7 @@ git push -u origin main</pre>`},
       <ul><li>If the phone is off, devices pointed at it can't look up names. Turn off <b>Override DNS servers</b> in Tailscale (or the router setting) while it's away.</li>
       <li>Ads served from the same servers as the content (YouTube, for example) can't be blocked by DNS.</li>
       <li>Some apps and browsers use their own encrypted DNS and skip AdGuard Home. Turn that off in the browser's settings if you want it filtered too.</li>
-      <li>Encrypted DNS from AdGuard Home (DNS-over-HTTPS on 8443, DNS-over-TLS on 8853) needs a certificate for a domain, under <b>Settings → Encryption</b> in its web UI.</li></ul>`},
+      <li>Encrypted DNS from AdGuard Home (DNS-over-HTTPS on 8443, DNS-over-TLS on 8854) reuses the Tailscale certificate. Open the AdGuard card and press <b>Encrypted DNS</b>; see its setup guide for the certificate steps and the Funnel limitation.</li></ul>`},
   ]},
   vaultwarden: {title: 'Use Bitwarden with Vaultwarden', steps: [
     {title: 'Why Bitwarden requires HTTPS', html: () => `
@@ -6544,7 +6717,7 @@ function drawMcpSettings() {
 function drawMcpEndpoints() {
   const s = mcpx.s;
   setHTML($('#mcpEndpoints'), `<div class="card pad ipcam-stack"><div><div class="hint" style="margin-bottom:6px">Streamable HTTP (current clients)</div>${(s.urls || []).map(u => copyLine(u, 'Address copied')).join('') || '<div class="hint">No network address found.</div>'}</div>
-    ${s.tailscaleUrl ? `<div><div class="hint" style="margin-bottom:6px">Through Tailscale (HTTPS, from anywhere)</div>${copyLine(s.tailscaleUrl, 'Address copied')}<div class="hint" style="margin-top:6px">Replace <span class="mono">&lt;your-tailnet&gt;</span> with your tailnet’s name.</div></div>` : ''}
+    ${s.tailscaleUrl ? `<div><div class="hint" style="margin-bottom:6px">Through Tailscale (from anywhere on your tailnet)</div>${copyLine(s.tailscaleUrl, 'Address copied')}<div class="hint" style="margin-top:6px">Built from this phone's Tailscale name${s.tailscaleUrl.startsWith('https') ? '; Serve publishes the dashboard on HTTPS 443' : '; this is the direct port because Serve is off'}.</div></div>` : `<div class="hint">Tailscale is not connected, so only the addresses on this network are shown.</div>`}
     <details><summary class="hint" style="cursor:pointer">Older clients (HTTP + SSE, protocol 2024-11-05)</summary><div style="margin-top:8px">${(s.sseUrls || []).map(u => copyLine(u, 'Address copied')).join('')}</div></details>
     <div class="hint">Plain http:// on your home network is like the dashboard itself. From elsewhere, use Tailscale or a Cloudflare Tunnel that points at port 8800. Supported protocol versions: ${esc((s.versions || []).join(', '))}.</div></div>`);
   const tok = mcpx.tokenShown ? mcpx.token : '•'.repeat(24);
@@ -7891,6 +8064,7 @@ Object.assign(ACT, {
 });
 INP.rpName = t => { const el = $('#rpNamePrev .mono'); if (el) el.textContent = repeaterName(t.value); };
 registerPage('repeater', renderRepeater, 3000);
+registerPage('phone', renderPhone, 5000);
 
 
 // ---- IPCam and settings ----------------------------------------------------------------
@@ -7970,7 +8144,7 @@ async function renderConnections() {
   box.querySelectorAll('[data-conn-copy]').forEach(b => b.onclick = () => copyText(b.dataset.connCopy, 'Copied'));
 }
 
-/** Settings → Power: the four profiles plus the apps that used the battery in the last day. */
+/** Phone control → Power: the four profiles plus the apps that used the battery in the last day. */
 async function renderPower() {
   const box = $('#powerBox');
   if (!box) return;
@@ -7990,24 +8164,32 @@ async function renderPower() {
   const missing = (s.needsShizuku || []).length
     ? `<div class="notice wrap">${icon('alert')}<span>This profile also changes ${esc((s.needsShizuku || []).join(', '))}. That part needs Shizuku; the server-side part already applied.</span></div>` : '';
   const usage = !a.access
-    ? `<div class="notice wrap">${icon('alert')}<span>Android only reveals app use after you grant <b>Usage access</b>.</span><button class="btn sm" data-power-usage="1">Allow usage access</button></div>`
+    ? `<div class="notice wrap">${icon('alert')}<span>Android only reveals app use after you grant <b>Usage access</b>. Tap the button, then open the notification on the phone.</span><button class="btn sm" data-power-usage="1">Allow usage access</button></div>`
     : (a.apps || []).length ? (a.apps || []).map(x => `<div class="conn-row">
         <span class="dot ${x.system ? 'starting' : 'running'}"></span>
         <div class="grow"><b>${esc(x.name)}</b><div class="hint mono">${esc(x.package)}</div></div>
         <span class="chip">${esc(x.time)}</span>
-        ${x.system ? '' : `<button class="btn ghost sm" data-power-app="${esc(x.package)}" data-power-do="rare">Limit</button>
-        <button class="btn ghost sm danger" data-power-app="${esc(x.package)}" data-power-do="stop">Stop</button>`}
-        <button class="btn ghost sm" data-power-app="${esc(x.package)}" data-power-do="open">Info</button>
+        <span class="row" style="gap:4px;flex-wrap:wrap">
+          ${x.system ? '' : `<button class="btn ghost sm" data-power-app="${esc(x.package)}" data-power-do="rare">Limit</button>
+          <button class="btn ghost sm danger" data-power-app="${esc(x.package)}" data-power-do="stop">Stop</button>`}
+          <button class="btn ghost sm" data-power-app="${esc(x.package)}" data-power-do="open">Info</button>
+        </span>
       </div>`).join('') : `<div class="hint">No app used the screen for more than a minute in the last 24 hours.</div>`;
   setHTML(box, `<div class="stack">
-    <div class="row" style="flex-wrap:wrap"><span class="badge running">${esc(PowerCoreTitle(s.profile))}</span>
+    <div class="chips"><span class="badge running">${esc(PowerCoreTitle(s.profile))}</span>
       <span class="chip">${icon('pulse')}${esc(bat)}</span>
       <span class="chip">Battery saver: ${s.batterySaver ? 'on' : 'off'}</span>
       <span class="chip">Usage access: ${s.usageAccess ? 'allowed' : 'not allowed'}</span>
       <span class="chip">Shizuku: ${esc(s.shizuku?.state || 'missing')}</span></div>
     ${missing}${profiles}
-    <div class="hint" style="margin-top:6px"><b>App use · last 24 hours.</b> “Limit” puts a background app in Android's rare bucket; “Stop” force-stops it. Both need Shizuku to be reliable.</div>
+    <div class="section-head" style="margin:4px 0 0"><h2 style="font-size:calc(15px * var(--fs))">App use · last 24 hours</h2></div>
+    <div class="hint">“Limit” puts a background app in Android's rare bucket; “Stop” force-stops it. Both need Shizuku to be reliable.</div>
     ${usage}
+    <div class="row" style="flex-wrap:wrap;gap:8px">
+      <button class="btn ghost sm" type="button" data-power-usage="1">${a.access ? 'Usage access settings' : 'Allow usage access'}</button>
+      <button class="btn ghost sm" type="button" data-power-refresh="1">${icon('sync')}Refresh</button>
+      <button class="btn ghost sm" type="button" data-act="guide" data-id="phone">${icon('book')}Setup guide</button>
+    </div>
   </div>`);
   box.querySelectorAll('[data-power-profile]').forEach(b => b.onclick = async () => {
     b.disabled = true;
@@ -8018,10 +8200,11 @@ async function renderPower() {
       renderPower();
     } catch (e) { toast(e.message, true); b.disabled = false; }
   });
-  box.querySelector('[data-power-usage]')?.addEventListener('click', async () => {
+  box.querySelectorAll('[data-power-usage]').forEach(b => b.onclick = async () => {
     try { const r = await api('power/usage', {method: 'POST'}); toast(r.message || 'Check the phone notification'); }
     catch (e) { toast(e.message, true); }
   });
+  box.querySelector('[data-power-refresh]')?.addEventListener('click', () => renderPower());
   box.querySelectorAll('[data-power-app]').forEach(b => b.onclick = async () => {
     const pkg = b.dataset.powerApp, act = b.dataset.powerDo;
     if (act === 'stop' && !await ask({title: 'Force-stop this app?', text: `${pkg} stops now. Android may restart it later; its data is kept.`, confirm: 'Stop', danger: true})) return;
@@ -8036,7 +8219,7 @@ function PowerCoreTitle(id) {
   return ({extreme: 'Ultimate', balanced: 'Balanced', saver: 'Battery saver', max: 'Maximum saver'})[id] || id;
 }
 
-/** Settings → Shizuku: install/start/grant path, and what the grant unlocks. */
+/** Phone control → Shizuku: install/start/grant path, and what the grant unlocks. */
 async function renderShizuku() {
   const box = $('#shizukuBox');
   if (!box) return;
@@ -8046,25 +8229,51 @@ async function renderShizuku() {
     return;
   }
   const state = s.state;
-  const badge = state === 'ready' ? `<span class="badge running">Connected${s.uid === 0 ? ' as root' : s.uid === 2000 ? ' as ADB shell' : ''}</span>`
-    : state === 'permission' ? `<span class="badge starting">Permission needed</span>`
-    : state === 'stopped' ? `<span class="badge backoff">Shizuku is stopped</span>` : `<span class="badge">Not installed</span>`;
+  const stateText = {ready: 'Connected', permission: 'Permission needed', stopped: 'Stopped', missing: 'Not installed'}[state] || state;
+  const stateClass = {ready: 'running', permission: 'starting', stopped: 'backoff', missing: ''}[state] || '';
   const body = state === 'ready'
-    ? `<div class="hint">Phone Server can now force-stop apps, change standby buckets, apply battery saver/brightness and install its own APK updates silently. Your data stays on the phone; nothing leaves it.</div>`
+    ? `<div class="hint"><b>What the grant unlocks:</b></div>
+       <ul class="hint" style="margin:0;padding-left:18px;display:grid;gap:4px">
+         <li>Real force-stop and standby limits in <b>App use</b>.</li>
+         <li>Battery saver, screen brightness and fixed performance in <b>Power profiles</b>.</li>
+         <li>Silent APK updates, without Android's install confirmation.</li>
+       </ul>`
     : state === 'permission'
-      ? `<div class="hint">Tap below; Shizuku shows its own permission dialog. This is the only permission Phone Server asks Shizuku for.</div>
-         <div class="row"><button class="btn primary" data-shizuku="grant">Grant Shizuku permission</button></div>`
+      ? `<div class="hint">Shizuku is running but Phone Server has no permission yet. Tap <b>Grant permission</b>; Shizuku shows its own dialog, and this is the only permission Phone Server asks it for.</div>`
       : state === 'stopped'
-        ? `<div class="hint">Open Shizuku and start it. On Android 11+ it can start itself with Wireless debugging; on older phones start it once from a computer with <span class="mono">adb shell sh /storage/emulated/0/Android/data/moe.shizuku.privileged.api/start.sh</span>.</div>`
-        : `<div class="hint">Install Shizuku, start it over Wireless debugging, then come back here.</div>
-           <a class="btn primary" href="${esc(s.download)}" target="_blank" rel="noopener">${icon('download')}Get Shizuku</a>`;
-  setHTML(box, `<div class="stack"><div class="row" style="flex-wrap:wrap">${badge}
-      <span class="chip">Version ${s.version || '—'}</span>${s.error ? `<span class="chip">${esc(s.error)}</span>` : ''}
-      <button class="btn ghost sm" data-shizuku="refresh">Re-check</button>
-      <a class="btn ghost sm" href="#modules">Module list</a></div>
+        ? `<div class="hint">Shizuku is installed but not running. Open it and start it; on Android 11+ it can start itself with Wireless debugging. If it asks for a computer, run this once from ADB:</div>
+           <pre class="mono" style="margin:0;overflow:auto;white-space:pre-wrap">adb shell sh /storage/emulated/0/Android/data/moe.shizuku.privileged.api/start.sh</pre>`
+        : `<div class="hint">Install Shizuku, start it over Wireless debugging, grant Phone Server permission, then come back and check again.</div>`;
+  const actions = [];
+  if (state === 'missing') {
+    actions.push(`<a class="btn primary" href="${esc(s.download)}" target="_blank" rel="noopener">${icon('download')}Get Shizuku</a>`);
+  } else {
+    actions.push(`<button class="btn" type="button" data-shizuku="open">${icon('external')}Open Shizuku</button>`);
+  }
+  if (state === 'permission') actions.push(`<button class="btn primary" type="button" data-shizuku="grant">Grant permission</button>`);
+  actions.push(`<button class="btn ghost" type="button" data-shizuku="refresh">${icon('sync')}Check again</button>`);
+  actions.push(`<button class="btn ghost" type="button" data-act="guide" data-id="shizuku">${icon('book')}Setup guide</button>`);
+  setHTML(box, `<div class="stack">
+    <div class="conn-row" style="border-bottom:0;padding-bottom:0">
+      <span class="dot ${stateClass}"></span>
+      <div class="grow"><b>Shizuku</b><div class="hint">Optional shell bridge for actions Android reserves for ADB.</div></div>
+      <span class="badge ${stateClass}">${esc(stateText)}${state === 'ready' && s.uid === 0 ? ' as root' : state === 'ready' && s.uid === 2000 ? ' as ADB shell' : ''}</span>
+    </div>
+    <div class="chips"><span class="chip">Version ${esc(s.version || '—')}</span>${state === 'ready' && s.uid >= 0 ? `<span class="chip">UID ${s.uid}</span>` : ''}</div>
     ${body}
-    <div class="hint">Optional: without Shizuku, Phone Server still works; updates use Android's installer and app actions fall back to normal Android APIs.</div></div>`);
+    ${s.error ? `<div class="notice wrap">${icon('alert')}<span>${esc(s.error)}</span></div>` : ''}
+    <div class="row ipcam-actions">${actions.join('')}</div>
+    <div class="hint">Optional: without Shizuku, Phone Server still works. Updates use Android's installer and app actions fall back to normal Android APIs.</div>
+  </div>`);
   box.querySelector('[data-shizuku="refresh"]')?.addEventListener('click', () => renderShizuku());
+  box.querySelector('[data-shizuku="open"]')?.addEventListener('click', async (ev) => {
+    ev.currentTarget.disabled = true;
+    try {
+      const r = await api('shizuku/open', {method: 'POST'});
+      toast(r.message || 'Check the phone to open Shizuku', r.ok === false);
+    } catch (e) { toast(e.message, true); }
+    ev.currentTarget.disabled = false;
+  });
   box.querySelector('[data-shizuku="grant"]')?.addEventListener('click', async (ev) => {
     ev.currentTarget.disabled = true;
     try {
@@ -8081,11 +8290,14 @@ async function renderShizuku() {
   });
 }
 
+/** Phone control: power, app use and the optional Shizuku bridge in one category. */
+async function renderPhone() {
+  await Promise.all([renderPower(), renderShizuku()]);
+}
+
 async function renderSettings() {
   renderUpdate();
   renderEmergency();
-  renderPower();
-  renderShizuku();
   renderConnections();
   if (settingsLoaded) return;
   try {

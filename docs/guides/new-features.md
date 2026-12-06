@@ -1,4 +1,4 @@
-# New features, explained (1.0.8 – 1.0.10)
+# New features, explained (1.0.8 – 1.0.11)
 
 This guide covers the features added after 1.0.7: what each one does, when it helps, what it needs,
 and how to check that it is working. It is written for the person using the phone, not for the
@@ -23,8 +23,8 @@ Balanced for normal use; Battery saver or Maximum saver on a small battery or du
 ADB grant. Without it, the dashboard still dims the screen, but Android's own power settings are
 left alone.
 
-**How to check it:** open **Settings → Power** and pick a profile. The phone applies it
-immediately. Change the brightness in the table above and confirm the screen follows.
+**How to check it:** open **Phone control** (sidebar → Devices) and pick a profile. The phone
+applies it immediately. Change the brightness in the table above and confirm the screen follows.
 
 ## App use and screen time
 
@@ -52,8 +52,10 @@ every feature that uses it has a fallback.
 **What it needs:** the Shizuku app installed, Shizuku started after each reboot, and the permission
 granted to Phone Server. Shizuku itself uses wireless debugging on Android 11+; no root is needed.
 
-**How to check it:** open **Settings → Shizuku**. It should say *running* and *granted*. If it says
-*stopped*, open Shizuku and start it, then press **Grant** again.
+**How to check it:** open **Phone control → Shizuku**. It should say **Connected** and show a
+version and UID. If it says **Stopped**, press **Open Shizuku**, start it, then press **Check
+again**. If it says **Permission needed**, press **Grant permission**. On Android 13+ the Open
+button may post a notification instead of jumping to the app; tap that notification.
 
 ## Backups and save-where
 
@@ -67,9 +69,9 @@ phone.
 **What it needs:** free storage for the backup plus the original data. Large libraries can take a
 while; keep the app open or the server in the foreground.
 
-**How to check it:** open **Backup**, press **Create backup**, choose a folder, and watch the
-percentage. After it finishes, the file appears in the folder you chose. Restore it on a test phone
-before relying on it.
+**How to check it:** open **Settings → Backup & restore**, press **Save full backup…**, choose a
+folder, and watch the percentage. After it finishes, the file appears in the folder you chose.
+Restore it on a test phone before relying on it.
 
 ## Dock status strip
 
@@ -84,9 +86,10 @@ opening the dashboard:
 
 **When to use it:** the phone is on a stand and you want a glanceable status.
 
-**What it needs:** Dock mode. Updates still work normally without it.
+**What it needs:** the **Kiosk** layout (Settings → Appearance → Customize…). Updates still work
+normally without it.
 
-**How to check it:** open Dock mode, then trigger **Check for updates** in the dashboard. The dot
+**How to check it:** choose Kiosk, then trigger **Check for updates** in the dashboard. The dot
 should blink orange if an update exists and turn green after it is installed.
 
 ## Module categories
@@ -159,8 +162,13 @@ Shizuku actions and start a backup, in addition to the existing server, module a
 **What it needs:** MCP enabled, a bearer token, and for shell-level actions the same Shizuku grant as
 the dashboard. Write tools are disabled unless **Allow MCP writes** is on.
 
-**How to check it:** call `tools/list` against `POST /mcp` and look for the power, app, Shizuku and
-backup tools. A read-only token should be refused for write tools.
+**How to check it:** open **MCP → Server addresses**. The Tailscale line is built from this phone's
+real `.ts.net` name, so it is copy-ready; it does not contain a placeholder. Call `tools/list`
+against `POST /mcp` and look for the power, app, Shizuku and backup tools. A read-only token should
+be refused for write tools.
+
+**Command tool notes:** `run_command` runs in the `scratch` project when `project` is omitted, and
+accepts `timeout` or `timeoutSec` in seconds. Run `list_projects` first if you want another project.
 
 ## High availability (HA)
 
@@ -176,6 +184,14 @@ password on each. HA does not replicate every app's data; it coordinates which n
 **How to check it:** open **Cluster**, confirm one node is the leader, then stop the server on the
 leader. Another node should take over within the timeout. Start the first phone again and confirm it
 rejoins without two leaders.
+
+## In-dashboard setup guides
+
+The same explanations are available inside the dashboard, in the existing step-by-step dialog:
+**Phone control → Setup guide**, **Shizuku → Setup guide**, **Backup & restore → How backups
+work**, **Modules → Categories**, **Cluster → How failover works**, **MCP → Setup guide**,
+**Settings → Appearance → Dock strip**, and **AdGuard → Encrypted DNS → Setup guide**. Each opens
+a short English guide with what the feature does, what it needs, and how to check it.
 
 ## Where to ask for help
 

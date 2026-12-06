@@ -267,6 +267,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             r.method == "GET" && seg == listOf("shizuku") -> Response.json(ShizukuBridge.status(ctx))
             r.method == "POST" && seg == listOf("shizuku", "grant") ->
                 ShizukuBridge.requestPermission()?.let { Response.error(409, it) } ?: Response.ok()
+            r.method == "POST" && seg == listOf("shizuku", "open") -> Response.json(ShizukuBridge.open(ctx))
             r.method == "POST" && seg == listOf("backup", "restore") -> restore(r)
             r.method == "GET" && seg.size == 3 && seg[0] == "modules" && seg[2] == "connection" -> moduleConnection(seg[1])
             r.method == "POST" && seg.size == 3 && seg[0] in setOf("modules", "deploys") && seg[2] == "move" -> startMove(seg[0], seg[1], r)

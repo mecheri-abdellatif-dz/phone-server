@@ -106,6 +106,19 @@ class McpCoreTest {
         val e = JSONObject().put("type", "object").put("properties", JSONObject().put("m", JSONObject().put("type", "string").put("enum", JSONArray().put("a"))))
         assertNull(McpCore.validate(e, JSONObject().put("m", "a")))
         assertNotNull(McpCore.validate(e, JSONObject().put("m", "b")))
+        val run = McpCore.TOOLS.first { it.name == "run_command" }.schema
+        assertNull(McpCore.validate(run, JSONObject().put("command", "pwd")))
+        assertNull(McpCore.validate(run, JSONObject().put("command", "pwd").put("project", "scratch").put("timeout", 30)))
+        assertNull(McpCore.validate(run, JSONObject().put("command", "pwd").put("timeoutSec", 30)))
+        assertNotNull(McpCore.validate(run, JSONObject()))
+        assertNotNull(McpCore.validate(run, JSONObject().put("command", "pwd").put("timeout", 0)))
+    }
+
+    @Test fun tailscaleMcpUrlUsesTheRealNodeName() {
+        assertEquals("https://phone.tail1234.ts.net/mcp", McpCore.tailscaleUrl("phone.tail1234.ts.net.", "tailnet", 8800))
+        assertEquals("https://phone.tail1234.ts.net/mcp", McpCore.tailscaleUrl("phone.tail1234.ts.net", "funnel", 8800))
+        assertEquals("http://phone.tail1234.ts.net:8800/mcp", McpCore.tailscaleUrl("phone.tail1234.ts.net", "off", 8800))
+        assertNull(McpCore.tailscaleUrl("", "tailnet", 8800))
     }
 
     @Test fun tokensCompareExactly() {

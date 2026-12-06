@@ -233,13 +233,17 @@ class Mcp(
     private fun settings(): JSONObject {
         val port = cfg.dashboardPort
         val hosts = Device(ctx).ips.map { if (':' in it) "[$it]" else it }
+        val dns = if (cfg.tailscaleEnabled) {
+            runCatching { Tailscale(Paths(ctx), cfg).status().optString("dnsName") }.getOrDefault("")
+        } else ""
+        val tailscaleUrl = McpCore.tailscaleUrl(dns, cfg.tailscaleServe, port)
         return JSONObject()
             .put("enabled", cfg.mcpEnabled)
             .put("allowWrite", cfg.mcpAllowWrite)
             .put("versions", JSONArray(McpCore.VERSIONS))
             .put("urls", JSONArray(hosts.map { "http://$it:$port/mcp" }))
             .put("sseUrls", JSONArray(hosts.map { "http://$it:$port/mcp/sse" }))
-            .put("tailscaleUrl", if (cfg.tailscaleEnabled && cfg.tailscaleServe != "off") "https://${cfg.tailscaleHostname}.<your-tailnet>.ts.net/mcp" else JSONObject.NULL)
+            .put("tailscaleUrl", tailscaleUrl ?: JSONObject.NULL)
             .put("tools", JSONArray().apply { McpCore.TOOLS.forEach { put(JSONObject().put("name", it.name).put("title", it.title).put("write", it.write)) } })
     }
 
@@ -380,7 +384,8 @@ class Mcp(
         ).toString()
         "search_project" -> projects.search(a.getString("project"), a.getString("query"), a.optInt("maxResults", 100)).toString()
         "run_command" -> projects.exec(
-            a.getString("project"), a.getString("command"), a.optLong("timeoutSec", 120),
+            a.optString("project").ifBlank { "scratch" }, a.getString("command"),
+            if (a.has("timeoutSec")) a.optLong("timeoutSec", 120) else a.optLong("timeout", 120),
         ).toString()
         "git" -> projects.git(
             a.getString("project"), a.getString("action"), a.optString("args"),

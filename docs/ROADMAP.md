@@ -29,6 +29,7 @@ Status: `[x]` done, `[~]` partial, `[ ]` to do.
 ## MCP (AI control) & OpenCode
 - [x] Core tools (status, services, modules, deploys, files, diagnostics, settings, jobs, audit, updates, module_action, restart_server, emergency).
 - [x] Developer workspace: list/read/write/patch/search, `run_command` in Alpine, `git`; optional shared projects folder.
+- [x] MCP card shows the real Tailscale `.ts.net` address (direct HTTP port when Serve is off) instead of a `<your-tailnet>` placeholder; `run_command` defaults to `scratch` and accepts `timeout` (1.0.11).
 - [x] Resources + prompts (projects, README, services, modules; review_changes, fix_failing_tests).
 - [x] Write settings and update preferences (`set_settings`, `set_update_prefs`).
 - [ ] Separate developer token scope / per-project tokens.
@@ -37,7 +38,7 @@ Status: `[x]` done, `[~]` partial, `[ ]` to do.
 ## Phone control & security
 - [x] App consumption control: four power profiles, UsageStats app list, screen time, standby buckets, force-stop and app-info actions (1.0.8).
 - [ ] Device Admin (lock/wipe/password); optional Device Owner (needs a factory-reset phone).
-- [~] Phone control lives in Settings → Power & app use, Shizuku and Services & connections (1.0.8); a dedicated top-level screen is still to do.
+- [x] Dedicated **Phone control** page under Devices: power profiles, app use and Shizuku moved out of Settings; Settings keeps server preferences and Services & connections (1.0.11).
 - [x] Shizuku (optional `dev.rikka.shizuku:api` 13.1.5): status/permission card, shell actions, silent install with fallback; untested on a physical phone (1.0.8).
 - [x] MCP audit log and a write-token gate.
 - [x] MCP power, app-use, Shizuku and backup tools (`power_status`, `set_power_profile`, `app_usage`, `app_control`, `shizuku_status`, `shizuku_grant`, `backup_status`, `backup_make`).
@@ -64,7 +65,8 @@ Status: `[x]` done, `[~]` partial, `[ ]` to do.
 - [x] Settings → Services & connections: dashboard/SSH/web/Tailscale/tunnel/MCP/cluster/DNS/backup addresses, state dots, copy buttons (1.0.8).
 
 ## Guides & explanation
-- [~] A user-facing guide and a short in-dashboard explanation for every 1.0.8/1.0.9 addition: power profiles and app use, Shizuku (what it unlocks, safety, fallback), backup progress and save-where, dock strip colours and percentages, module categories and filter, encrypted DNS (HTTPS/DoH/DoT, certificate steps, limits), the five new modules, the MCP power/app/Shizuku/backup tools and HA. Each one says what it does, when to use it, what it needs and how to check it. `docs/guides/new-features.md` now ships; short in-dashboard notes and the Arabic translation are still open (requested 6 December 2026).
+- [x] English in-dashboard step-by-step guides for the 1.0.8–1.0.11 additions: phone control, Shizuku (what it unlocks, safety, fallback), backup save-where and progress, dock strip colours, module categories, encrypted DNS (HTTPS/DoH/DoT, certificate steps, limits, DoT 8854), HA and MCP. Each says what it does, when to use it, what it needs and how to check it. `docs/guides/new-features.md` matches them (1.0.11).
+- [~] Arabic for every in-dashboard guide and the public guide pages, with RTL/phone-fit; the Android app is translated, the web guides remain English (requested 6 December 2026).
 
 ## Update experience
 - [x] Update center: notifications, auto-download, download-then-install, triggers, MCP `list_updates`.

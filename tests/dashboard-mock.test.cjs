@@ -382,6 +382,7 @@ test('mock covers power profiles, app use, Shizuku grants and backup progress', 
   assert.ok(usage.data.apps.some(a => a.package === 'dev.homedroid'));
   assert.equal((await f.request('power/usage', 'POST')).status, 200);
 
+  assert.equal((await f.request('shizuku/open', 'POST')).status, 200);
   const shizuku = await f.request('shizuku/grant', 'POST');
   assert.equal(shizuku.status, 200);
   assert.equal(shizuku.data.granted, true);

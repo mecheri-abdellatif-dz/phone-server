@@ -303,7 +303,7 @@ function mcpState() {
 function mcpRoute(x, p, s, method, b, res, send) {
   const m = x.mcp, a = s.join('/');
   const settings = () => ({enabled: m.enabled, allowWrite: m.allowWrite, versions: ['2025-06-18', '2025-03-26', '2024-11-05'], urls: ['http://192.168.1.20:8800/mcp', 'http://100.101.102.103:8800/mcp'],
-    sseUrls: ['http://192.168.1.20:8800/mcp/sse', 'http://100.101.102.103:8800/mcp/sse'], tailscaleUrl: 'https://homedroid.<your-tailnet>.ts.net/mcp', tools: MCP_TOOLS.map(([name, title, write]) => ({name, title, write: !!write}))});
+    sseUrls: ['http://192.168.1.20:8800/mcp/sse', 'http://100.101.102.103:8800/mcp/sse'], tailscaleUrl: 'https://phone-server-p.tail3d28bc.ts.net/mcp', tools: MCP_TOOLS.map(([name, title, write]) => ({name, title, write: !!write}))});
   if (a === 'settings') {
     if (method === 'POST') { for (const k of ['enabled', 'allowWrite']) if (k in b) { if (typeof b[k] !== 'boolean') fail(400, `${k} must be true or false`); m[k] = b[k]; } }
     return send(res, settings());
@@ -776,6 +776,7 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
   if (area === 'shizuku') {
     if (method === 'GET' && !rest.length) return send(res, {state: x.shizuku, version: '13.1.5', uid: 2000, granted: x.shizuku === 'ready', error: null, download: 'https://shizuku.rikka.app/download/'});
     if (method === 'POST' && rest[0] === 'grant') { x.shizuku = 'ready'; return send(res, {granted: true}); }
+    if (method === 'POST' && rest[0] === 'open') return send(res, {ok: true, message: 'Shizuku opened on the phone'});
     return false;
   }
   if (area === 'backup') {

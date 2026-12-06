@@ -68,7 +68,21 @@ test('resizing to desktop restores persistent navigation and unlocks the page', 
 test('each page has one navigation entry, including optional cameras, and no bottom tab bar', () => {
   assert.ok(!html.includes('class="tabbar"'));
   const nav = html.match(/<nav class="nav"[\s\S]*?<\/nav>/)[0];
-  for (const page of ['overview', 'modules', 'deploys', 'files', 'ssh', 'ai', 'camera', 'cameras', 'cluster', 'settings']) {
+  for (const page of ['overview', 'modules', 'deploys', 'files', 'ssh', 'ai', 'camera', 'cameras', 'phone', 'cluster', 'settings']) {
     assert.equal((nav.match(new RegExp(`data-tab="${page}"`, 'g')) || []).length, 1);
   }
+});
+test('phone control owns power and Shizuku, and the new features have setup guides', () => {
+  const phone = html.match(/<section data-view="phone"[\s\S]*?<\/section>/)[0];
+  const settings = html.match(/<section data-view="settings"[\s\S]*?<\/section>/)[0];
+  assert.match(phone, /id="powerBox"/);
+  assert.match(phone, /id="shizukuBox"/);
+  assert.doesNotMatch(settings, /id="powerBox"|id="shizukuBox"/, 'power and Shizuku no longer live in Settings');
+  assert.match(html, /data-shizuku="open"/);
+  assert.match(html, /data-shizuku="grant"/);
+  assert.match(html, /data-act="guide" data-id="shizuku"/);
+  for (const id of ['phone', 'shizuku', 'backup', 'modules', 'ha', 'mcp', 'dock', 'encrypted-dns']) {
+    assert.ok(html.includes(`\n  ${id}: {title:`) || html.includes(`\n  '${id}': {title:`), `missing in-dashboard guide: ${id}`);
+  }
+  assert.ok(!html.includes('<your-tailnet>'), 'MCP must show the real Tailscale address, not a placeholder');
 });
