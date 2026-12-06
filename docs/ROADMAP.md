@@ -63,6 +63,9 @@ Status: `[x]` done, `[~]` partial, `[ ]` to do.
 - [x] Dock status strip: blinking orange when an update is waiting, green when current, red on failure, plus app/tool download and backup progress, cluster size and HA leader state (1.0.8).
 - [x] Settings → Services & connections: dashboard/SSH/web/Tailscale/tunnel/MCP/cluster/DNS/backup addresses, state dots, copy buttons (1.0.8).
 
+## Guides & explanation
+- [ ] A user-facing guide and a short in-dashboard explanation for every 1.0.8/1.0.9 addition: power profiles and app use, Shizuku (what it unlocks, safety, fallback), backup progress and save-where, dock strip colours and percentages, module categories and filter, encrypted DNS (HTTPS/DoH/DoT, certificate steps, limits), the five new modules, the MCP power/app/Shizuku/backup tools and HA. Each one says what it does, when to use it, what it needs and how to check it works (open; requested 6 December 2026).
+
 ## Update experience
 - [x] Update center: notifications, auto-download, download-then-install, triggers, MCP `list_updates`.
 - [x] v1.0.8 release assets verified (APK, llama runtimes, desktop bundles, SHA256SUMS); the phone updater resolves 1.0.8 and downloads the signed APK (1.0.8).
