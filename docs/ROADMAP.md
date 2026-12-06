@@ -61,11 +61,14 @@ Status: `[x]` done, `[~]` partial, `[ ]` to do.
 - [~] Arabic for the web dashboard, the website **and every guide page** (in-dashboard setup guides and the public guides), with a full RTL/phone-fit pass (open; English remains the base catalogue).
 - [x] Cloudflare Solver card fits phones; update card shows what's new.
 - [x] Module catalog sorted by category with a category filter and search (1.0.8).
+- [x] Module categories are declared once in `apps.json`: the dashboard, the module filter and the Android app library group the same way, with category headings that hide when a search or filter empties them (1.0.12).
+- [x] Sidebar/split navigation uses one remembered accordion group, and Settings is split into Server, Appearance, Updates, Backup and Recovery tabs with direct `#settings/<tab>` links (1.0.12).
+- [x] Direct Share page: Phone Server brand, one custom **Choose files** control, selection summary, visible one-time-invitation fallback when discovery is unavailable, informational LAN-only note, and same-tab opening in the Android WebView (1.0.12).
 - [x] Dock status strip: blinking orange when an update is waiting, green when current, red on failure, plus app/tool download and backup progress, cluster size and HA leader state (1.0.8).
 - [x] Settings → Services & connections: dashboard/SSH/web/Tailscale/tunnel/MCP/cluster/DNS/backup addresses, state dots, copy buttons (1.0.8).
 
 ## Guides & explanation
-- [x] English in-dashboard step-by-step guides for the 1.0.8–1.0.11 additions: phone control, Shizuku (what it unlocks, safety, fallback), backup save-where and progress, dock strip colours, module categories, encrypted DNS (HTTPS/DoH/DoT, certificate steps, limits, DoT 8854), HA and MCP. Each says what it does, when to use it, what it needs and how to check it. `docs/guides/new-features.md` matches them (1.0.11).
+- [x] English in-dashboard step-by-step guides for the 1.0.8–1.0.11 additions: phone control, Shizuku (what it unlocks, safety, fallback), backup save-where and progress, dock strip colours, module categories, encrypted DNS (HTTPS/DoH/DoT, certificate steps, limits, DoT 8854), HA and MCP. Each says what it does, when to use it, what it needs and how to check it. `docs/guides/new-features.md` matches them (1.0.11) and now also covers the 1.0.12 navigation groups, Settings tabs, `apps.json` categories and Direct Share invitation fallback.
 - [~] Arabic for every in-dashboard guide and the public guide pages, with RTL/phone-fit; the Android app is translated, the web guides remain English (requested 6 December 2026).
 
 ## Update experience

@@ -1,9 +1,10 @@
 # Modules inventory — what can run on Phone Server
 
 Research snapshot of modules that can run as supervised foreground processes in Phone Server's
-Alpine/proot guest. It covers the 19 shipped modules, 19 candidates worth adding, and the ideas
+Alpine/proot guest. It covers the 24 shipped modules, 19 candidates worth adding, and the ideas
 that should not be added. This is input for `docs/ROADMAP.md`; it changes no code, catalog entry
-or test.
+or test. Each shipped app declares its `category` in `apps.json`, which is the single source of
+truth for the dashboard headings, the category filter and the Android app library.
 
 ## How to read this
 

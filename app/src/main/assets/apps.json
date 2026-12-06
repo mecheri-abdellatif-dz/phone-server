@@ -1,6 +1,7 @@
 [
   {
     "id": "jellyfin",
+    "category": "media",
     "name": "Jellyfin",
     "description": "Stream your movies, shows and music to any device. Uses the phone's hardware video encoder.",
     "port": 8096,
@@ -42,6 +43,7 @@
   },
   {
     "id": "qbittorrent",
+    "category": "media",
     "name": "qBittorrent",
     "description": "Torrent client. Downloads go to the media library's Downloads folder, in order (stream while downloading), and keep seeding. Add from SSH: torrent 'magnet:?…'",
     "port": 8081,
@@ -75,6 +77,7 @@
   },
   {
     "id": "aria2",
+    "category": "media",
     "name": "aria2",
     "description": "Lightweight torrent client, about 10 MB of memory: an alternative to qBittorrent with no web page of its own. Downloads go to the media library's Downloads folder and seed to a ratio of 1. Radarr, Sonarr and Prowlarr use it through its RPC on port 6800; add from SSH: torrent 'magnet:?…'",
     "port": 6800,
@@ -106,6 +109,7 @@
   },
   {
     "id": "prowlarr",
+    "category": "media",
     "name": "Prowlarr",
     "description": "Keeps your torrent indexers in one place and hands them to Radarr and Sonarr, so you add each site once. Connected to Radarr, Sonarr and qBittorrent automatically.",
     "port": 9696,
@@ -142,6 +146,7 @@
   },
   {
     "id": "radarr",
+    "category": "media",
     "name": "Radarr",
     "description": "Finds, downloads and files movies for you. Sends downloads to qBittorrent and files finished movies in Movies, which Jellyfin shows as its own library.",
     "port": 7878,
@@ -178,6 +183,7 @@
   },
   {
     "id": "sonarr",
+    "category": "media",
     "name": "Sonarr",
     "description": "Does the same for TV: watches for new episodes, downloads them with qBittorrent and files them by show and season in Shows, a Jellyfin library. This is Sonarr 5, Sonarr's test release: version 4 can't run on Android.",
     "port": 8989,
@@ -218,6 +224,7 @@
   },
   {
     "id": "seerr",
+    "category": "media",
     "name": "Jellyseerr (Seerr)",
     "description": "A friendly page for finding movies and shows and asking for them; requests go to Radarr and Sonarr. Jellyseerr is now called Seerr. Sign in with your Jellyfin account; Radarr and Sonarr are added for you after that.",
     "port": 5055,
@@ -277,6 +284,7 @@
   },
   {
     "id": "homeassistant",
+    "category": "home",
     "name": "Home Assistant",
     "description": "Home automation hub. Network and cloud integrations work; USB radios and Bluetooth need root.",
     "port": 8123,
@@ -304,6 +312,7 @@
   },
   {
     "id": "mosquitto",
+    "category": "home",
     "name": "Eclipse Mosquitto",
     "description": "MQTT broker for Home Assistant, Zigbee2MQTT and other smart home devices.",
     "port": 18830,
@@ -318,6 +327,7 @@
   },
   {
     "id": "immich",
+    "category": "media",
     "name": "Immich",
     "description": "Photo and video backup with the Immich phone apps. Face and object recognition are off: too heavy for phones.",
     "port": 2283,
@@ -408,6 +418,7 @@
   },
   {
     "id": "adguard",
+    "category": "security",
     "name": "AdGuard Home",
     "description": "Network-wide ad and tracker blocking. DNS on port 1053; devices on your tailnet can use the phone as their DNS server directly. Blocklists, statistics and a query log in its web UI.",
     "port": 3000,
@@ -436,6 +447,7 @@
   },
   {
     "id": "stalwart",
+    "category": "mail",
     "name": "Mail server (Stalwart)",
     "description": "Your own email: SMTP, IMAP and JMAP with a web admin. Open Mail in the dashboard for the setup wizard, the DNS records to add and the settings for your mail apps. Home internet connections often block port 25; read the mail guide first.",
     "port": 8825,
@@ -465,6 +477,7 @@
   },
   {
     "id": "syncthing",
+    "category": "files",
     "name": "Syncthing",
     "description": "Keeps folders in sync between this phone and your computers and other phones, directly and encrypted, with no cloud account. Add your other devices with this phone's device ID (Actions → Show ID in its web UI); new folders go in Synced folders. Sync on port 22000.",
     "port": 8384,
@@ -499,6 +512,7 @@
   },
   {
     "id": "vaultwarden",
+    "category": "security",
     "name": "Vaultwarden",
     "description": "Self-hosted Bitwarden password manager. Use with Bitwarden mobile, desktop and browser apps. Open the setup guide for HTTPS access.",
     "port": 8000,
@@ -535,6 +549,7 @@
   },
   {
     "id": "gitea",
+    "category": "dev",
     "name": "Gitea",
     "description": "Self-hosted Git: repositories, issues and pull requests, served from this phone.",
     "port": 13000,
@@ -548,6 +563,7 @@
   },
   {
     "id": "navidrome",
+    "category": "media",
     "name": "Navidrome",
     "description": "Stream your music from the phone's media library to any device.",
     "port": 4533,
@@ -561,6 +577,7 @@
   },
   {
     "id": "minio",
+    "category": "files",
     "name": "MinIO",
     "description": "S3-compatible object storage for backups, photos and app data.",
     "port": 9001,
@@ -575,6 +592,7 @@
   },
   {
     "id": "prometheus",
+    "category": "dev",
     "name": "Prometheus",
     "description": "Metrics database: scrapes CPU, memory, disk and every service on this phone so you can chart them in Grafana.",
     "port": 9090,
@@ -588,6 +606,7 @@
   },
   {
     "id": "grafana",
+    "category": "dev",
     "name": "Grafana",
     "description": "Dashboards and alerts for the metrics Prometheus collects, served from this phone.",
     "port": 3001,
@@ -603,6 +622,7 @@
   },
   {
     "id": "ntfy",
+    "category": "home",
     "name": "Ntfy",
     "description": "Push notifications from any script or module to your phone, with an app for Android, iOS and the browser. Log in with the generated admin account and subscribe to a topic.",
     "port": 8085,
@@ -618,6 +638,7 @@
   },
   {
     "id": "memos",
+    "category": "files",
     "name": "Memos",
     "description": "A private, lightweight notes and journal app with tags and search. Everything lives in one SQLite file on this phone, and the first account you create is the admin.",
     "port": 5230,
@@ -632,6 +653,7 @@
   },
   {
     "id": "radicale",
+    "category": "files",
     "name": "Radicale",
     "description": "Calendar (CalDAV) and contacts (CardDAV) for Android, iOS and desktop apps, with no database server. Add the account in your calendar app using this phone's address.",
     "port": 5232,
@@ -647,6 +669,7 @@
   },
   {
     "id": "gonic",
+    "category": "media",
     "name": "Gonic",
     "description": "A small Subsonic-compatible music server for the songs in Media/Music, lighter than Navidrome. Point any Subsonic app at this phone; the first login is admin / admin, change it in the web UI.",
     "port": 4747,
@@ -661,6 +684,7 @@
   },
   {
     "id": "vnstat",
+    "category": "dev",
     "name": "vnStat",
     "description": "Per-interface traffic counters for Wi-Fi and mobile data, kept on the phone. Read them in the SSH terminal with `vnstat` (or `vnstat -i wlan0 -m`), or let an MCP agent run it for you.",
     "port": 0,

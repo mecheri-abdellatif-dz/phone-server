@@ -53,8 +53,17 @@ test('direct share catalogues match, including interpolation and page labels', (
   }
   const html = readFileSync(join(assets, 'direct-share.html'), 'utf8');
   for (const [, key] of html.matchAll(/data-copy="([^"]+)"/g)) assert.ok(en[key], key);
+  assert.match(html, /<input type="file" id="files" multiple>/);
+  assert.match(html, /<label class="pick" for="files" data-copy="choose">/);
+  assert.match(html, /id="fileChoice"/);
+  assert.match(html, /id="inviteHint" class="muted" data-copy="inviteHint" hidden/);
+  assert.match(implementation, /· Phone Server/, 'the share page uses the current brand');
+  assert.match(implementation, /const canInvite = Boolean\(window\.isSecureContext && !session && !invited\)/);
+  assert.match(implementation, /show\('create', canInvite\)/);
+  assert.doesNotMatch(implementation, /status\('lanOnly', true\)/, 'the LAN-only note is informational');
   const dashboard = readFileSync(join(assets, 'dashboard.html'), 'utf8');
   assert.match(dashboard, /id="directShareLink" href="\/share\/"/);
+  assert.doesNotMatch(dashboard, /id="directShareLink"[^>]*target="_blank"/, 'the in-app WebView opens it in the same tab');
 });
 
 test('file offers and invitation fragments reject malformed values', () => {

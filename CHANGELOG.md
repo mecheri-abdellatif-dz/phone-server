@@ -3,6 +3,23 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.12
+
+- **Less crowded navigation:** sidebar and split layouts use one accordion group at a time
+  (Apps, Storage, Network, Devices, AI & automation, System). The active page opens its own group,
+  the choice is remembered, and Wake on LAN/Direct Share sit with the pages they belong to.
+- **Settings in five tabs:** Server, Appearance, Updates, Backup and Recovery, addressable as
+  `#settings/<tab>`; each tab loads only what it shows. Update links open the Updates tab directly.
+- **One module catalogue:** categories now come from `apps.json`, so the web dashboard and the
+  Android app library group Media, Home, Files, Developer, Security and Mail the same way. New
+  apps no longer need a second category list, and the Android library shows category headings
+  that hide with filtered results.
+- **Direct Share page:** current Phone Server branding, a single clear **Choose files** control
+  instead of a duplicated native file input, a file-count/selection line, and a visible
+  **Create invitation** fallback when device discovery cannot see the other browser. The LAN-only
+  note is now informational instead of an error, and the in-app WebView opens the page in the same
+  tab so Back returns to the dashboard.
+
 ## 1.0.11
 
 - **Phone control page:** power profiles, app use and Shizuku moved out of Settings into a

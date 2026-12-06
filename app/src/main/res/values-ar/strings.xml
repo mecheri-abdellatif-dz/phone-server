@@ -367,4 +367,14 @@
     <string name="shizuku_channel">Shizuku</string>
     <string name="shizuku_open_title">فتح Shizuku</string>
     <string name="shizuku_open_text">اضغط لبدء Shizuku أو مراجعة إذن Phone Server.</string>
+    <string name="apps_category_media">الوسائط</string>
+    <string name="apps_category_home">المنزل والأتمتة</string>
+    <string name="apps_category_files">الملفات والملاحظات والصور</string>
+    <string name="apps_category_dev">التطوير والمراقبة</string>
+    <string name="apps_category_security">الأمان وكلمات المرور</string>
+    <string name="apps_category_mail">البريد</string>
+    <string name="apps_category_system">النظام</string>
+    <string name="apps_category_network">الشبكة</string>
+    <string name="apps_category_ai">الذكاء الاصطناعي</string>
+    <string name="apps_category_other">تطبيقات أخرى</string>
 </resources>

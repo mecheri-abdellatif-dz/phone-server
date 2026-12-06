@@ -466,6 +466,7 @@ test('modules are grouped by category and filtered/sorted by the category bar', 
       draw: () => drawModuleList(),
       setModules: m => { modules = m; },
       category: (id, kind) => modCategory({id, kind}),
+      categoryOf: x => modCategory(x),
       title: id => modCategoryTitle(id),
     };`, ctx);
   const {exports} = ctx;
@@ -477,6 +478,8 @@ test('modules are grouped by category and filtered/sorted by the category bar', 
   assert.equal(exports.category('ssh', 'core'), 'network');
   assert.equal(exports.category('mystery', 'core'), 'system');
   assert.equal(exports.category('mystery', 'app'), 'other');
+  assert.equal(exports.categoryOf({id: 'new-app', kind: 'app', category: 'dev'}), 'dev', 'apps.json category wins over the fallback map');
+  assert.equal(exports.categoryOf({id: 'mystery', kind: 'app', category: 'media'}), 'media');
   assert.equal(exports.title('media'), 'Media');
   assert.equal(exports.title('nope'), 'Other apps');
   const core = [{id: 'ssh', name: 'SSH', kind: 'core'}, {id: 'mystery', name: 'Mystery', kind: 'core'}, {id: 'web', name: 'Web', kind: 'core'}];
@@ -487,6 +490,7 @@ test('modules are grouped by category and filtered/sorted by the category bar', 
   el('#modCategory').value = '';
   exports.draw();
   assert.match(el('#modApps').html, /gonic[\s\S]*ntfy[\s\S]*memos[\s\S]*foo/, 'category rank, then name');
+  assert.match(el('#modApps').html, /class="mod-cat-head"[\s\S]*Media[\s\S]*data-id="gonic"/, 'category headings show where a new app lands');
   assert.match(el('#modCore').html, /mystery[\s\S]*ssh[\s\S]*web/, 'system modules come first');
   el('#modCategory').value = 'media';
   exports.draw();
@@ -502,6 +506,42 @@ test('modules are grouped by category and filtered/sorted by the category bar', 
   el('#modSearch').value = 'zzz';
   exports.draw();
   assert.equal(el('#modNoMatches').classList.hidden, false);
+});
+
+test('settings tabs switch panes, keep one tab in the tab order and support arrow keys', () => {
+  const start = script.indexOf('const SETTINGS_TABS');
+  const slice = script.slice(start, script.indexOf('async function renderSettings', start));
+  const tabs = ['server', 'appearance', 'updates', 'backup', 'recovery'].map(id => ({
+    dataset: {settingsTab: id}, attributes: {}, tabIndex: 0,
+    setAttribute(k, v) { this.attributes[k] = v; }, focus() { focused = this; },
+  }));
+  const panes = ['server', 'appearance', 'updates', 'backup', 'recovery'].map(id => ({
+    dataset: {settingsPane: id}, classList: {hidden: false, toggle(k, on) { this.hidden = on; }},
+  }));
+  let focused = null;
+  const hash = [];
+  const tabsEl = {focus() {}};
+  const ctx = vm.createContext({
+    $$: sel => sel.startsWith('#settingsTabs') ? tabs : panes,
+    $: sel => {
+      const m = /data-settings-tab="([^"]+)"/.exec(sel);
+      return m ? tabs.find(t => t.dataset.settingsTab === m[1]) : tabsEl;
+    },
+    location: {set hash(v) { hash.push(v); }},
+  });
+  vm.runInContext(slice + '\nthis.exports = {showSettingsTab, current: () => settingsTab};', ctx);
+  ctx.exports.showSettingsTab('updates');
+  assert.equal(ctx.exports.current(), 'updates');
+  assert.equal(tabs.find(t => t.dataset.settingsTab === 'updates').attributes['aria-selected'], 'true');
+  assert.equal(tabs.find(t => t.dataset.settingsTab === 'server').attributes['aria-selected'], 'false');
+  assert.equal(tabs.find(t => t.dataset.settingsTab === 'updates').tabIndex, 0);
+  assert.equal(tabs.find(t => t.dataset.settingsTab === 'server').tabIndex, -1);
+  assert.equal(panes.filter(p => !p.classList.hidden).map(p => p.dataset.settingsPane).join(','), 'updates');
+  tabsEl.onkeydown({key: 'ArrowRight', preventDefault() {}});
+  assert.equal(hash.at(-1), 'settings/backup');
+  assert.equal(focused, tabs.find(t => t.dataset.settingsTab === 'backup'));
+  ctx.exports.showSettingsTab('nope');
+  assert.equal(ctx.exports.current(), 'server', 'unknown pane falls back to server');
 });
 
 test('the dock strip shows update, download, backup, cluster and HA state with a coloured dot', async () => {
