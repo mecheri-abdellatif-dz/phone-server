@@ -100,10 +100,11 @@ object Backup {
         return true
     }
 
-    /** Verifies a backup file contains expected roots and manifest. */
+    /** Verifies a backup file is a readable archive with at least one root and a manifest. */
     fun verifyBackup(file: File): Boolean = try {
-        file.inputStream().use { AppArchive.listRoots(it).map { it.name }.toSet() }
-        true
+        val roots = file.inputStream().use { AppArchive.listRoots(it) }
+        val manifest = file.inputStream().use { AppArchive.peekManifest(it) }
+        roots.isNotEmpty() && manifest != null
     } catch (_: Exception) {
         false
     }

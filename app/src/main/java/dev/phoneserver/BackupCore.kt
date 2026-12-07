@@ -11,7 +11,8 @@ import org.json.JSONObject
  * Pure and Android-free so it is unit-tested directly.
  */
 object BackupCore {
-    const val FORMAT = 2 // Bumped for comprehensive backup
+    const val FORMAT = 2 // Bumped for the comprehensive backup; 1 is still read
+    private const val MIN_FORMAT = 1
 
     /** One module in the backup: its id, and whether it was running (not turned off). */
     class Entry(val id: String, val enabled: Boolean)
@@ -36,7 +37,7 @@ object BackupCore {
         } catch (_: Exception) {
             return emptyList()
         }
-        if (o.optInt("format", 0) != FORMAT) return emptyList()
+        if (o.optInt("format", 0) !in MIN_FORMAT..FORMAT) return emptyList()
         val arr = o.optJSONArray("apps") ?: return emptyList()
         return (0 until arr.length()).mapNotNull { i ->
             val e = arr.optJSONObject(i) ?: return@mapNotNull null

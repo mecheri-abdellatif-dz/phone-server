@@ -177,7 +177,7 @@ test('macropads look: validation mirrors the phone, themes are valid, cascade re
   const themes = clone(run('MP_THEMES')); assert.ok(themes.length >= 5);
   for (const t of themes) assert.deepEqual(clone(H.mpLookProblems(t.look, t.id)), [], t.id);
   // The dashboard and the phone ship the same themes.
-  const kotlin = fs.readFileSync('app/src/main/java/dev/homedroid/MacroLookCore.kt', 'utf8');
+  const kotlin = fs.readFileSync('app/src/main/java/dev/phoneserver/MacroLookCore.kt', 'utf8');
   assert.deepEqual([...kotlin.matchAll(/theme\("(\w+)", "(\w+)"/g)].map(m => m[1]), themes.map(t => t.id));
   const bad = (look, re) => assert.ok(clone(H.mpLookProblems(look, 'x')).some(m => re.test(m)), JSON.stringify(look));
   bad({bg: {type: 'video'}}, /use color/); bad({bg: {type: 'gradient'}}, /gradient needs/); bad({bg: {type: 'image'}}, /choose an image/); bad({bg: {angle: 50}}, /steps of 45/);

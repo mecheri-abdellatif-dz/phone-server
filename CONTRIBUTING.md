@@ -45,7 +45,7 @@ then removes only those test packages. It never replaces the release app. Rebuil
 
 | Path | What |
 |------|------|
-| `app/src/main/java/dev/homedroid/` | The app: service, supervisor, dashboard, Alpine/proot, image puller |
+| `app/src/main/java/dev/phoneserver/` | The app: service, supervisor, dashboard, Alpine/proot, image puller |
 | `app/src/main/assets/apps.json` | The app catalog |
 | `app/src/main/assets/dashboard.html` | The web dashboard (single file, no build step) |
 | `native/` | Build scripts for bundled binaries, the SSH server, and upstream patches |

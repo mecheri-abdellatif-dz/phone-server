@@ -11,8 +11,8 @@ nothing is forgotten between sessions.
 
 ## Core Architecture & Constraints
 
-- **Minimal dependencies:** The Android app (`app/src/main/java/dev/homedroid/`) uses only the Android SDK and Kotlin standard library. Do not add third-party Android/Kotlin libraries (only `junit` and `org.json` are used for JVM `testImplementation`).
-- **Testable core split:** Keep pure validation, parsing, version comparison, and formatting logic in `*Core.kt` files with zero Android imports, paired with JVM unit tests in `app/src/test/java/dev/homedroid/*CoreTest.kt`.
+- **Minimal dependencies:** The Android app (`app/src/main/java/dev/phoneserver/`) uses only the Android SDK and Kotlin standard library. Do not add third-party Android/Kotlin libraries (only `junit` and `org.json` are used for JVM `testImplementation`).
+- **Testable core split:** Keep pure validation, parsing, version comparison, and formatting logic in `*Core.kt` files with zero Android imports, paired with JVM unit tests in `app/src/test/java/dev/phoneserver/*CoreTest.kt`.
 - **Single-file dashboard:** `app/src/main/assets/dashboard.html` has no build step. Preserve all `// ---- ...` section markers and method boundaries sliced by `tests/*.test.cjs` (notably `ACT.updateMod` ending right before `\n  retry:` and `ACT.checkModUpdates`–`ACT.updateAllMods` ending right before `\n  toggleMod,` in `tests/dashboard-redesign.test.cjs`).
 - **Zero telemetry:** Never contact external services on behalf of uninstalled apps, and never include identifying device/user metadata in update checks.
 - **Non-blocking status endpoints:** `GET /api/modules` and `GET /api/overview` are polled every 5 s and forwarded across cluster phones. Never perform network I/O or run `proot` synchronously inside them — always serve the cached status immediately and trigger background checks explicitly (`GET /api/modules?check=1`, `POST /api/modules/check-updates`).
@@ -110,7 +110,7 @@ to translate it later.
 
 ## Testing Standards
 
-- **No third-party test frameworks:** JVM unit tests in `app/src/test/java/dev/homedroid/` use only `junit:4.13.2` and `org.json` (no Robolectric or Mockito); Node tests in `tests/*.test.cjs` use only Node built-ins (`node:test`, `node:assert/strict`, `node:vm`).
+- **No third-party test frameworks:** JVM unit tests in `app/src/test/java/dev/phoneserver/` use only `junit:4.13.2` and `org.json` (no Robolectric or Mockito); Node tests in `tests/*.test.cjs` use only Node built-ins (`node:test`, `node:assert/strict`, `node:vm`).
 - **Keep Android-coupled logic thin and extract pure seams:** Never leave parsing, version comparison, path validation, filtering, or state formatting untested inside Android-coupled classes (`Dashboard`, `ServerService`, `AppUpdates`, `AppsActivity`). Extract that logic into `*Core.kt` (zero Android imports) or `Companion` helpers (such as `Apps.parse`, `Oci.writeMeta` / `Oci.isUpToDate`, `AppUpdatesCore.readPypiInstalled`) and test them directly with JUnit + `TemporaryFolder`.
 - **Direct JVM tests for shared infrastructure:** Changes to Android-free or file-based classes (`Oci`, `Jobs`, `Apps.parse`, `*Core.kt`) must include unit tests covering both success paths and malformed/legacy/boundary cases (and clean up shared singleton state such as `Jobs` in `@After`).
 - **Dashboard & mock API parity:** Every new `/api/*` endpoint, module status, or dashboard action in `dashboard.html` must have matching simulation support in `tests/dashboard-mock/` + `tests/dashboard-mock.test.cjs` and `node:vm` render/action tests in `tests/dashboard-redesign.test.cjs` (or the feature's `tests/*.test.cjs`).
