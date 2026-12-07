@@ -37,6 +37,7 @@ Status: `[x]` done, `[~]` partial, `[ ]` to do.
 
 ## Phone control & security
 - [x] App consumption control: four power profiles, UsageStats app list, screen time, standby buckets, force-stop and app-info actions (1.0.8).
+- [x] Comprehensive battery-consumption audit with an integrated fix: the permanent CPU/Wi-Fi locks became charging/job/Ultimate-scoped (`ServerPower` + `ServerPowerCore`), `/proc` metrics are cached 2 s, network addresses 15 s, AdGuard sync 15 min and conditional, the desktop acknowledgement sweep 1 s, and `docs/BATTERY.md` records every loop, the Doze trade-off and the remaining physical-phone `batterystats` trace (1.0.13).
 - [ ] Device Admin (lock/wipe/password); optional Device Owner (needs a factory-reset phone).
 - [x] Dedicated **Phone control** page under Devices: power profiles, app use and Shizuku moved out of Settings; Settings keeps server preferences and Services & connections (1.0.11).
 - [x] Shizuku (optional `dev.rikka.shizuku:api` 13.1.5): status/permission card, shell actions, silent install with fallback; untested on a physical phone (1.0.8).

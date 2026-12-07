@@ -8,20 +8,18 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.net.wifi.WifiManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.IBinder
-import android.os.PowerManager
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
- * Foreground service that owns the [Supervisor]. It holds a partial wakelock and a Wi-Fi lock
- * so the CPU and radio stay up with the screen off.
+ * Foreground service that owns the [Supervisor]. [ServerPower] holds the CPU and Wi-Fi locks while
+ * the phone is charging or a job is running, and releases them on battery when idle.
  */
 class ServerService : Service() {
     companion object {
@@ -149,8 +147,6 @@ class ServerService : Service() {
     private val installer = Executors.newSingleThreadExecutor()
     private val scheduler = Executors.newSingleThreadScheduledExecutor()
     private var dashboard: Dashboard? = null
-    private var wakeLock: PowerManager.WakeLock? = null
-    private var wifiLock: WifiManager.WifiLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -160,13 +156,8 @@ class ServerService : Service() {
         startInForeground()
         // Dock mode's "open when charging" listens for the charger while the server runs.
         DockLauncher.register(this)
-        wakeLock = getSystemService(PowerManager::class.java)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "homedroid:server")
-            .apply { setReferenceCounted(false); acquire() }
-        @Suppress("DEPRECATION")
-        wifiLock = getSystemService(WifiManager::class.java)
-            .createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "homedroid:server")
-            .apply { setReferenceCounted(false); acquire() }
+        Jobs.onActiveChanged = { ServerPower.setJobActive(it) }
+        ServerPower.start(this)
         worker.execute(::launch)
         dashboard = Dashboard(this).also {
             try {
@@ -184,10 +175,19 @@ class ServerService : Service() {
         scheduler.scheduleWithFixedDelay({ runCatching { DeployOps(this, Paths(this)).refreshBalancer() } }, 1, AUTO_DEPLOY_MINUTES, TimeUnit.MINUTES)
         // Home-screen widgets, if any are placed. A failure must not cancel the schedule.
         scheduler.scheduleWithFixedDelay({ runCatching { StatusWidget.refresh(this) } }, 5, 60, TimeUnit.SECONDS)
-        // Keep AdGuard Home's named clients in step with the tailnet devices.
+        // Keep AdGuard Home's named clients in step with the tailnet devices. Names change rarely,
+        // so this is a 15-minute reconciliation, not a minute-by-minute network call; skip it
+        // entirely while AdGuard Home isn't the running instance.
         scheduler.scheduleWithFixedDelay(
-            { runCatching { AdGuardClients.sync(Paths(this), Config(this)) } },
-            20, 60, TimeUnit.SECONDS,
+            {
+                runCatching {
+                    val adguard = supervisor?.daemons?.any {
+                        it.spec.name == "adguard" && it.state == Supervisor.State.RUNNING
+                    } == true
+                    if (adguard) AdGuardClients.sync(Paths(this), Config(this))
+                }
+            },
+            2, 15, TimeUnit.MINUTES,
         )
         // Promote highly-available apps on whichever cluster node is the current leader.
         scheduler.scheduleWithFixedDelay(
@@ -267,8 +267,8 @@ class ServerService : Service() {
         dashboard?.stop()
         val app = applicationContext
         Thread({ runCatching { StatusWidget.refresh(app) } }, "widget").start()
-        wifiLock?.release()
-        wakeLock?.release()
+        Jobs.onActiveChanged = null
+        ServerPower.stop()
         super.onDestroy()
     }
 

@@ -6,7 +6,17 @@ import org.junit.Test
 
 class JobsTest {
     @After fun resetJobState() {
+        Jobs.onActiveChanged = null
         if (Jobs.running) Jobs.finish(null)
+    }
+
+    @Test fun notifiesThePowerPolicyWhenAJobStartsAndEnds() {
+        val seen = mutableListOf<Boolean>()
+        Jobs.onActiveChanged = { seen += it }
+        Jobs.begin("Backup")
+        Jobs.step("Backup: half done")
+        Jobs.finish(null)
+        assertEquals(listOf(true, false), seen)
     }
 
     @Test fun lifecycleTracksBeginStepLineAndFinish() {

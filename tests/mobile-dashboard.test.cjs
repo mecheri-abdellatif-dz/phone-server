@@ -99,6 +99,9 @@ test('phone control owns power and Shizuku, and the new features have setup guid
   const settings = html.match(/<section data-view="settings"[\s\S]*?<\/section>/)[0];
   assert.match(phone, /id="powerBox"/);
   assert.match(phone, /id="shizukuBox"/);
+  const power = html.match(/async function renderPower\(\)[\s\S]*?\n}/)[0];
+  assert.match(power, /s\.server/, 'the power page reports whether the server holds its locks');
+  assert.match(power, /srv\.held/);
   assert.doesNotMatch(settings, /id="powerBox"|id="shizukuBox"/, 'power and Shizuku no longer live in Settings');
   assert.match(html, /data-shizuku="open"/);
   assert.match(html, /data-shizuku="grant"/);

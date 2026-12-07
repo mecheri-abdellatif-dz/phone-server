@@ -19,6 +19,31 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.13 — 7 December 2026
 
+### Illogical battery consumption
+
+- **Report:** «ملاحظة استهلاك غير منطقي للبطارية يجب إجراء مراجعة شاملة وتنظيم وحل تقني متكامل
+  للاستهلاك.»
+- **Cause:** two permanent locks were the app's own fault. `ServerService` acquired a partial CPU
+  wake lock and a `WIFI_MODE_FULL_HIGH_PERF` Wi-Fi lock when it started and kept both until the
+  server was stopped, so the CPU could not deep-sleep and the radio never entered power save even
+  with no dashboard or job running. The review also found avoidable repeats: `/proc` was scanned
+  on every overview request, network interfaces were enumerated every two seconds on the home
+  screen, AdGuard client names were reconciled every minute with a `tailscale status` process, and
+  the desktop acknowledgement timer woke four times a second.
+- **Fix:** `ServerPower` (policy in `ServerPowerCore`) now holds the locks only while charging,
+  while an install/update/deploy/restore/backup is running, or when the **Ultimate** profile is
+  selected, and uses `WIFI_MODE_FULL` instead of high-performance; on battery with no job both are
+  released under the other profiles. `Jobs` reports job start/end to it, `BackupJob` reports
+  a backup, and the camera keeps its own partial lock only while live view, monitoring or a capture
+  is active. `/proc` metrics are cached for 2 s, network addresses for 15 s, AdGuard sync runs
+  every 15 min and only while AdGuard is running, and the desktop acknowledgement sweep runs once a
+  second. The full table, the Doze trade-off and an `adb dumpsys batterystats` procedure are in
+  [`BATTERY.md`](BATTERY.md).
+- **Status:** Fixed — needs device check: the policy and the JVM tests pass, but the 24-hour
+  `batterystats` trace on a physical phone is still the proof. On battery with the screen off under
+  **Balanced**, `power_status.server.held` must be `false`; charging must make it `true`; selecting
+  **Ultimate** on battery must make it `true` again.
+
 ### Keep a notebook of faults and notes
 
 - **Report:** «أنشئ دفتر ملاحظات وأعطال حتى لا تُنسى الملاحظات أثناء المهام» — create a notebook of

@@ -379,7 +379,7 @@ test('mock covers power profiles, app use, Shizuku grants and backup progress', 
   assert.equal((await f.request('power/app', 'POST', {package: 'com.android.chrome', action: 'open'})).status, 200);
   const usage = await f.request('power/apps');
   assert.equal(usage.status, 200);
-  assert.ok(usage.data.apps.some(a => a.package === 'dev.homedroid'));
+  assert.ok(usage.data.apps.some(a => a.package === 'dev.phoneserver'));
   assert.equal((await f.request('power/usage', 'POST')).status, 200);
 
   assert.equal((await f.request('shizuku/open', 'POST')).status, 200);

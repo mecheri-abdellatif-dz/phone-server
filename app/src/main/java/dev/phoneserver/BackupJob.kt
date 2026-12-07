@@ -44,6 +44,7 @@ object BackupJob {
         started = System.currentTimeMillis()
         finishedAt = 0
         running = true
+        ServerPower.setBackupActive(true)
         Thread({
             try {
                 f.outputStream().buffered(1 shl 16).use { out ->
@@ -56,6 +57,7 @@ object BackupJob {
             } finally {
                 running = false
                 finishedAt = System.currentTimeMillis()
+                ServerPower.setBackupActive(false)
             }
         }, "backup").apply { isDaemon = true; start() }
         return null

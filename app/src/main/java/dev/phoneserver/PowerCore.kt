@@ -33,17 +33,17 @@ object PowerCore {
         ),
         Profile(
             BALANCED, "Balanced (recommended)",
-            "The server always answers, the screen dims after ten idle minutes, and Android's battery saver is off.",
+            "Best for everyday use: the CPU and Wi-Fi sleep when idle on battery, and the screen dims after ten idle minutes.",
             standbyMinutes = 10, lowPower = false, brightness = null, fixedPerformance = false,
         ),
         Profile(
             SAVER, "Battery saver",
-            "Keeps the server reachable but dims sooner and turns on Android's battery saver. Expect slower background work.",
+            "Dims sooner and turns on Android's battery saver. On battery the server may answer later and background work can wait.",
             standbyMinutes = 5, lowPower = true, brightness = 60, fixedPerformance = false,
         ),
         Profile(
             MAX, "Maximum saver",
-            "For a phone on a small battery: dims after two minutes, low brightness and battery saver. The server still runs.",
+            "For a phone on a small battery: dims after two minutes, low brightness and battery saver. The server process still runs.",
             standbyMinutes = 2, lowPower = true, brightness = 35, fixedPerformance = false,
         ),
     )

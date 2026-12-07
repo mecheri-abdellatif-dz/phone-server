@@ -45,6 +45,15 @@ What changed in each Phone Server release, newest first. Each release also has f
 - **A notes/fault ledger:** `docs/NOTES.md` records every report with the reporter's words, its
   cause, the fix and a status, so nothing said between sessions is lost. `tests/notes.test.cjs`
   keeps the structure and `AGENTS.md` requires the entry in the same change.
+- **Battery consumption reviewed and fixed:** the server no longer holds a partial CPU wake lock
+  and a high-performance Wi-Fi lock for its whole lifetime. `ServerPower` holds them only while
+  charging, while an install/update/deploy/restore/backup runs, or when Ultimate is selected, and
+  releases them on battery otherwise. The camera holds its partial lock only during live view,
+  monitoring or a capture. `/proc` metrics
+  are cached for 2 s, network addresses for 15 s, AdGuard client sync runs every
+  15 min and only while AdGuard is running, and the desktop acknowledgement sweep runs once a
+  second. The full audit, the Doze trade-off and the `adb dumpsys batterystats` procedure are in
+  `docs/BATTERY.md`.
 - **Installed modules first:** the Apps list opens with an **Installed** group, so a module you just
   installed is at the top next to the **Update all** controls. Categories still group the apps that
   are not installed, and search/filter results sort installed apps first.

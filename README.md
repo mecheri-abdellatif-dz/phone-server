@@ -259,11 +259,14 @@ The website homepage and FAQ have English and PT-BR routes with a
 visible language selector.
 Coverage and the translation rules are in [docs/i18n.md](docs/i18n.md).
 
+Battery behaviour, the wake-lock policy and the remaining on-device measurement are in
+[docs/BATTERY.md](docs/BATTERY.md).
+
 The dashboard ships inside the APK, so it works on your LAN without internet access. Pick
 sidebar, rail, top bar, split, focus or kiosk mode; choose a theme and arrange overview widgets.
 Use Ctrl/Cmd+K to jump between pages. The sidebar opens one group at a time, Settings is split
-into Server, Appearance, Updates, Backup and Recovery tabs, and module cards follow the category
-declared in `apps.json`.
+into Server, Appearance, Backup and Recovery tabs, Updates is its own page, and module cards
+follow the category declared in `apps.json`.
 
 ### Direct Share
 

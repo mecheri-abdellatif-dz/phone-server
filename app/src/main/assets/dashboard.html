@@ -3233,10 +3233,11 @@ const GUIDES = {
       <p>The page is under <b>Devices</b> in the sidebar, next to IPCam and Cluster.</p>`},
     {title: 'Choose a power profile', html: () => `
       <p>A profile changes how the phone behaves while it stays a server:</p>
-      <ul><li><b>Ultimate</b>: no dimming, 100% brightness and fixed performance. Best while charging.</li>
-      <li><b>Balanced</b>: the server always answers and the screen dims after ten idle minutes. Recommended.</li>
+      <ul><li><b>Ultimate</b>: no dimming, 100% brightness and fixed performance, and the CPU/Wi-Fi locks stay held even on battery. Best while charging.</li>
+      <li><b>Balanced</b>: the CPU and Wi-Fi sleep when idle on battery, and the screen dims after ten idle minutes. Recommended.</li>
       <li><b>Battery saver</b>: dims after five minutes, 60% brightness and Android battery saver on.</li>
       <li><b>Maximum saver</b>: dims after two minutes, 35% brightness and battery saver on.</li></ul>
+      <p>The CPU and Wi-Fi locks are held while charging, while an install, update, deploy or backup runs, or on <b>Ultimate</b>. The other profiles release them on battery when idle.</p>
       <p>Tap <b>Use</b> next to a profile. The badge and the <b>Active</b> button show what is in force.</p>`},
     {title: 'See which apps use the phone', html: () => `
       <p>Android keeps app-use history, but only after you allow <b>Usage access</b>. Press <b>Allow usage access</b>, then open the notification on the phone and allow Phone Server.</p>
@@ -8480,6 +8481,10 @@ async function renderPower() {
     return;
   }
   const bat = s.battery?.percent != null ? `${s.battery.percent}%${s.battery.charging ? ' · charging' : ''}` : 'battery unknown';
+  const srv = s.server;
+  const locks = srv
+    ? (srv.held ? `held · ${esc(srv.reason || 'active')}` : `released · ${esc(srv.reason || 'idle')}`)
+    : 'unknown';
   const profiles = (s.profiles || []).map(p => `<div class="conn-row">
       <span class="dot ${p.id === s.profile ? 'running' : 'starting'}"></span>
       <div class="grow"><b>${esc(p.title)}</b><div class="hint">${esc(p.summary)}</div></div>
@@ -8502,6 +8507,7 @@ async function renderPower() {
   setHTML(box, `<div class="stack">
     <div class="chips"><span class="badge running">${esc(PowerCoreTitle(s.profile))}</span>
       <span class="chip">${icon('pulse')}${esc(bat)}</span>
+      <span class="chip" title="The CPU and Wi-Fi locks are held only while charging or while a job runs.">Server locks: ${locks}</span>
       <span class="chip">Battery saver: ${s.batterySaver ? 'on' : 'off'}</span>
       <span class="chip">Usage access: ${s.usageAccess ? 'allowed' : 'not allowed'}</span>
       <span class="chip">Shizuku: ${esc(s.shizuku?.state || 'missing')}</span></div>

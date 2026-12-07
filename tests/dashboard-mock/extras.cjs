@@ -750,16 +750,18 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
   if (area === 'power') {
     if (method === 'GET' && !rest.length) return send(res, {
       profile: x.power, profiles: [
-        {id: 'extreme', title: 'Ultimate', summary: 'Everything stays awake.'},
-        {id: 'balanced', title: 'Balanced (recommended)', summary: 'The server always answers.'},
+        {id: 'extreme', title: 'Ultimate', summary: 'Everything stays awake, even on battery.'},
+        {id: 'balanced', title: 'Balanced (recommended)', summary: 'Sleeps on battery when idle; answers as soon as it wakes.'},
         {id: 'saver', title: 'Battery saver', summary: 'Dims sooner and turns on battery saver.'},
         {id: 'max', title: 'Maximum saver', summary: 'For a phone on a small battery.'}],
       battery: {percent: 73, charging: true}, batterySaver: x.power === 'saver' || x.power === 'max',
+      server: {running: true, held: true, wakeLock: true, wifiLock: true, wifiMode: 'full', charging: true,
+        jobRunning: false, backupRunning: false, ultimateProfile: false, interactive: false, reason: 'charging'},
       usageAccess: true, needsShizuku: [], shizuku: {state: x.shizuku},
     });
     if (method === 'GET' && rest[0] === 'apps') return send(res, {access: true, apps: [
       {name: 'Chrome', package: 'com.android.chrome', time: '1 h 12 min', system: false},
-      {name: 'Phone Server', package: 'dev.homedroid', time: '18 min', system: false},
+      {name: 'Phone Server', package: 'dev.phoneserver', time: '18 min', system: false},
       {name: 'System UI', package: 'com.android.systemui', time: '42 min', system: true}]});
     if (method === 'POST' && rest[0] === 'apply') {
       if (!['extreme', 'balanced', 'saver', 'max'].includes(b.profile)) fail(400, 'Choose a real power profile');

@@ -29,9 +29,16 @@ object Metrics {
     private var rx = 0L
     private var tx = 0L
 
+    // Several pages (and cluster peers) can ask within the same second. A /proc scan is not free,
+    // so the last answer is reused briefly instead of repeating it for every request.
+    private const val MIN_INTERVAL_MS = 2_000L
+    private var cached: JSONObject? = null
+    private var cachedAt = 0L
+
     @Synchronized
     fun sample(ctx: Context): JSONObject {
         val now = SystemClock.elapsedRealtime()
+        cached?.let { if (now - cachedAt < MIN_INTERVAL_MS) return it }
         val ticks = cpuTicks()
         val rxTotal = TrafficStats.getTotalRxBytes()
         val txTotal = TrafficStats.getTotalTxBytes()
@@ -48,13 +55,16 @@ object Metrics {
             lastRx = rxTotal
             lastTx = txTotal
         }
-        return JSONObject()
+        val out = JSONObject()
             .put("cpu", Math.round(cpu * 10) / 10.0)
             .put("cores", cores)
             .put("rxBps", rx)
             .put("txBps", tx)
             .put("cpuTemp", cpuTempC() ?: JSONObject.NULL)
             .put("thermal", thermalStatus(ctx))
+        cached = out
+        cachedAt = now
+        return out
     }
 
     /**

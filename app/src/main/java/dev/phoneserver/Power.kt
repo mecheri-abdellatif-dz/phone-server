@@ -43,6 +43,7 @@ object Power {
             .put("shizuku", shizuku)
             .put("needsShizuku", JSONArray(PowerCore.privilegedParts(p)))
             .put("battery", battery(ctx))
+            .put("server", ServerPower.status(ctx))
     }
 
     private fun battery(ctx: Context): JSONObject {
@@ -66,6 +67,7 @@ object Power {
         val failed = JSONArray()
         cfg.powerProfile = p.id
         cfg.standbyMinutes = p.standbyMinutes
+        ServerPower.refreshProfile(ctx)
         val sh = ShizukuBridge.status(ctx)
         val ready = sh.optBoolean("granted")
 

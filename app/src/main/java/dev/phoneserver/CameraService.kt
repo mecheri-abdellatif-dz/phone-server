@@ -66,6 +66,7 @@ class CameraService : Service() {
     @Volatile private var speechReady = false
     private lateinit var microphone: Microphone
     private var wakeLock: PowerManager.WakeLock? = null
+    private var wakeHeld = false
     private var device: CameraDevice? = null
     private var session: CameraCaptureSession? = null
     private var previewReader: ImageReader? = null
@@ -126,10 +127,11 @@ class CameraService : Service() {
             else startForeground(2, notification)
             wakeLock = getSystemService(PowerManager::class.java)
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "homedroid:camera")
-                .apply { setReferenceCounted(false); acquire() }
+                .apply { setReferenceCounted(false) }
             instance = this
             speech = TextToSpeech(this) { speechReady = it == TextToSpeech.SUCCESS }
             monitorWanted = preferences.monitorId?.takeIf { it in manager.cameraIdList }
+            syncWakeLock()
             handler.post { runCatching { resumeLive() }.onFailure { fail(it.message ?: "Monitoring could not start") } }
         } catch (e: Exception) {
             Jobs.line("Camera could not start: ${e.message}")
@@ -283,6 +285,7 @@ class CameraService : Service() {
         error = null
         selected = id
         busy = true
+        syncWakeLock()
         flash = useFlash
         val token = generation
         output = File(directory(this), "${System.currentTimeMillis()}-${UUID.randomUUID()}.${if (video) "mp4" else "jpg"}.partial")
@@ -465,12 +468,15 @@ class CameraService : Service() {
 
     private fun finishRecording() {
         if (!recording) return
+        // Clear the flag first: if stopping the recorder throws, the wake lock must still be
+        // released once the capture is over.
+        recording = false
         try {
             session?.stopRepeating()
             recorder?.stop()
-            recording = false
             publish()
         } catch (e: Exception) { error = "Recording could not be saved: ${e.message}" }
+        syncWakeLock()
     }
 
     private fun fail(message: String) {
@@ -503,6 +509,20 @@ class CameraService : Service() {
         if (!closing && (liveWanted != null || monitorWanted != null)) handler.post {
             runCatching { resumeLive() }.onFailure { fail(it.message ?: "Camera could not resume") }
         }
+        // The camera can stay armed for remote controls without holding the CPU awake.
+        syncWakeLock()
+    }
+
+    /**
+     * Keeps the partial wake lock only while the camera is actually in use: live view, monitoring,
+     * a capture/recording or a pending viewer. An armed-but-idle camera must not keep the CPU up.
+     */
+    private fun syncWakeLock() {
+        val lock = wakeLock ?: return
+        val needed = liveActive || busy || recording || liveWanted != null || monitorWanted != null
+        if (needed == wakeHeld) return
+        runCatching { if (needed) lock.acquire() else lock.release() }
+            .onSuccess { wakeHeld = needed }
     }
 
     private fun resumeLive() {
@@ -567,6 +587,7 @@ class CameraService : Service() {
         lastMotionCheck = 0L
         val token = generation
         liveActive = true
+        syncWakeLock()
         selected = id
         val reader = ImageReader.newInstance(size.width, size.height, ImageFormat.YUV_420_888, 2).apply {
             setOnImageAvailableListener(::onPreviewFrame, handler)
@@ -682,7 +703,8 @@ class CameraService : Service() {
             microphone.stop()
             finishRecording()
             cleanup()
-            wakeLock?.release()
+            if (wakeHeld) wakeLock?.release()
+            wakeHeld = false
             thread.quitSafely()
         }
         super.onDestroy()
