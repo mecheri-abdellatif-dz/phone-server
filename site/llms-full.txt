@@ -1,7 +1,7 @@
 # Phone Server: an old Android phone as a home server
 
 Version: 1.0.11
-Last updated: 2026-12-06
+Last updated: 2026-12-07
 Author: Sudipta Goswami
 Website: https://mecheri-abdellatif-dz.github.io/phone-server/
 Source: https://github.com/mecheri-abdellatif-dz/phone-server
