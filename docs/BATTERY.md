@@ -90,8 +90,13 @@ changes are caching, conditionality, or a longer interval where the data changes
 
 ## What is verified, and what is not
 
-- Verified on the PC: the policy is unit-tested (`PowerCoreTest`), the job hook is tested
+- Verified on the PC: the policy is unit-tested (`ServerPowerCoreTest`), the job hook is tested
   (`JobsTest`), Kotlin compiles and the JVM/Node suites pass.
+- Verified on the OnePlus CPH2585 (Android 14, 1.0.13 build
+  `e0b32e0f…`): on battery with the screen on and the **Balanced** profile, `power_status.server`
+  returned `held: false`, `wakeLock: false`, `wifiLock: false`, `charging: false`; CPU load fell to
+  0.0% and CPU temperature from 66.4 °C to 56.8 °C. Charging, a running job and the **Ultimate**
+  profile still need the same live check.
 - Needs a physical phone: the 24-hour `batterystats` comparison and the Doze latency on battery.
   Until that trace is recorded, the ledger entry stays **Fixed — needs device check**, not
   "verified".

@@ -43,6 +43,10 @@ the reports behind them and for anything that is not a feature.
   `batterystats` trace on a physical phone is still the proof. On battery with the screen off under
   **Balanced**, `power_status.server.held` must be `false`; charging must make it `true`; selecting
   **Ultimate** on battery must make it `true` again.
+- **Device check (7 Dec 2026, build `e0b32e0f…`):** the signed APK installed on the OnePlus CPH2585
+  (Android 14). On battery, screen on, **Balanced**, `power_status.server` returned `held: false`,
+  `wakeLock: false`, `wifiLock: false`, `charging: false`; CPU load fell to 0.0% and CPU temperature
+  from 66.4 °C to 56.8 °C. Charging, a running job, **Ultimate** and the 24-hour trace remain.
 
 ### Keep a notebook of faults and notes
 
