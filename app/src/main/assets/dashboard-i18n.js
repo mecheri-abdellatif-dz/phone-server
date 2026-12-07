@@ -118,6 +118,7 @@
       'updates.confirm': 'أكّد على الهاتف', 'updates.failed': 'فشل التحديث',
       // About
       'about.title': 'حول', 'about.maintained': 'يُشرف عليه', 'about.source': 'الكود المصدري والإصدارات',
+      'about.signature': '<span class="sig-mono" aria-hidden="true">MA</span><span class="sig-text"><span class="sig-line">يُشرف عليه</span><span class="sig-name">Mecheri Abdellatif</span></span>',
       // Guides
       'guide.back': 'رجوع', 'guide.next': 'التالي', 'guide.done': 'تم', 'guide.step': 'خطوة',
       // Dock strip
@@ -178,6 +179,7 @@
       'updates.confirm': 'Confirmar no telefone', 'updates.failed': 'Falha na atualização',
       // About
       'about.title': 'Sobre', 'about.maintained': 'Mantido por', 'about.source': 'Código-fonte e versões',
+      'about.signature': '<span class="sig-mono" aria-hidden="true">MA</span><span class="sig-text"><span class="sig-line">Mantido por</span><span class="sig-name">Mecheri Abdellatif</span></span>',
       // Guides
       'guide.back': 'Voltar', 'guide.next': 'Avançar', 'guide.done': 'Concluído', 'guide.step': 'Passo',
       // Dock strip
@@ -207,8 +209,8 @@
     return isRTL() ? 'rtl' : 'ltr';
   }
 
-  // Set language and update DOM
-  function setLanguage(lang) {
+  // Apply a language: set the document direction and remember it for the next load.
+  function applyLanguage(lang) {
     if (!catalogs[lang]) lang = 'en';
     currentLang = lang;
     document.documentElement.lang = lang;
@@ -225,9 +227,9 @@
     try { lang = localStorage.getItem('hd.lang') || navigator.language || 'en'; } catch {}
     // Normalize to available catalog
     const base = lang.split('-')[0];
-    if (catalogs[lang]) setLanguage(lang);
-    else if (catalogs[base]) setLanguage(base);
-    else setLanguage('en');
+    if (catalogs[lang]) applyLanguage(lang);
+    else if (catalogs[base]) applyLanguage(base);
+    else applyLanguage('en');
   }
 
   // Initialize language selector dropdown
@@ -267,13 +269,14 @@
     if (sel) sel.value = currentLang;
   }
 
-  // Override setLanguage to also translate page
-  const originalSetLanguage = setLanguage;
+  // Change the language and retranslate everything already on the page.
   function setLanguage(lang) {
-    originalSetLanguage(lang);
+    applyLanguage(lang);
     translatePage();
+    const sel = document.getElementById('langSelect');
+    if (sel) sel.value = currentLang;
   }
 
   // Export
-  window.DashboardI18n = {t, isRTL, dir, setLanguage, init, catalogs, currentLang: () => currentLang};
+  window.DashboardI18n = {t, isRTL, dir, setLanguage, init, initLanguageSelector, translatePage, catalogs, currentLang: () => currentLang};
 })();

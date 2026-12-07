@@ -86,6 +86,7 @@
     <string name="home_camera_toggle_body">Lets the control panel use this phone\'s camera</string>
     <string name="home_tools">Tools</string>
     <string name="home_tools_body">More ways to put this phone to work</string>
+    <string name="home_credit">Made by %1$s</string>
     <string name="home_dock">Dock</string>
     <string name="home_dock_body">Standby clock and status while charging</string>
     <string name="home_macropads">MacroPads</string>
@@ -252,6 +253,8 @@
     <string name="settings_updates">App updates</string>
     <string name="settings_updates_body">Check for an update or install an APK</string>
     <string name="settings_version">Phone Server %1$s\nYour old phone, now a home server.</string>
+    <string name="settings_maintained_by">Maintained by</string>
+    <string name="settings_maintainer" translatable="false">Mecheri Abdellatif</string>
     <string name="settings_burn_in_on_body">An untouched Overview turns into a dim clock that moves every minute</string>
     <string name="settings_burn_in_off_body">Off: the Overview stays as it is while the screen is on</string>
     <string name="settings_minutes_short">%1$d min</string>

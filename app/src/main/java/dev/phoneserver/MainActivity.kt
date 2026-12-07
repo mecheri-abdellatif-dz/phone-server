@@ -129,6 +129,13 @@ class MainActivity : MobileActivity() {
             design.actionTile(Icon.Keypad, getString(R.string.home_macropads), getString(R.string.home_macropads_body), tone = Tone.Primary, action = { MacroPadActivity.open(this) }),
         ))
 
+        // The maintainer's credit, visible without opening About: an unsigned app has no profile otherwise.
+        page.addView(design.text(getString(R.string.home_credit, getString(R.string.settings_maintainer)),
+            TypeStyle.BodySmall, p.onSurfaceVariant).apply {
+            gravity = android.view.Gravity.CENTER
+            setPadding(0, design.dp(Space.LG), 0, design.dp(Space.SM))
+        })
+
         if (savedInstanceState == null) design.enter(page)
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)

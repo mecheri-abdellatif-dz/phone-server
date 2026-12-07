@@ -61,6 +61,30 @@ test('the author signature renders the monogram and name', () => {
   assert.match(html, />MA</);
   assert.match(html, /Maintained by/);
 });
+test('toggling a module keeps the page scroll and the focused switch in place', () => {
+  const start = script.indexOf('function drawModuleList()');
+  const body = script.slice(start, script.indexOf('\n}\n', start));
+  assert.match(body, /const keepY = window\.scrollY/);
+  assert.match(body, /focus\(\{preventScroll: true\}\)/);
+  assert.match(body, /window\.scrollTo\(0, keepY\)/);
+});
+test('the Updates page carries module updates and explains a newer local build', () => {
+  assert.match(html, /id="updateModulesBox"/);
+  assert.match(script, /async function renderUpdateModules\(\)/);
+  assert.match(script, /api\('modules'\)/);
+  assert.match(script, /modUpdateBtn\(x, busy\)/);
+  assert.match(script, /renderUpdateModules\(\);/);
+  assert.match(script, /newer than the latest release/);
+  assert.match(script, /if \(l\?\.notes\)/);
+});
+test('the sidebar language picker and signature are initialized after login', () => {
+  const i18n = fs.readFileSync('app/src/main/assets/dashboard-i18n.js', 'utf8');
+  assert.match(i18n, /initLanguageSelector, translatePage, catalogs/);
+  assert.match(i18n, /'about\.signature'/);
+  assert.match(html, /class="lang-picker"/);
+  assert.match(html, /initLanguageSelector\?\.\(\)/);
+  assert.match(html, /translatePage\?\.\(\)/);
+});
 test('the update card offers the full update settings form', () => {
   assert.match(script, /id="updatePrefsForm"/);
   assert.match(script, /api\('update\/prefs'/);
@@ -255,6 +279,8 @@ test('renderModules triggers ?check=1 once per selected phone and retries after 
     renderJob() {},
     $: element,
     node: null,
+    window: {scrollY: 0, scrollTo() {}},
+    document: {activeElement: null, querySelectorAll: () => []},
     api: async path => {
       calls.push(path);
       if (failNext) { failNext = false; throw new Error('Offline'); }
@@ -458,6 +484,8 @@ test('modules are grouped by category and filtered/sorted by the category bar', 
     $: sel => el(sel),
     api: async () => ({}),
     node: null,
+    window: {scrollY: 0, scrollTo() {}},
+    document: {activeElement: null, querySelectorAll: () => []},
     modCard: x => `<div data-id="${x.id}">${x.name}</div>`,
     renderModAppsActsMarkup: () => '',
   });

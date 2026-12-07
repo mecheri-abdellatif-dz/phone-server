@@ -339,6 +339,13 @@ dialog[open] { animation: pop .14s var(--ease); }
 .ports td { padding: 4px 8px; border-top: 1px solid var(--line); }
 .ports tr:first-child td { border-top: 0; }
 .update-pill { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: var(--r-sm); background: var(--accent-soft); color: var(--accent); font-weight: 600; font-size: calc(13px * var(--fs)); }
+/* The language picker: one row (globe + name) instead of an unlabeled stacked field. */
+.lang-picker { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 0 8px; height: 34px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--text-2); }
+.lang-picker svg.i { width: 16px; height: 16px; flex: none; opacity: .75; }
+.lang-picker select { border: 0; background: transparent; color: inherit; font: inherit; font-size: calc(13px * var(--fs)); padding: 0 2px 0 0; min-width: 92px; cursor: pointer; }
+.lang-picker select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+[dir="rtl"] .lang-picker { flex-direction: row-reverse; }
+[dir="rtl"] .lang-picker select { padding: 0 0 0 2px; }
 .update-pill:hover { text-decoration: none; filter: brightness(.97); }
 .notice.info { background: var(--accent-soft); }
 .notice.info svg.i { color: var(--accent); }
@@ -366,6 +373,16 @@ dialog[open] { animation: pop .14s var(--ease); }
 .upd-badge.up { color: #0b7a5a; background: rgba(16, 185, 129, .12); border-color: rgba(16, 185, 129, .35); }
 .upd-badge.ok { color: var(--muted, #8a8f98); background: rgba(148, 163, 184, .1); }
 .upd-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+/* Module updates on the Updates page: one row per installed module. */
+.upd-mod-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.upd-mod-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 12px; }
+.upd-mod-row .grow { min-width: 0; }
+.upd-mod-name { font-weight: 600; overflow-wrap: anywhere; }
+.badge.ok { background: var(--ok-soft); color: var(--ok); }
+.badge.warn { background: var(--warn-soft); color: var(--warn); }
+.badge.bad { background: var(--bad-soft); color: var(--bad); }
+[dir="rtl"] .upd-mod-row { flex-direction: row-reverse; }
+[dir="rtl"] .upd-mod-row .grow { text-align: right; }
 #updateBox .ipcam-actions { gap: 8px; flex-wrap: wrap; }
 #updateBox details > summary { cursor: pointer; font-weight: 600; }
 #updateBox .meter { height: 8px; border-radius: 999px; overflow: hidden; }
@@ -727,6 +744,10 @@ html[data-layout="kiosk"] #dockStrip { display: flex; align-items: center; gap: 
 #dockStrip .dot.backoff { background: var(--bad); }
 #dockStrip .dot.running { background: var(--ok); }
 #dockStrip .spacer { flex: 1 1 auto; }
+#dockStrip .dock-author { display: inline-flex; align-items: center; gap: 6px; max-width: 34vw; overflow: hidden; }
+#dockStrip .dock-author-name { overflow: hidden; text-overflow: ellipsis; }
+.sig-mono-xs { width: 20px; height: 20px; border-radius: 6px; font-size: 9px; display: inline-grid; place-items: center; }
+@media (max-width: 720px) { #dockStrip .dock-author-name { display: none; } }
 @keyframes dockPulse { 50% { opacity: .22; } }
 @media (prefers-reduced-motion: reduce) { #dockStrip .dot.blink { animation: none; } }
 #focusMenu { position: fixed; top: 14px; right: 14px; z-index: 20; align-items: center; gap: 8px; background: var(--surface); box-shadow: var(--shadow); }
@@ -1375,9 +1396,9 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
         <button class="btn ghost sm" data-act="theme" title="Colour mode: system, light or dark"><svg class="i"><use href="#i-auto" data-themeicon/></svg><span data-themelabel>Auto</span></button>
         <button class="btn ghost sm" data-act="logout"><svg class="i"><use href="#i-logout"/></svg><span data-i18n="common.logout">Log out</span></button>
-        <label class="field" style="width:auto;min-width:120px" title="Language">
-          <svg class="i" style="width:16px;height:16px"><use href="#i-globe"/></svg>
-          <select id="langSelect" aria-label="Language" onchange="DashboardI18n?.setLanguage(this.value)"></select>
+        <label class="lang-picker" title="Language / اللغة / Idioma">
+          <svg class="i" aria-hidden="true"><use href="#i-globe"/></svg>
+          <select id="langSelect" aria-label="Language"></select>
         </label>
       </div>
       <div class="sig sm" data-i18n-html="about.signature"></div>
@@ -1609,15 +1630,16 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
 
     <section data-view="updates" class="hidden">
       <div class="page-head">
-        <div class="grow"><h1>Updates</h1><div class="sub">Phone Server itself: check, download and install a release. Module updates live in Modules.</div></div>
+        <div class="grow"><h1>Updates</h1><div class="sub">Everything that can update: Phone Server itself and every installed module. Each update keeps your settings and data.</div></div>
         <button class="btn ghost sm" type="button" data-act="guide" data-id="updates"><svg class="i"><use href="#i-book"/></svg>How updates work</button>
       </div>
       <div class="card pad ipcam-stack" id="updateBox"><div class="skeleton" style="width:40%"></div></div>
+      <div class="card pad ipcam-stack" id="updateModulesBox" style="margin-top:14px"><div class="skeleton" style="width:40%"></div></div>
       <div class="card pad ipcam-stack" style="margin-top:14px">
         <div class="hint"><b>Not updating from the card above?</b> Force a fresh download of the latest release.</div>
         <div class="row ipcam-actions"><button class="btn" type="button" data-act="emUpdate">Force update to latest</button><button class="btn ghost" type="button" data-act="guide" data-id="updates">How updates work</button></div>
       </div>
-      <p class="hint">Looking for app or module updates? Open <a href="#modules">Modules</a>; each installed app shows its own version there.</p>
+      <p class="hint">Every installed module is listed above with its own version and Update button. You can also see install, data and logs from <a href="#modules">Modules</a>.</p>
     </section>
 
     <section data-view="settings" class="hidden">
@@ -2992,6 +3014,11 @@ function modResources(r, note = null) {
 }
 function drawModuleList() {
   if (!modules) return;
+  // Turning a module on or off redraws the cards. Keep the page and keyboard focus where they
+  // were, so a switch near the bottom of a long list doesn't jump the view.
+  const keepY = window.scrollY;
+  const active = document.activeElement;
+  const keep = active?.dataset?.act ? {act: active.dataset.act, id: active.dataset.id} : null;
   const query = $('#modSearch').value.trim().toLowerCase();
   const cat = $('#modCategory')?.value || '';
   let count = 0;
@@ -3036,6 +3063,12 @@ function drawModuleList() {
   if (hint) hint.textContent = cat ? `${modCategoryTitle(cat)} · ${count} module${count === 1 ? '' : 's'}` : '';
   $('#modNoMatches').classList.toggle('hidden', !query || count > 0);
   setHTML($('#modAppsActs'), renderModAppsActsMarkup(modules));
+  if (keep) {
+    const again = [...document.querySelectorAll(`#modCore [data-act="${keep.act}"], #modApps [data-act="${keep.act}"]`)]
+      .find(el => el.dataset.id === keep.id);
+    again?.focus({preventScroll: true});
+  }
+  if (window.scrollY !== keepY) window.scrollTo(0, keepY);
 }
 async function renderModules() {
   const targetNode = node, check = modCheckedNode !== targetNode;
@@ -5117,7 +5150,7 @@ async function refreshDockStrip() {
   if (backup && backup.running) parts.push(`<span>Backup ${backup.percent || 0}%</span>`);
   else if (job.running) parts.push(`<span><span class="spinner"></span>${esc(job.title || 'Working…')}</span>`);
   if (ha.members != null) parts.push(`<span>Cluster: ${ha.members} online${ha.apps && ha.apps.length ? ` · HA ${ha.isLeader ? 'leader' : 'failover ready'}` : ' · HA off'}</span>`);
-  parts.push(`<span class="spacer"></span><span>v${esc((o.status && o.status.version) || '?')}</span>`);
+  parts.push(`<span class="spacer"></span><span class="dock-author" title="Mecheri Abdellatif"><span class="sig-mono sig-mono-xs" aria-hidden="true">MA</span><span class="dock-author-name">Mecheri Abdellatif</span></span><span>v${esc((o.status && o.status.version) || '?')}</span>`);
   setHTML(strip, parts.join(''));
 }
 function startDockStrip() {
@@ -8693,16 +8726,19 @@ async function renderUpdate(refresh = false) {
   catch (e) {
     const msg = waitingForUpdate ? 'Android is installing the update; the server restarts on the new version in a moment…' : e.message;
     if (waitingForUpdate) updateTimer = setTimeout(() => tab === 'updates' && renderUpdate(), 2000);
+    renderUpdateModules();
     return setHTML(box, `<div class="notice ${waitingForUpdate ? 'info' : ''}">${waitingForUpdate ? '<span class="spinner"></span>' : icon('alert')}<span>${esc(msg)}</span></div>`);
   }
   const u = update, l = u.latest, busy = ['downloading', 'installing', 'confirm'].includes(u.state);
+  // Installed may be ahead of the public release (a local build); that is not "up to date".
+  const newer = !!(l?.version && verNewer(u.version, l.version));
   const releases = Array.isArray(u.releases) ? u.releases : [];
   let prefs = null;
   try { prefs = await api('update/prefs'); } catch (e) { /* older builds during an update */ }
   updateVersion ??= u.version;
   showUpdatePill(u);
   const lines = [`<div class="row" style="flex-wrap:wrap;gap:6px 14px">
-    <div class="grow"><div class="ipcam-title">${u.available ? `Phone Server ${esc(l.version)} is available` : 'Phone Server is up to date'}</div>
+    <div class="grow"><div class="ipcam-title">${u.available ? `Phone Server ${esc(l.version)} is available` : newer ? `You're running Phone Server ${esc(u.version)}, newer than the latest release (${esc(l.version)})` : 'Phone Server is up to date'}</div>
     <div class="hint">Installed: ${esc(u.version)}${l ? ` · Latest release: ${esc(l.version)}${l.published ? `, ${new Date(l.published).toLocaleDateString()}` : ''}` : ''}${u.checkedAt ? ` · Checked ${new Date(u.checkedAt * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}` : ''}</div></div>
     <button class="btn sm" data-act="updCheck" ${busy ? 'disabled' : ''}>${icon('sync')}Check now</button></div>`];
   if (u.checkError) lines.push(`<div class="notice">${icon('alert')}<span>${esc(u.checkError)}</span></div>`);
@@ -8718,7 +8754,7 @@ async function renderUpdate(refresh = false) {
   } else if (u.state === 'failed') {
     lines.push(`<div class="notice">${icon('alert')}<span>The update didn't install: ${esc(u.error)}</span></div>`);
   }
-  if (u.available && l.notes) lines.push(`<details class="wn-details" open><summary>What's new in ${esc(l.version)}</summary>${releaseNotesHtml(l.notes, l.version, l.url)}</details>`);
+  if (l?.notes) lines.push(`<details class="wn-details" open><summary>What's new in ${esc(l.version)}${u.version === l.version ? ' (installed)' : ''}</summary>${releaseNotesHtml(l.notes, l.version, l.url)}</details>`);
   if (releases.length) {
     const opts = releases.map(r => {
       const tag = r.version === u.version ? ' · installed' : (verNewer(u.version, r.version) ? ' · downgrade' : '');
@@ -8759,7 +8795,7 @@ async function renderUpdate(refresh = false) {
   lines.push(`<div class="hint">${u.silent ? 'Updates install without a prompt on this phone.' : 'Android asks you to confirm each update on the phone.'}
     ${u.allowed ? '' : ' The first time, Android also asks you to allow Phone Server to install apps: turn on <b>Allow from this source</b>, then go back.'}
     The server restarts on the new version by itself; settings, apps and data are kept.</div>`);
-  lines.unshift(`<div class="upd-badge ${u.available ? 'up' : 'ok'}"><span class="dot"></span>${u.available ? `Update available: ${esc(l.version)}` : 'Up to date'}</div>`);
+  lines.unshift(`<div class="upd-badge ${u.available ? 'up' : 'ok'}"><span class="dot"></span>${u.available ? `Update available: ${esc(l.version)}` : newer ? `Newer build installed: ${esc(u.version)}` : 'Up to date'}</div>`);
   setHTML(box, lines.join(''));
   const updSel = $('#updVersion');
   const updNotes = $('#updNotes');
@@ -8796,6 +8832,41 @@ async function renderUpdate(refresh = false) {
   };
   if (busy) updateTimer = setTimeout(() => tab === 'updates' && renderUpdate(), 1500);
   if (u.state === 'installing' || u.state === 'confirm') waitForNewVersion();
+  renderUpdateModules();
+}
+/**
+ * Module updates live on this page too: the user should not have to know that phone updates and
+ * module updates are handled by different screens. Each installed module gets its own button.
+ */
+async function renderUpdateModules() {
+  const box = $('#updateModulesBox');
+  if (!box || tab !== 'updates') return;
+  let m;
+  try { m = await api('modules'); }
+  catch (e) { return setHTML(box, `<div class="notice">${icon('alert')}<span>${esc(e.message)}</span></div>`); }
+  if (tab !== 'updates') return;
+  modules = m;
+  const installed = (m.apps || []).filter(x => x.installed);
+  if (!installed.length) {
+    return setHTML(box, `<div class="ipcam-title">Module updates</div>
+      <div class="hint">No modules are installed yet. Open <a href="#modules">Modules</a> to install one; updates will then appear here.</div>`);
+  }
+  const busy = !!m.job?.running;
+  const rows = installed.map(x => {
+    const u = x.update || {}, st = u.status || 'unknown';
+    const version = u.installedVersion && u.availableVersion ? `${u.installedVersion} → ${u.availableVersion}`
+      : u.installedVersion ? u.installedVersion : u.availableVersion ? `→ ${u.availableVersion}` : '';
+    const badge = st === 'outdated' ? '<span class="badge warn">Update available</span>'
+      : st === 'current' ? '<span class="badge ok">Up to date</span>'
+      : st === 'checking' ? '<span class="badge">Checking…</span>'
+      : st === 'error' ? '<span class="badge bad">Check failed</span>'
+      : '<span class="badge">Unknown</span>';
+    return `<div class="upd-mod-row"><div class="grow"><div class="upd-mod-name">${esc(x.name)}${version ? ` <span class="hint">${esc(version)}</span>` : ''}</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap">${badge}<span class="hint">${esc(modCategoryTitle(modCategory(x)))}</span></div></div>${modUpdateBtn(x, busy)}</div>`;
+  }).join('');
+  setHTML(box, `<div class="row" style="flex-wrap:wrap;gap:8px"><div class="grow"><div class="ipcam-title">Module updates</div>
+    <div class="hint">${installed.length} installed · each checked against its own source; settings and data are kept.</div></div>
+    ${renderModAppsActsMarkup(m)}</div><div class="upd-mod-list">${rows}</div>`);
 }
 /** While Android installs, the server goes away; reload once it's back on a new version. */
 async function waitForNewVersion() {

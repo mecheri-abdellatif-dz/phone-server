@@ -725,8 +725,8 @@ function repeaterRoute(x, rest, method, b, res, send, ctx) {
   return send(res, repeaterJson(x));
 }
 
-function createExtras() {
-  return {docs: docState(), domains: domainsState(), domainsError: null, verifyTries: {}, logs: logsState(), ddns: ddnsState(), firewall: [{action: 'allow', cidr: '192.168.0.0/16', scope: 'all', note: 'Home network'}, {action: 'deny', cidr: '203.0.113.0/24', scope: 'web', note: 'Scanner'}],
+function createExtras(cluster) {
+  return {cluster, docs: docState(), domains: domainsState(), domainsError: null, verifyTries: {}, logs: logsState(), ddns: ddnsState(), firewall: [{action: 'allow', cidr: '192.168.0.0/16', scope: 'all', note: 'Home network'}, {action: 'deny', cidr: '203.0.113.0/24', scope: 'web', note: 'Scanner'}],
     mcp: mcpState(), runs: {}, desktop: desktopState(), helpers: dashboardHelpers(), pageHelpers: dashboardPageHelpers(), mail: mailState(), repeater: repeaterState(), power: 'balanced', shizuku: 'ready', backup: {running: false, done: false, percent: 0, total: 0}};
 }
 /** Handles a console-page request, or returns false. [s] is the path after /api/ (node prefix removed). */
@@ -792,10 +792,25 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
     return false;
   }
   if (area === 'ha') {
-    const state = x.ha ||= {on: true};
-    if (method === 'GET') return send(res, {inCluster: true, members: 2, selfId: 'mock-phone', leader: 'mock-phone', isLeader: true,
-      apps: state.on ? [{id: 'syncthing', name: 'Syncthing', installed: true, enabled: true}] : []});
-    if (method === 'POST') { state.on = b.on !== false; return send(res, {ok: true, id: b.id, on: state.on}); }
+    const c = x.cluster;
+    // Online means self is up and a peer has not been marked offline by a test or a request.
+    const online = [c.self, ...c.members].filter(p => p.online !== false);
+    const leader = online.map(p => p.id).sort()[0] || null;
+    const inCluster = online.length > 1;
+    // HA is a cluster-wide preference: the union survives a leader going offline.
+    const ids = [...new Set([c.self, ...c.members].flatMap(p => [...((p.config && p.config.haApps) || [])]))];
+    const apps = ids.map(id => {
+      const phone = [c.self, ...c.members].find(p => p.apps.some(a => a.def.id === id && a.installed));
+      return {id, name: phone?.apps.find(a => a.def.id === id)?.def.name || id, installed: !!phone, enabled: true};
+    });
+    if (method === 'GET') return send(res, {inCluster, members: online.length, selfId: c.self.id, leader, isLeader: leader === c.self.id, apps});
+    if (method === 'POST') {
+      const id = String(b.id || '').trim();
+      if (!id) fail(400, 'Choose an app');
+      const set = c.self.config.haApps;
+      if (b.on === false || b.on === 'false') set.delete(id); else set.add(id);
+      return send(res, {ok: true, id, on: set.has(id)});
+    }
     return false;
   }
   if (area === 'macropads' || area === 'desktop') return macroRoute(x, x.helpers, s.join('/'), method, b, res, send, raw, url, ctx);

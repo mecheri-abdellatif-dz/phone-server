@@ -86,6 +86,7 @@
     <string name="home_camera_toggle_body">يتيح للوحة التحكم استخدام كاميرا هذا الهاتف</string>
     <string name="home_tools">الأدوات</string>
     <string name="home_tools_body">طرق أخرى لتشغيل هذا الهاتف</string>
+    <string name="home_credit">صنعه %1$s</string>
     <string name="home_dock">Dock</string>
     <string name="home_dock_body">ساعة الاستعداد والحالة أثناء الشحن</string>
     <string name="home_macropads">MacroPads</string>
@@ -264,6 +265,8 @@
     <string name="settings_updates">تحديثات التطبيق</string>
     <string name="settings_updates_body">تحقّق من وجود تحديث أو ثبّت ملف APK</string>
     <string name="settings_version">Phone Server %1$s\nهاتفك القديم، صار خادماً منزلياً.</string>
+    <string name="settings_maintained_by">يُشرف عليه</string>
+    <string name="settings_maintainer" translatable="false">Mecheri Abdellatif</string>
     <string name="settings_burn_in_on_body">النظرة العامة غير الملموسة تتحوّل إلى ساعة خافتة تتحرّك كل دقيقة</string>
     <string name="settings_burn_in_off_body">إيقاف: تبقى النظرة العامة كما هي ما دامت الشاشة مضاءة</string>
     <string name="settings_minutes_short">%1$d د</string>

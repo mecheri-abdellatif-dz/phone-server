@@ -12,9 +12,19 @@ What changed in each Phone Server release, newest first. Each release also has f
 - **Updates is its own page:** the update pills and the System menu open **Updates** directly,
   instead of routing through Settings and then the Updates tab. Settings keeps four tabs (Server,
   Appearance, Backup, Recovery); old `#settings/updates` links still land on the Updates page.
-- **Author credit in the right place:** the maintainer signature left the sidebar footer (where it
-  read like the signed-in user) and the bottom of the update card. It now lives in
-  **Settings → Server → About**, with a link to the source and releases.
+- **Author credit, labelled and visible:** the maintainer signature appears, marked **Maintained
+  by**, in the dashboard sidebar footer, the dock strip, the Android home screen and
+  **Settings → Server → About**. It no longer reads like the signed-in user because the label says
+  whose signature it is. The update card no longer repeats it.
+- **Module updates on the Updates page:** every installed module is listed with its own version
+  and Update button, so phone and module updates live in one place. The card always shows
+  **What's new** (including the installed version's notes) and says **newer than the latest
+  release** when the installed build is ahead of the public one, instead of claiming "up to date".
+- **The sidebar language picker works:** it is populated from the shipped catalogues (English,
+  العربية, Português), styled as a labelled control, and changing it retranslates the chrome and
+  applies RTL immediately.
+- **No jump when toggling a module:** turning a module on or off keeps the page scroll and the
+  focused switch where they were instead of redrawing the list from the top.
 - **Installed modules first:** the Apps list opens with an **Installed** group, so a module you just
   installed is at the top next to the **Update all** controls. Categories still group the apps that
   are not installed, and search/filter results sort installed apps first.

@@ -64,7 +64,9 @@ Status: `[x]` done, `[~]` partial, `[ ]` to do.
 - [x] Module catalog sorted by category with a category filter and search (1.0.8).
 - [x] Module categories are declared once in `apps.json`: the dashboard, the module filter and the Android app library group the same way, with category headings that hide when a search or filter empties them (1.0.12).
 - [x] Sidebar/split navigation uses one remembered accordion group; Settings was split into five tabs in 1.0.12, and 1.0.13 gives **Updates** its own System page so update links no longer detour through Settings (Settings keeps Server, Appearance, Backup and Recovery).
-- [x] The maintainer signature lives in **Settings → Server → About** instead of the sidebar footer and the update card, where it read like the signed-in user (1.0.13).
+- [x] The maintainer signature is visible in the sidebar footer, the dock strip, the Android home screen and **Settings → Server → About**, labelled "Maintained by" so it never reads like the signed-in user (1.0.13).
+- [x] A labelled language picker (English, العربية, Português) in the dashboard sidebar; changing it retranslates the chrome and applies RTL immediately (1.0.13).
+- [x] Toggling a module on or off redraws its card without moving the page scroll or dropping keyboard focus (1.0.13).
 - [x] Installed modules lead the Apps list in an **Installed** group next to **Update all**; categories group the remaining catalogue and filtered results sort installed first (1.0.13).
 - [x] Direct Share page: Phone Server brand, one custom **Choose files** control, selection summary, visible one-time-invitation fallback when discovery is unavailable, informational LAN-only note, and same-tab opening in the Android WebView (1.0.12).
 - [x] Dock status strip: blinking orange when an update is waiting, green when current, red on failure, plus app/tool download and backup progress, cluster size and HA leader state (1.0.8).
@@ -78,6 +80,8 @@ Status: `[x]` done, `[~]` partial, `[ ]` to do.
 - [x] Update center: notifications, auto-download, download-then-install, triggers, MCP `list_updates`.
 - [x] v1.0.8 release assets verified (APK, llama runtimes, desktop bundles, SHA256SUMS); the phone updater resolves 1.0.8 and downloads the signed APK (1.0.8).
 - [x] Update card/notes always show a human summary of what the new build carries (including prose release bodies, 1.0.6).
+- [x] The Updates page lists every installed module with its own Update button, always shows What's new (including the installed version), and says "newer than the latest release" when the installed build is ahead of the public one (1.0.13).
+- [x] The Android app library shows the same five update states and buttons for installed modules as the dashboard (1.0.13).
 - [x] Choose-where-to-save for backups and per-app exports (File System Access API with a download fallback, 1.0.6).
 
 ## Hard Android limits (design around, never hide)

@@ -54,7 +54,7 @@ function download(req, res, url, name, data, type) {
   send(res, data, 200, headers);
 }
 function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} = {}) {
-  const cluster = F.createCluster(), timers = new Set(), extras = X.createExtras();
+  const cluster = F.createCluster(), timers = new Set(), extras = X.createExtras(cluster);
   const directShare = S.createDirectShare();
   const later = (fn, ms = delayMs) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); return t; };
   const phones = () => [cluster.self, ...cluster.members];

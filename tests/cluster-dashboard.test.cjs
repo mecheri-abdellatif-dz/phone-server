@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 const html = fs.readFileSync('app/src/main/assets/dashboard.html', 'utf8');
-const full = html.split('<script>')[1].split('</script>')[0];
+const full = html.split('<script>')[2].split('</script>')[0];
 const script = full.slice(full.indexOf('const $ ='), full.indexOf('// ---- Dialogs'));
 
 function setup(hostname = 'phone.local') {

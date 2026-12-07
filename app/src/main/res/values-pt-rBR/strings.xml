@@ -80,6 +80,7 @@
     <string name="home_camera_toggle_body">Permite que o painel de controle use a câmera deste celular</string>
     <string name="home_tools">Ferramentas</string>
     <string name="home_tools_body">Mais formas de usar este celular</string>
+    <string name="home_credit">Feito por %1$s</string>
     <string name="home_dock">Dock</string>
     <string name="home_dock_body">Relógio e status em espera durante o carregamento</string>
     <string name="home_macropads">MacroPads</string>
@@ -243,6 +244,8 @@
     <string name="settings_updates">Atualizações do app</string>
     <string name="settings_updates_body">Verifique atualizações ou instale um APK</string>
     <string name="settings_version">Phone Server %1$s\nSeu celular antigo, agora um servidor doméstico.</string>
+    <string name="settings_maintained_by">Mantido por</string>
+    <string name="settings_maintainer" translatable="false">Mecheri Abdellatif</string>
     <string name="settings_burn_in_on_body">Uma Visão geral sem toques vira um relógio apagado que se move a cada minuto</string>
     <string name="settings_burn_in_off_body">Desligado: a Visão geral fica como está enquanto a tela está ligada</string>
     <string name="settings_minutes_short">%1$d min</string>

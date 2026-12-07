@@ -110,6 +110,8 @@ function createPhone({id, name, model, ips, variant = 'self', online = true, and
     fingerprint: crypto.createHash('sha256').update(id).digest('hex'),
     bootAt: now() - (self ? 3 * DAY + 4.2 * 3600_000 : 11 * 3600_000),
     password: 'demo',
+    // High-availability app ids this phone owns; the cluster leader starts them.
+    config: {haApps: new Set()},
     sessions: new Set(),
     battery: self ? 82 : 64, charging: self,
     storageTotalMb: 228_000, storageFreeMb: self ? 93_760 : 140_200,
