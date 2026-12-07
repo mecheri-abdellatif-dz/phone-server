@@ -182,7 +182,7 @@ object AiCore {
             val why = if (!localUp) "the on-phone model isn't running" else "the phone is too hot"
             return Target(fb.url, fb.key, fb.model, false, fb.label, "Used ${fb.label} because $why", fb.id)
         }
-        if (!localUp) throw IllegalStateException("The on-phone model isn't running yet. Pick a model in AI â†’ On this phone, or choose a cloud model.")
+        if (!localUp) throw IllegalStateException("The on-phone model isn't running yet. Pick a model in AI → On this phone, or choose a cloud model.")
         return t
     }
 

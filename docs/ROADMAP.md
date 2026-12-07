@@ -55,6 +55,8 @@ Status: `[x]` done, `[~]` partial, `[ ]` to do.
 - [x] Network tools re-check their Alpine binary before every run and reinstall the single missing package (`curl`, `dig`, `nmap`, `ping`, `whois`, `traceroute`, `iperf3`), so a stripped proot root no longer leaves the internet speed test failing with `env: can't execute 'curl'` (exit 127); the speed test also gets 120 s (1.0.13).
 - [x] The Wi-Fi repeater's **Join with a camera** QR card is the first card under the page header, and a header button opens it in a dialog with the network name and a copy-passphrase action; the new labels are translated (1.0.13).
 - [x] Direct Share keeps a visible **Dashboard** link and its own language picker (English, Português, العربية), follows the shared `hd.lang` choice, switches in place and is fully translated to Arabic (1.0.13).
+- [x] The Android app no longer shows double-encoded text (`Â°C`, `â†‘`/`â†“` with a cross-like †, `â€”`, four-dash job logs): every mojibake run in the Kotlin sources is decoded, `Jobs` keeps its `──` prefix, and `tests/encoding.test.cjs` rejects a repeat (1.0.13).
+- [x] `docs/NOTES.md` is the fault-and-notes ledger: every report keeps the reporter's words, cause, fix and status, is required by `AGENTS.md` and is guarded by `tests/notes.test.cjs` (1.0.13).
 
 ## High availability
 - [x] Cluster reachability across networks: phones advertise every local IPv4 (Tailscale first), members persist alternate addresses, requests try them in order, and a member whose saved address died is recovered by probing pinned tailnet peers on port 8801 (1.0.13; fixes the OnePlus/vivo pair after a Wi-Fi change).

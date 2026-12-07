@@ -11,18 +11,18 @@ object Jobs {
         this.title = title
         error = null
         running = true
-        log.add("──── $title")
+        log.add("── $title")
     }
 
     fun step(title: String) {
         this.title = title
-        log.add("──── $title")
+        log.add("── $title")
     }
 
     fun finish(error: String?) {
         this.error = error
         running = false
-        log.add(if (error == null) "──── done" else "──── failed: $error")
+        log.add(if (error == null) "── done" else "── failed: $error")
     }
 
     fun line(s: String) = log.add(s)

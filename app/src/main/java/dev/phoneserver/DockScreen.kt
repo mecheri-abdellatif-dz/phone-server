@@ -280,12 +280,12 @@ class DockScreen(val ctx: Context, private val interactive: Boolean, private val
         st.battery = s.battery
         st.charging = s.charging
         st.cpu = if (s.cpuPercent < 0) -1f else (s.cpuPercent / 100).toFloat()
-        st.batteryLine = if (s.battery < 0) "" else "${s.battery}%" + if (s.charging) " Â· CHARGING" else ""
+        st.batteryLine = if (s.battery < 0) "" else "${s.battery}%" + if (s.charging) " · CHARGING" else ""
         st.serverLine = DockCore.serverLine(s)
         st.ringLine = listOfNotNull(
             if (s.battery >= 0) "BATTERY ${s.battery}%" else null,
             if (s.cpuPercent >= 0) "CPU ${s.cpuPercent.toInt()}%" else null,
-        ).joinToString(" Â· ")
+        ).joinToString(" · ")
         clock.invalidate()
         for (t in tiles) tileViews[t]?.set(DockCore.tile(t, s))
     }
@@ -313,7 +313,7 @@ class DockScreen(val ctx: Context, private val interactive: Boolean, private val
         button(IconButton.CLOSE, "Close dock") { host.exit() }
         root.addView(controls, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END))
 
-        hint.text = "Tap for controls  Â·  long-press to customize  Â·  swipe down to close"
+        hint.text = "Tap for controls  ·  long-press to customize  ·  swipe down to close"
         hint.textSize = 13f
         hint.setTextColor(colors.muted)
         hint.gravity = Gravity.CENTER
@@ -504,7 +504,7 @@ class TileView(ctx: Context, private val colors: DockColors) : View(ctx) {
 
     private fun ellipsize(s: String, p: TextPaint) = if (width <= 0) s else TextUtils.ellipsize(s, p, width - pad * 2, TextUtils.TruncateAt.END).toString()
 
-    /** Shrinks a long value (down to 60%) before cutting it short: "â†“ 103 B/s" beats "â†“ 103…". */
+    /** Shrinks a long value (down to 60%) before cutting it short: "↓ 103 B/s" beats "↓ 103…". */
     private fun fitValue(s: String): String {
         if (width <= 0 || valueSize <= 0f) return s
         value.textSize = valueSize
@@ -613,7 +613,7 @@ object DockData {
             val days = a.get(Calendar.DAY_OF_YEAR) - cal.get(Calendar.DAY_OF_YEAR) + if (a.get(Calendar.YEAR) != cal.get(Calendar.YEAR)) cal.getActualMaximum(Calendar.DAY_OF_YEAR) else 0
             val day = when (days) { 0 -> "Today"; 1 -> "Tomorrow"; else -> DateFormat.format("EEEE", a).toString() }
             val inMin = ((alarm - now) / 60_000).coerceAtLeast(0)
-            alarmDetail = if (inMin < 24 * 60) "$day Â· in ${DockCore.uptime(inMin * 60)}" else day
+            alarmDetail = if (inMin < 24 * 60) "$day · in ${DockCore.uptime(inMin * 60)}" else day
         }
         return DockCore.Snapshot(
             serverActive = ServerService.active,

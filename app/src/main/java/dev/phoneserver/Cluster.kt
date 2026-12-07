@@ -503,7 +503,7 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
             .setStyle(Notification.BigTextStyle().bigText(
                 "${peer.name} (${peer.address}) wants to join. Approve only if the other dashboard shows code $code. " +
                     "A cluster member can fully control this phone."))
-            .setContentText("Code $code Â· approve only if it matches")
+            .setContentText("Code $code · approve only if it matches")
             .setTimeoutAfter(ClusterState.PAIR_TIMEOUT)
             .setAutoCancel(true)
             .addAction(Notification.Action.Builder(null, "Approve", action(ClusterReceiver.APPROVE)).build())

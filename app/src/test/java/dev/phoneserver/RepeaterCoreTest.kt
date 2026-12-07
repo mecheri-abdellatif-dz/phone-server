@@ -19,7 +19,7 @@ class RepeaterCoreTest {
         assertEquals("DIRECT-xy-Kitchen", RepeaterCore.networkName("DIRECT-xy-Kitchen"))
         assertEquals("DIRECT-hd-Kitchen", RepeaterCore.networkName("DIRECT-Kitchen"))
         assertTrue(RepeaterCore.networkName("x".repeat(100)).toByteArray().size <= 32)
-        assertTrue(RepeaterCore.networkName("KÃ¼che â˜•").all { it.code in 32..126 })
+        assertTrue(RepeaterCore.networkName("Küche ☕").all { it.code in 32..126 })
         assertEquals("DIRECT-hd-Phone Server", RepeaterCore.networkName("DIRECT-"))
     }
 
@@ -28,7 +28,7 @@ class RepeaterCoreTest {
         assertFalse(RepeaterCore.validPassphrase("1234567"))
         assertFalse(RepeaterCore.validPassphrase("x".repeat(64)))
         assertFalse(RepeaterCore.validPassphrase("tab\tinside"))
-        assertFalse(RepeaterCore.validPassphrase("Ã¼nÃ¯code-pass"))
+        assertFalse(RepeaterCore.validPassphrase("ünïcode-pass"))
         repeat(20) { assertTrue(RepeaterCore.validPassphrase(RepeaterCore.newPassphrase())) }
     }
 

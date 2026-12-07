@@ -37,6 +37,14 @@ What changed in each Phone Server release, newest first. Each release also has f
   link and a language selector (English, Português, العربية). It follows the dashboard's saved
   language (`hd.lang`) and switches in place, without leaving the page or losing an invitation.
   The Direct Share copy is now fully translated to Arabic as well.
+- **Garbled symbols fixed:** the Kotlin sources had been saved as UTF-8 twice, so the phone showed
+  `Â°C` instead of °C, `â†‘`/`â†“` instead of the network arrows (the † in that garbage looked like a
+  cross), `â€”` instead of an em dash, and box-drawing job logs as `────`. Every double-encoded
+  sequence was decoded back to its real character, and `tests/encoding.test.cjs` now fails the
+  suite if it happens again.
+- **A notes/fault ledger:** `docs/NOTES.md` records every report with the reporter's words, its
+  cause, the fix and a status, so nothing said between sessions is lost. `tests/notes.test.cjs`
+  keeps the structure and `AGENTS.md` requires the entry in the same change.
 - **Installed modules first:** the Apps list opens with an **Installed** group, so a module you just
   installed is at the top next to the **Update all** controls. Categories still group the apps that
   are not installed, and search/filter results sort installed apps first.

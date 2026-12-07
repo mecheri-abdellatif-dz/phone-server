@@ -321,7 +321,7 @@ class MainActivity : MobileActivity() {
     override fun onResumeUnlocked() {
         // A quick check for a new release whenever the app comes to the foreground.
         runCatching { Updater.triggerCheck(this, "start") }
-        // Holding the screen on is opt-in (Settings â†’ Display); otherwise it times out as usual.
+        // Holding the screen on is opt-in (Settings → Display); otherwise it times out as usual.
         if (cfg.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         lastTouch = SystemClock.elapsedRealtime()
@@ -411,7 +411,7 @@ class MainActivity : MobileActivity() {
             ServerService.active -> getString(R.string.home_server_starting)
             else -> getString(R.string.home_server_off)
         }
-        overlay.findViewWithTag<TextView>("status")?.setTextIfChanged(listOf(state, lastBattery).filter { it.isNotEmpty() }.joinToString(" Â· "))
+        overlay.findViewWithTag<TextView>("status")?.setTextIfChanged(listOf(state, lastBattery).filter { it.isNotEmpty() }.joinToString(" · "))
         if (overlay.width == 0) return
         box.measure(View.MeasureSpec.makeMeasureSpec(overlay.width, View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
         val margin = design.dp(24)
@@ -450,7 +450,7 @@ class MainActivity : MobileActivity() {
         }
         summary.setTextIfChanged(when {
             online && daemons.isEmpty() -> getString(R.string.home_summary_none)
-            online -> getString(R.string.home_summary_running, running, daemons.size) + if (trouble > 0) " Â· " + getString(R.string.home_summary_retrying, trouble) else ""
+            online -> getString(R.string.home_summary_running, running, daemons.size) + if (trouble > 0) " · " + getString(R.string.home_summary_retrying, trouble) else ""
             ServerService.active -> getString(R.string.home_summary_preparing)
             else -> getString(R.string.home_summary_off)
         })
@@ -528,12 +528,12 @@ class MainActivity : MobileActivity() {
     private fun showVitals(dev: Device, m: org.json.JSONObject?) {
         val pct = dev.batteryPercent
         lastBattery = if (pct < 0) "" else if (dev.charging) getString(R.string.home_battery_level_charging, pct) else getString(R.string.home_battery_level, pct)
-        battery.set(if (pct < 0) "â€”" else "$pct%", if (dev.charging) getString(R.string.home_charging) else getString(R.string.home_on_battery), if (pct < 0) 0f else pct / 100f,
+        battery.set(if (pct < 0) "—" else "$pct%", if (dev.charging) getString(R.string.home_charging) else getString(R.string.home_on_battery), if (pct < 0) 0f else pct / 100f,
             when { dev.charging -> Tone.Success; pct in 0..15 -> Tone.Error; pct in 16..30 -> Tone.Warning; else -> Tone.Primary },
             spoken = if (pct < 0) getString(R.string.common_unknown) else getString(R.string.home_battery_spoken, pct))
         val t = dev.batteryTempC
         val cpuTemp = m?.optDouble("cpuTemp")?.takeIf { !it.isNaN() }
-        temperature.set(String.format(uiLocale, "%.0f Â°C", t), when {
+        temperature.set(String.format(uiLocale, "%.0f °C", t), when {
             dev.hot -> getString(R.string.home_too_warm)
             cpuTemp != null -> getString(R.string.home_cpu_temperature, String.format(uiLocale, "%.0f", cpuTemp))
             else -> getString(R.string.home_battery)
@@ -552,7 +552,7 @@ class MainActivity : MobileActivity() {
             when { diskUsed >= 0.95f -> Tone.Error; diskUsed >= 0.85f -> Tone.Warning; else -> Tone.Primary })
         val rx = m?.optLong("rxBps", 0) ?: 0
         val tx = m?.optLong("txBps", 0) ?: 0
-        network.set("â†“ ${rate(rx)}", "â†‘ ${rate(tx)}", null, Tone.Primary, spoken = getString(R.string.home_network_spoken, rate(rx), rate(tx)))
+        network.set("↓ ${rate(rx)}", "↑ ${rate(tx)}", null, Tone.Primary, spoken = getString(R.string.home_network_spoken, rate(rx), rate(tx)))
     }
 
     /** The language this screen is in, for numbers; services and logs keep the phone's own locale. */
@@ -598,7 +598,7 @@ class MainActivity : MobileActivity() {
         // An app with several processes: "seerr-server" is the app itself, the rest are its helpers.
         catalog.firstOrNull { a -> a.services.isNotEmpty() && name.startsWith("${a.id}-") }?.let { a ->
             val part = name.removePrefix("${a.id}-")
-            return if (part == "server") a.name else "${a.name} Â· $part"
+            return if (part == "server") a.name else "${a.name} · $part"
         }
         if (name.startsWith("deploy-")) return getString(R.string.home_service_site, name.removePrefix("deploy-"))
         return name.replaceFirstChar { it.uppercase() }

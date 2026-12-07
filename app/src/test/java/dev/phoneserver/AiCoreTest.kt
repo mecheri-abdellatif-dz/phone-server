@@ -101,7 +101,7 @@ class AiCoreTest {
 
     @Test fun aBenchmarkDecidesBySpeed() {
         val half = 491_400_032L // measured with the 0.5B model
-        // 0.5B writes 30 tokens/s: Gemma 4 E2B runs ~3x more weights per token â†’ ~10, recommended.
+        // 0.5B writes 30 tokens/s: Gemma 4 E2B runs ~3x more weights per token → ~10, recommended.
         assertEquals("gemma4-e2b", pick(11_500, tg = 30.0, benchBytes = half))
         // 0.5B writes only 12 tokens/s: 1.5B ~5.3 is the largest usable one.
         assertEquals("qwen2.5-1.5b", pick(11_500, tg = 12.0, benchBytes = half))

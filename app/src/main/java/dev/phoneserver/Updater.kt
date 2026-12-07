@@ -205,7 +205,7 @@ object Updater {
      * a downgrade request, so the dashboard can offer every published version.
      *
      * With [installAfter] false the APK is only downloaded and the phone is notified that it is
-     * ready â€” that is what "download automatically, install when I say" means.
+     * ready — that is what "download automatically, install when I say" means.
      */
     fun installVersion(ctx: Context, version: String?, installAfter: Boolean = true): String? {
         val all = catalog ?: JSONArray()

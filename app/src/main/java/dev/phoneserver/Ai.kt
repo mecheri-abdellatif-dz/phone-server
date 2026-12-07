@@ -323,7 +323,7 @@ class Ai(context: Context) {
         }
         if (body.has("contextSize")) {
             val c = body.getInt("contextSize")
-            if (c !in 512..32768) return Response.error(400, "Context must be 512â€“32768 tokens")
+            if (c !in 512..32768) return Response.error(400, "Context must be 512–32768 tokens")
             if (c != cfg.contextSize) { cfg.contextSize = c; restart = true }
         }
         if (body.has("threads")) {

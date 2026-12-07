@@ -181,7 +181,7 @@ class Ddns(ctx: Context) {
                 e.put("lastUpdate", now)
                 ip4?.let { e.put("ip", it) }
                 if (e.optBoolean("ipv6")) ip6?.let { e.put("ipv6Address", it) }
-                Jobs.line("DDNS: ${e.optString("domain").ifEmpty { e.optString("record") }} â†’ ${listOfNotNull(ip4, ip6.takeIf { e.optBoolean("ipv6") }).joinToString(", ")}")
+                Jobs.line("DDNS: ${e.optString("domain").ifEmpty { e.optString("record") }} → ${listOfNotNull(ip4, ip6.takeIf { e.optBoolean("ipv6") }).joinToString(", ")}")
             }
         }
         save(list)

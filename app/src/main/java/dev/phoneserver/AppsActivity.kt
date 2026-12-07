@@ -181,7 +181,7 @@ class AppsActivity : MobileActivity() {
         }, design.lp(design.dp(40), design.dp(40), end = Space.SM))
         val words = design.column()
         words.addView(design.text(app.name, TypeStyle.TitleMedium).apply { isAccessibilityHeading = true })
-        words.addView(design.text("Port ${app.port} Â· ${app.size}", TypeStyle.BodySmall, p.onSurfaceVariant), design.lp(top = 2))
+        words.addView(design.text("Port ${app.port} · ${app.size}", TypeStyle.BodySmall, p.onSurfaceVariant), design.lp(top = 2))
         head.addView(words, design.lp(0, -2, 1f))
         val pill = design.pill()
         head.addView(pill.view, design.lp(-2, -2, start = Space.SM))
@@ -308,8 +308,8 @@ class AppsActivity : MobileActivity() {
             c.installed = installed
         }
         applyFilter()
-        val checkingSuffix = if (AppUpdates.checking) " Â· Checking for updates…" else ""
-        subtitle?.setTextIfChanged("$installedCount installed Â· ${cards.size} in the library$checkingSuffix")
+        val checkingSuffix = if (AppUpdates.checking) " · Checking for updates…" else ""
+        subtitle?.setTextIfChanged("$installedCount installed · ${cards.size} in the library$checkingSuffix")
 
         if (!busy && eligible.isNotEmpty()) {
             updateAllBanner.set(
@@ -385,7 +385,7 @@ class AppsActivity : MobileActivity() {
         if (c.update.isEnabled != enabled) c.update.isEnabled = enabled
         val tip = when (status) {
             AppUpdatesCore.STATUS_OUTDATED -> listOfNotNull(upd?.installedVersion, upd?.availableVersion)
-                .joinToString(" â†’ ").ifEmpty { "Update available" }
+                .joinToString(" → ").ifEmpty { "Update available" }
             AppUpdatesCore.STATUS_CURRENT -> upd?.installedVersion?.let { "Up to date ($it)" } ?: "Up to date"
             AppUpdatesCore.STATUS_CHECKING -> "Checking for updates"
             AppUpdatesCore.STATUS_ERROR -> "Couldn't check for updates: ${upd?.error ?: "check failed"}. Tap to update anyway."
@@ -430,7 +430,7 @@ class AppsActivity : MobileActivity() {
 
     /** Less frequent and destructive actions for an installed app. */
     private fun manageSheet(app: AppDef) {
-        val s = design.sheet(app.name, "Port ${app.port} Â· ${app.size}")
+        val s = design.sheet(app.name, "Port ${app.port} · ${app.size}")
         app.connection?.let { connection ->
             connection.password(alpine.root)?.let { password ->
                 s.body.addView(design.text(getString(R.string.apps_connection_details, app.port, connection.username, password), TypeStyle.BodyMedium).apply {
@@ -454,7 +454,7 @@ class AppsActivity : MobileActivity() {
         val (updTitle, updSub, updEnabled) = when (upd?.status) {
             AppUpdatesCore.STATUS_OUTDATED -> Triple(
                 "Update",
-                listOfNotNull(upd.installedVersion, upd.availableVersion).joinToString(" â†’ ")
+                listOfNotNull(upd.installedVersion, upd.availableVersion).joinToString(" → ")
                     .ifEmpty { "Newer version available; data is kept" },
                 !busy,
             )
@@ -502,8 +502,8 @@ class AppsActivity : MobileActivity() {
     private fun chooseStorage(app: AppDef) {
         val volumes = Storage.volumes(this)
         val current = cfg.storageDir(app)
-        val options = listOf<Pair<String, String?>>("Inside the app" to "Default Â· no permission needed") +
-            volumes.map { it.label to "${formatSize(it.free)} free" + if (it.appDirOnly) " Â· deleted if Phone Server is uninstalled" else "" }
+        val options = listOf<Pair<String, String?>>("Inside the app" to "Default · no permission needed") +
+            volumes.map { it.label to "${formatSize(it.free)} free" + if (it.appDirOnly) " · deleted if Phone Server is uninstalled" else "" }
         val selected = if (current == null) 0 else volumes.indexOfFirst { Storage.folderOn(it, app).path == current }.let { if (it < 0) -1 else it + 1 }
         design.choose("${app.storageLabel} location", options, selected, "Where ${app.name} keeps its ${app.storageLabel?.lowercase()}. Existing files are not moved.") { i ->
             if (i == 0) { setStorage(app, null); return@choose }

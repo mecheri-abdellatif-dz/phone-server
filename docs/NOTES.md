@@ -1,0 +1,89 @@
+# Notes & fault ledger · دفتر الملاحظات والأعطال
+
+Every fault, complaint or note the maintainer reports is recorded here in the same change that
+addresses it. Read this file before starting work, so nothing reported earlier is lost between
+sessions. Features and their acceptance state live in [`ROADMAP.md`](ROADMAP.md); this file is for
+the reports behind them and for anything that is not a feature.
+
+## Rules
+
+- Add an entry for **every** report, even when it is small or turns out not to be a bug.
+- One `###` section per report inside the release heading (`## 1.0.13`), newest release first.
+- Every entry has a **Report**, a **Cause**, a **Fix** and a **Status** line.
+- Status is one of: `Open`, `Fixed — needs device check`, `Fixed — verified`.
+- Keep the reporter's words (Arabic or English) in **Report**; do not paraphrase a complaint away.
+- When a fix ships, link the test or file that guards it, and say what was verified on a phone and
+  what was not.
+- Open entries stay visible here until they are fixed and verified, even if the roadmap item is
+  already ticked.
+
+## 1.0.13 — 7 December 2026
+
+### Corrupted symbols in the Android app (the "cross" in the Network card)
+
+- **Report:** «هناك خلل في بطاقة network يظهر داخلها صليب (أنا مسلم هذا يغيضني) لا أريد أن يتم عرض
+  مثل هذا الأمر ويجب تصحيحه.» The screenshot also shows `28 Â°C` and `â†‘ 14 KB/s`.
+- **Cause:** the Kotlin sources were saved as UTF-8 **twice** (UTF-8 bytes read as Windows-1252 and
+  saved again). `↓`/`↑` became `â†“`/`â†‘`; the dagger-like `†` inside that sequence is the "cross".
+  The same corruption produced `Â°C`, `Â·`, `â€”`, `Ã©`, and turned the `──` job prefix into `────`.
+- **Fix:** decoded every mojibake run back to its real character in 57 Kotlin files (177 lines),
+  restored the job-log prefix, and added `tests/encoding.test.cjs` so a double-encoded source fails
+  the test suite instead of reaching a phone.
+- **Status:** Fixed — verified by the encoding guard, the JVM suite and the rebuilt APK's resources.
+
+### Internet speed test failed with exit 127
+
+- **Report:** the speed test stopped with `env: can't execute 'curl': No such file or directory`.
+- **Cause:** the Alpine root kept the module's "enabled" flag but lost the `curl` binary (an older
+  install, or a trimmed proot root), and the job ran without checking.
+- **Fix:** each network job checks its binary with `command -v` and reinstalls only the missing
+  package (`curl`, `bind-tools`, `iputils-ping`, `nmap`, `traceroute`, `whois`, `iperf3`). The
+  speed test also gets 120 s instead of 60. Guarded by `NetworkCoreTest`.
+- **Status:** Fixed — needs a run on the phone with a broken root to confirm the install message.
+
+### Camera pairing for Wi-Fi Direct was hard to find
+
+- **Report:** «الاقتران المباشر عبر الكاميرا لواي فاي دايركت في مكان بعيد جداً.»
+- **Cause:** the join QR was in a card below the network, proxy and client cards.
+- **Fix:** the **Join with a camera** card is now the first card under the page header, and a
+  **Join with a camera** button in the header opens the same code in a dialog with the network name
+  and a copy-passphrase action. English, Arabic and Portuguese labels are in `dashboard-i18n.js`.
+- **Status:** Fixed — needs a scan with a second phone.
+
+### Direct Share had no way to change language without leaving
+
+- **Report:** «واجهة direct share لا تسمح أو لا تعرض القائمة الجانبية بحيث أتمكن من تغييرها دون
+  الخروج.»
+- **Cause:** Direct Share is a standalone page (other devices open it without signing in), so it has
+  no dashboard sidebar, and it only followed the browser language.
+- **Fix:** its header now carries a **Dashboard** link and a language selector (English, Português,
+  العربية) that switches in place, saves `hd.lang` and keeps the current invitation. The page is
+  fully translated to Arabic, including RTL. Guarded by `tests/direct-share.test.cjs`.
+- **Status:** Fixed — needs a two-device check.
+
+### Version shown by the phone
+
+- **Report:** «هل آخر نسخة هي 1.0.13؟ التطبيق يعرض 1.0.13.»
+- **Cause:** a 1.0.13 build was installed during testing, but no 1.0.13 release existed on GitHub;
+  the phone therefore showed a local build that predates the final fixes.
+- **Fix:** 1.0.13 is the release target and now contains every fix above. Because Android sees the
+  same version code, the in-app updater will report "up to date"; use **Updates → Force update to
+  latest** (or install the release APK) to replace the local build.
+- **Status:** Fixed — the published 1.0.13 APK is the final build.
+
+### Module switches moved the page
+
+- **Report:** starting or stopping a module jumped the page and lost the focused switch.
+- **Cause:** the module list was redrawn and focus fell back to the document.
+- **Fix:** `drawModuleList()` saves `scrollY` and the active `data-act`/`data-id`, then restores
+  focus with `{preventScroll: true}` and the old scroll position. Guarded by
+  `tests/dashboard-redesign.test.cjs`.
+- **Status:** Fixed — verified in the dashboard test and on the phone.
+
+## Earlier reports (already closed)
+
+- 1.0.12/1.0.13 — package rename to `dev.phoneserver` needs a one-time backup → uninstall → install
+  → restore; the comprehensive backup format and its verification are in `docs/ROADMAP.md`.
+- 1.0.12 — Direct Share got the Phone Server brand, one **Choose files** control, a selection
+  summary, a one-time invitation fallback and the LAN-only note.
+- 1.0.11 — MCP address, phone-control guide and Shizuku behaviour documented in the dashboard.

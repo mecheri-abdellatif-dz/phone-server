@@ -79,7 +79,7 @@ class ClusterIdentity private constructor(val key: PrivateKey, val cert: X509Cer
 
         fun fingerprint(cert: X509Certificate): String = sha256(cert.encoded)
 
-        /** A minimal X.509 v1 certificate, valid 2020â€“2099, signed by its own key. */
+        /** A minimal X.509 v1 certificate, valid 2020–2099, signed by its own key. */
         internal fun selfSigned(publicKey: ByteArray, key: PrivateKey): ByteArray {
             val algorithm = Der.seq(Der.oid(1, 2, 840, 10045, 4, 3, 2)) // ecdsa-with-SHA256
             val name = Der.seq(Der.set(Der.seq(Der.oid(2, 5, 4, 3), Der.utf8("Homedroid cluster node"))))

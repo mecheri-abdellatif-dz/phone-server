@@ -97,7 +97,7 @@ class DeployOps(private val ctx: Context, private val paths: Paths) {
         for ((i, step) in steps.withIndex()) {
             val o = list.optJSONObject(i) ?: JSONObject().also { list.put(i, it) }
             if (error != null) { o.put("status", "skipped"); continue }
-            Jobs.line("â–¶ ${step.name}")
+            Jobs.line("▶ ${step.name}")
             o.put("status", "running")
             runs.save(record)
             val log = StringBuilder()

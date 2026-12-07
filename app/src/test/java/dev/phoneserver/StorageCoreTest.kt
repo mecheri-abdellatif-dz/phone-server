@@ -72,6 +72,8 @@ class StorageCoreTest {
     }
 
     @Test fun mergeDedupesThroughSymlinkPaths() {
+        org.junit.Assume.assumeFalse("Windows does not canonicalise symlinks in File.canonicalFile",
+            System.getProperty("os.name").lowercase().startsWith("windows"))
         val real = tmp.newFolder("CCCC-0003")
         val link = File(tmp.root, "link")
         java.nio.file.Files.createSymbolicLink(link.toPath(), real.toPath())
@@ -85,7 +87,9 @@ class StorageCoreTest {
         val exfat = tmp.newFolder("media_rw", "AAAA-0001")
         tmp.newFolder("media_rw", "unmounted")
         val outside = tmp.newFolder("outside")
-        java.nio.file.Files.createSymbolicLink(File(raw, "BBBB-0002").toPath(), outside.toPath())
+        if (!System.getProperty("os.name").lowercase().startsWith("windows")) {
+            java.nio.file.Files.createSymbolicLink(File(raw, "BBBB-0002").toPath(), outside.toPath())
+        }
 
         assertEquals(listOf(ntfs.canonicalFile, exfat.canonicalFile), StorageCore.scanMediaRw(raw))
         assertTrue(StorageCore.scanMediaRw(File(raw, "absent")).isEmpty())
@@ -119,6 +123,8 @@ class StorageCoreTest {
     }
 
     @Test fun rawMountScanProbesKnownVolumesWhenItCannotListTheParent() {
+        org.junit.Assume.assumeFalse("Windows cannot make a folder unreadable for its owner",
+            System.getProperty("os.name").lowercase().startsWith("windows"))
         val raw = tmp.newFolder("media_rw")
         val known = tmp.newFolder("media_rw", "0032-C5D5")
         val fromMountInfo = tmp.newFolder("media_rw", "0123456789ABCDEF")

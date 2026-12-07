@@ -923,7 +923,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             val result = auth.password(r.client) { passwordMatches(body.optString("currentPassword")) }
             if (!result.accepted) return authError(result, 403)
             if (password.length !in 12..128 || password.any { it.isISOControl() }) {
-                return Response.error(400, "Use 12â€“128 characters without control characters")
+                return Response.error(400, "Use 12–128 characters without control characters")
             }
         }
         if (body.has("autostart") && body.opt("autostart") !is Boolean) return Response.error(400, "Invalid startup preference")
@@ -1069,7 +1069,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
 
         /** The private, non-exported phone settings screen is already trusted. */
         fun changePasswordFromPhone(ctx: Context, password: String) {
-            require(PhoneSettings.validPassword(password)) { "Use 12â€“128 characters without control characters" }
+            require(PhoneSettings.validPassword(password)) { "Use 12–128 characters without control characters" }
             val live = phoneInstance
             if (live != null) synchronized(live.auth) {
                 live.cfg.dashboardPassword = password

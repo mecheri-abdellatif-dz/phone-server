@@ -32,8 +32,10 @@ class ModuleConnectionCoreTest {
         path.mkdir()
         assertNull(ModuleConnection("homedroid", "/password").password(root))
         path.delete()
-        Files.createSymbolicLink(path.toPath(), outside.toPath())
-        assertNull(ModuleConnection("homedroid", "/password").password(root))
+        if (!System.getProperty("os.name").lowercase().startsWith("windows")) {
+            Files.createSymbolicLink(path.toPath(), outside.toPath())
+            assertNull(ModuleConnection("homedroid", "/password").password(root))
+        }
     }
 }
 

@@ -147,7 +147,7 @@ class Tailscale(private val p: Paths, private val c: Config) {
         val (code, body) = request(path) ?: return "tailscaled isn't answering on its socket"
         if (code != 200) {
             val text = String(body, Charsets.UTF_8).trim().take(240)
-            return "Tailscale couldn't issue a certificate (HTTP $code)${if (text.isEmpty()) "" else ": $text"}. Enable HTTPS Certificates in the Tailscale admin console â†’ DNS."
+            return "Tailscale couldn't issue a certificate (HTTP $code)${if (text.isEmpty()) "" else ": $text"}. Enable HTTPS Certificates in the Tailscale admin console → DNS."
         }
         var crt: ByteArray? = null
         var key: ByteArray? = null

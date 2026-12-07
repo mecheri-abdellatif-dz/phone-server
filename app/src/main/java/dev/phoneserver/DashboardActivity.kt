@@ -190,9 +190,9 @@ class DashboardActivity : MobileActivity() {
             }
         }
     }
-    // API 33+ uses OnBackInvokedDispatcher above; this callback supports Android 10â€“12.
+    // API 33+ uses OnBackInvokedDispatcher above; this callback supports Android 10–12.
     @android.annotation.SuppressLint("GestureBackNavigation")
-    @Deprecated("Legacy back callback for API 29â€“32")
+    @Deprecated("Legacy back callback for API 29–32")
     override fun onBackPressed() { goBack() }
     override fun onPause() { web.onPause(); super.onPause() }
     override fun onResumeUnlocked() { if (::web.isInitialized) web.onResume() }

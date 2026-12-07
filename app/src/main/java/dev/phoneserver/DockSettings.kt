@@ -251,7 +251,7 @@ class DockSettings(private val screen: DockScreen, private val host: DockScreen.
 
     private fun action(title: String, detail: String, go: () -> Unit) {
         val (row, _) = rowBase(title, detail)
-        row.addView(text("â€º", 24f, c.muted, 400).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO })
+        row.addView(text("›", 24f, c.muted, 400).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO })
         row.setOnClickListener { go() }
     }
 
@@ -270,8 +270,8 @@ class DockSettings(private val screen: DockScreen, private val host: DockScreen.
                 setOnClickListener { prefs.tiles = DockCore.move(prefs.tiles, t, delta); changed() }
                 row.addView(this, LinearLayout.LayoutParams(dp(48), dp(48)))
             }
-            arrow("â†‘", "Move up", -1, on.indexOf(t) > 0)
-            arrow("â†“", "Move down", 1, on.indexOf(t) < on.size - 1)
+            arrow("↑", "Move up", -1, on.indexOf(t) > 0)
+            arrow("↓", "Move down", 1, on.indexOf(t) < on.size - 1)
         }
         row.addView(switchView(enabled), LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(4) })
         row.contentDescription = "${t.title} tile"

@@ -197,7 +197,7 @@ class CameraService : Service() {
                     }
                     "announce" -> {
                         val text = body.getString("text").trim()
-                        require(text.isNotEmpty() && text.length <= 500) { "Enter an announcement of 1â€“500 characters" }
+                        require(text.isNotEmpty() && text.length <= 500) { "Enter an announcement of 1–500 characters" }
                         check(speechReady) { "Text-to-speech is unavailable or still starting; check the phone speech settings" }
                         speech?.setAudioAttributes(android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
                         check(speech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ipcam-announce") == TextToSpeech.SUCCESS) { "Announcement failed" }

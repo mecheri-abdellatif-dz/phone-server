@@ -157,38 +157,38 @@ class DockCoreTest {
         assertEquals(DockCore.Tone.WARN, DockCore.tile(Tile.SERVER, s.copy(attention = 1)).tone)
         assertEquals("Starting", DockCore.tile(Tile.SERVER, s.copy(serverRunning = false)).value)
         assertEquals("Stopped", DockCore.tile(Tile.SERVER, DockCore.Snapshot()).value)
-        assertEquals("online Â· 4 of 5 running", DockCore.serverLine(s))
+        assertEquals("online · 4 of 5 running", DockCore.serverLine(s))
     }
 
     @Test fun batteryTile() {
         val s = DockCore.Snapshot(battery = 84, charging = true, batteryTempC = 31.4f)
         val t = DockCore.tile(Tile.BATTERY, s)
         assertEquals("84%", t.value)
-        assertEquals("Charging Â· 31 Â°C", t.detail)
+        assertEquals("Charging · 31 °C", t.detail)
         assertEquals(0.84f, t.progress, 0.001f)
         assertEquals(DockCore.Tone.OK, t.tone)
-        assertEquals("Full Â· 31 Â°C", DockCore.tile(Tile.BATTERY, s.copy(battery = 100)).detail)
+        assertEquals("Full · 31 °C", DockCore.tile(Tile.BATTERY, s.copy(battery = 100)).detail)
         assertEquals(DockCore.Tone.WARN, DockCore.tile(Tile.BATTERY, s.copy(battery = 10, charging = false)).tone)
         assertEquals(DockCore.Tone.BAD, DockCore.tile(Tile.BATTERY, s.copy(batteryTempC = 47f)).tone)
-        assertEquals("â€”", DockCore.tile(Tile.BATTERY, DockCore.Snapshot()).value)
+        assertEquals("—", DockCore.tile(Tile.BATTERY, DockCore.Snapshot()).value)
     }
 
     @Test fun otherTiles() {
         val s = DockCore.Snapshot(cpuPercent = 12.6, cores = 8, cpuTempC = 48.2, ramFreeMb = 2048, ramTotalMb = 8192,
             storageFreeMb = 41 * 1024, storageTotalMb = 128 * 1024, rxBps = 1_258_291, txBps = 24 * 1024, uptimeS = 3 * 86400 + 4 * 3600,
             ip = "192.168.1.20", port = 8800, serverRunning = true, tailscaleEnabled = true, tailscaleState = "Running", tailscalePeersOnline = 1,
-            alarmLabel = "7:00 AM", alarmDetail = "Tomorrow Â· in 8h 2m", dateValue = "Tue 24", dateDetail = "November 2026")
+            alarmLabel = "7:00 AM", alarmDetail = "Tomorrow · in 8h 2m", dateValue = "Tue 24", dateDetail = "November 2026")
         val cpu = DockCore.tile(Tile.CPU, s)
         assertEquals("13%", cpu.value)
-        assertEquals("8 cores Â· 48 Â°C", cpu.detail)
+        assertEquals("8 cores · 48 °C", cpu.detail)
         assertEquals(0.126f, cpu.progress, 0.0001f)
         assertEquals(DockCore.Tone.WARN, DockCore.tile(Tile.CPU, s.copy(cpuPercent = 92.0)).tone)
         assertEquals("75%", DockCore.tile(Tile.RAM, s).value)
         assertEquals("6.0 GB of 8.0 GB", DockCore.tile(Tile.RAM, s).detail)
         assertEquals("41 GB", DockCore.tile(Tile.STORAGE, s).value)
         assertEquals("free of 128 GB", DockCore.tile(Tile.STORAGE, s).detail)
-        assertEquals("â†“ 1.2 MB/s", DockCore.tile(Tile.NETWORK, s).value)
-        assertEquals("â†‘ 24 KB/s", DockCore.tile(Tile.NETWORK, s).detail)
+        assertEquals("↓ 1.2 MB/s", DockCore.tile(Tile.NETWORK, s).value)
+        assertEquals("↑ 24 KB/s", DockCore.tile(Tile.NETWORK, s).detail)
         assertEquals("3d 4h", DockCore.tile(Tile.UPTIME, s).value)
         assertEquals("192.168.1.20", DockCore.tile(Tile.ADDRESS, s).value)
         assertEquals("port 8800", DockCore.tile(Tile.ADDRESS, s).detail)
@@ -199,7 +199,7 @@ class DockCoreTest {
         assertEquals("7:00 AM", DockCore.tile(Tile.ALARM, s).value)
         assertEquals("None", DockCore.tile(Tile.ALARM, s.copy(alarmLabel = null)).value)
         assertEquals("Tue 24", DockCore.tile(Tile.DATE, s).value)
-        assertEquals("â€”", DockCore.tile(Tile.CPU, DockCore.Snapshot()).value)
+        assertEquals("—", DockCore.tile(Tile.CPU, DockCore.Snapshot()).value)
     }
 
     @Test fun unitFormatting() {

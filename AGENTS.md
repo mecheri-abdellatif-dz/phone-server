@@ -9,6 +9,11 @@ change** that ships a feature (move the item to `[x]` with the version, or adjus
 Never drop an item. `tests/roadmap.test.cjs` guards the file. When replying, list the open items so
 nothing is forgotten between sessions.
 
+Every fault, complaint or note reported by the maintainer is tracked in `docs/NOTES.md` in the
+**same change** that addresses it, with the reporter's words, the cause, the fix and a status
+(`Open`, `Fixed — needs device check`, `Fixed — verified`). Read that file before starting work;
+never delete a closed entry. `tests/notes.test.cjs` guards its structure.
+
 ## Core Architecture & Constraints
 
 - **Minimal dependencies:** The Android app (`app/src/main/java/dev/phoneserver/`) uses only the Android SDK and Kotlin standard library. Do not add third-party Android/Kotlin libraries (only `junit` and `org.json` are used for JVM `testImplementation`).

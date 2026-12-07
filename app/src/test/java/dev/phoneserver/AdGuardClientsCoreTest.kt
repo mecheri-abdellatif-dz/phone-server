@@ -42,7 +42,7 @@ class AdGuardClientsCoreTest {
     @Test fun aNameWithNothingUsableHasNoDomain() {
         assertNull(AdGuardClientsCore.domain(""))
         assertNull(AdGuardClientsCore.domain("   "))
-        assertNull(AdGuardClientsCore.domain("ðŸ¤–"))
+        assertNull(AdGuardClientsCore.domain("🤖"))
         assertNull(AdGuardClientsCore.domain("---"))
     }
 }

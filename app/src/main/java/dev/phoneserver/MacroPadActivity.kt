@@ -143,7 +143,7 @@ class MacroPadActivity : MobileActivity() {
         val pages = objects(p.getJSONArray("pages"))
         pages.forEach { item ->
             val selected = item.getString("id") == pageId
-            dots.addView(ui.text(if (selected) "â—  ${item.getString("name")}" else "â—‹", TypeStyle.LabelMedium,
+            dots.addView(ui.text(if (selected) "●  ${item.getString("name")}" else "○", TypeStyle.LabelMedium,
                 if (backdrop != null) onBackground else if (selected) ui.p.primary else ui.p.onSurfaceVariant).apply {
                 gravity = Gravity.CENTER; setPadding(ui.dp(10), 0, ui.dp(10), 0)
                 contentDescription = "Page ${item.getString("name")}"; isSelected = selected
@@ -159,10 +159,10 @@ class MacroPadActivity : MobileActivity() {
         setContentView(root); immersive(); updateConnections()
     }
     private fun updateConnections() {
-        connection?.text = if (editing) "EDIT MODE  Â·  Tap to edit Â· Hold and drag to move" else {
+        connection?.text = if (editing) "EDIT MODE  ·  Tap to edit · Hold and drag to move" else {
             val computers = objects(desktop.list())
-            if (computers.isEmpty()) "â—  Pair a computer to get started" else computers.joinToString("    ") {
-                "${if (it.getBoolean("online")) "â—" else "â—‹"} ${it.getString("name")} Â· ${if (it.getBoolean("online")) "Online" else "Offline"}"
+            if (computers.isEmpty()) "●  Pair a computer to get started" else computers.joinToString("    ") {
+                "${if (it.getBoolean("online")) "●" else "○"} ${it.getString("name")} · ${if (it.getBoolean("online")) "Online" else "Offline"}"
             }
         }
     }
@@ -367,8 +367,8 @@ class MacroPadActivity : MobileActivity() {
         }
         val name = design.field(sheet.body, "Profile name", p.getString("name"))
         val pageName = design.field(sheet.body, "Page name", pg.getString("name"))
-        val rows = design.field(sheet.body, "Rows Â· 2â€“6", p.getInt("rows").toString(), numeric = true)
-        val cols = design.field(sheet.body, "Columns Â· 2â€“8", p.getInt("cols").toString(), numeric = true)
+        val rows = design.field(sheet.body, "Rows · 2–6", p.getInt("rows").toString(), numeric = true)
+        val cols = design.field(sheet.body, "Columns · 2–8", p.getInt("cols").toString(), numeric = true)
         sheet.body.addView(design.button("Add page", ButtonKind.Tonal, Icon.Plus) {
             val page = JSONObject().put("id", "pg-${UUID.randomUUID()}").put("name", "Page ${p.getJSONArray("pages").length() + 1}").put("buttons", JSONArray())
             p.getJSONArray("pages").put(page)
@@ -410,7 +410,7 @@ class MacroPadActivity : MobileActivity() {
     private fun computers() {
         val sheet = design.sheet("Your computers", "Open Homedroid Desktop on each computer to connect")
         objects(desktop.list()).forEach { c ->
-            sheet.body.addView(design.text("${if (c.getBoolean("online")) "â— Online" else "â—‹ Offline"}  Â·  ${c.getString("name")}  Â·  ${c.getString("os")}", TypeStyle.TitleSmall), design.lp(top = 16))
+            sheet.body.addView(design.text("${if (c.getBoolean("online")) "● Online" else "○ Offline"}  ·  ${c.getString("name")}  ·  ${c.getString("os")}", TypeStyle.TitleSmall), design.lp(top = 16))
             sheet.body.addView(design.button("Unpair ${c.getString("name")}", ButtonKind.DangerText, Icon.Close) {
                 val confirm = design.sheet("Unpair computer?", "${c.getString("name")} will need a new pairing code to reconnect.")
                 confirm.actions("Unpair", ButtonKind.Danger) { desktop.remove(c.getString("id")); updateConnections(); sheet.close(); true }; confirm.show()
@@ -449,7 +449,7 @@ class MacroPadActivity : MobileActivity() {
         val tick = object : Runnable {
             override fun run() {
                 val remaining = ((code.getLong("expires") - System.currentTimeMillis()) / 1000).coerceAtLeast(0)
-                expiry.text = if (remaining == 0L) "Code expired Â· close and pair again" else "Single use Â· expires in ${remaining / 60}:${(remaining % 60).toString().padStart(2, '0')}"
+                expiry.text = if (remaining == 0L) "Code expired · close and pair again" else "Single use · expires in ${remaining / 60}:${(remaining % 60).toString().padStart(2, '0')}"
                 if (remaining > 0) handler.postDelayed(this, 1000)
             }
         }

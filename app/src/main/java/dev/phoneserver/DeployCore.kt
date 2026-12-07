@@ -221,7 +221,8 @@ class PipelineRuns(private val dir: File, private val keep: Int = 20, private va
         val f = file(run.getString("id")) ?: return
         val tmp = File(f.path + ".tmp")
         tmp.writeText(run.toString())
-        tmp.renameTo(f)
+        // renameTo refuses to replace an existing file on Windows; the phones need the mv semantics either way.
+        Files.move(tmp.toPath(), f.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
     }
 
     @Synchronized
@@ -270,7 +271,7 @@ class Balance(val port: Int, val policy: String, val healthUri: String, val inte
             // It's written into the Caddyfile: nothing that could end a token or a block.
             require(uri.length <= 200 && Regex("/[A-Za-z0-9._~/?&=%+-]*").matches(uri)) { "the health check path must start with / and have no spaces" }
             val interval = o.optInt("interval", 10)
-            require(interval in 2..3600) { "the health check interval must be 2â€“3600 seconds" }
+            require(interval in 2..3600) { "the health check interval must be 2–3600 seconds" }
             return Balance(port, policy, uri, interval)
         }
     }
