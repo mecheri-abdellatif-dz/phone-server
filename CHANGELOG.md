@@ -21,8 +21,8 @@ What changed in each Phone Server release, newest first. Each release also has f
   **What's new** (including the installed version's notes) and says **newer than the latest
   release** when the installed build is ahead of the public one, instead of claiming "up to date".
 - **The sidebar language picker works:** it is populated from the shipped catalogues (English,
-  العربية, Português), styled as a labelled control, and changing it retranslates the chrome and
-  applies RTL immediately.
+  العربية, Português), styled as a labelled control, and changing it retranslates the sidebar
+  entries and signature and applies RTL immediately.
 - **No jump when toggling a module:** turning a module on or off keeps the page scroll and the
   focused switch where they were instead of redrawing the list from the top.
 - **Installed modules first:** the Apps list opens with an **Installed** group, so a module you just
@@ -33,10 +33,10 @@ What changed in each Phone Server release, newest first. Each release also has f
   requests try them in order. When none answer, the phone probes pinned tailnet peers on the cluster
   port and adopts the address whose certificate matches — fixing a member stuck on an old Wi-Fi
   address after it changed networks.
-- **Arabic RTL localization (phase 1):** the web dashboard navigation, chrome, module categories
-  and settings tabs are fully translated. Language selector in the sidebar footer. RTL layout
-  supported via `dir=rtl` and logical CSS properties. Settings, modules, updates and other pages
-  will follow in subsequent releases.
+- **Arabic RTL localization (phase 1):** the web dashboard sidebar (group headings and every nav
+  entry) and the maintainer signature are translated. Language selector in the sidebar footer. RTL
+  layout supported via `dir=rtl` and logical CSS properties. Settings, module cards, the Updates
+  page and every other page body will follow in subsequent releases.
 
 ## 1.0.12
 

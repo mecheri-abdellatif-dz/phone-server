@@ -59,13 +59,13 @@ Status: `[x]` done, `[~]` partial, `[ ]` to do.
 
 ## Interface & localisation
 - [x] Arabic for the Android app with Latin digits.
-- [~] Arabic for the web dashboard, the website **and every guide page** (in-dashboard setup guides and the public guides), with a full RTL/phone-fit pass (open; English remains the base catalogue).
+- [~] Arabic for the web dashboard, the website **and every guide page** (in-dashboard setup guides and the public guides), with a full RTL/phone-fit pass (open; English remains the base catalogue). 1.0.13 ships the dashboard sidebar and signature in Arabic; page bodies, the site and the guides stay English.
 - [x] Cloudflare Solver card fits phones; update card shows what's new.
 - [x] Module catalog sorted by category with a category filter and search (1.0.8).
 - [x] Module categories are declared once in `apps.json`: the dashboard, the module filter and the Android app library group the same way, with category headings that hide when a search or filter empties them (1.0.12).
 - [x] Sidebar/split navigation uses one remembered accordion group; Settings was split into five tabs in 1.0.12, and 1.0.13 gives **Updates** its own System page so update links no longer detour through Settings (Settings keeps Server, Appearance, Backup and Recovery).
 - [x] The maintainer signature is visible in the sidebar footer, the dock strip, the Android home screen and **Settings → Server → About**, labelled "Maintained by" so it never reads like the signed-in user (1.0.13).
-- [x] A labelled language picker (English, العربية, Português) in the dashboard sidebar; changing it retranslates the chrome and applies RTL immediately (1.0.13).
+- [x] A labelled language picker (English, العربية, Português) in the dashboard sidebar; changing it retranslates the sidebar entries and signature and applies RTL immediately (1.0.13).
 - [x] Toggling a module on or off redraws its card without moving the page scroll or dropping keyboard focus (1.0.13).
 - [x] Installed modules lead the Apps list in an **Installed** group next to **Update all**; categories group the remaining catalogue and filtered results sort installed first (1.0.13).
 - [x] Direct Share page: Phone Server brand, one custom **Choose files** control, selection summary, visible one-time-invitation fallback when discovery is unavailable, informational LAN-only note, and same-tab opening in the Android WebView (1.0.12).
