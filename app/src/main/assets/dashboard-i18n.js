@@ -27,6 +27,13 @@
       'page.files': 'Files', 'page.ssh': 'Terminal & SSH', 'page.phone': 'Phone control',
       'page.cluster': 'Cluster', 'page.ai': 'AI', 'page.updates': 'Updates', 'page.settings': 'Settings',
       'page.camera': 'IPCam', 'page.cameras': 'All cameras', 'page.network': 'Network',
+      // Wi-Fi repeater
+      'repeater.joinCamera': 'Join with a camera',
+      'repeater.qrHint': 'Scan this with another phone’s camera or its Wi-Fi settings.',
+      'repeater.qrOn': 'The code holds the passphrase. It only joins the Wi-Fi; the device still needs the proxy settings.',
+      'repeater.qrOff': 'The network is off, so this code won’t connect until you turn it on.',
+      'repeater.showText': 'Show the text in the code',
+      'repeater.copyPass': 'Copy passphrase',
       // Settings tabs
       'tab.server': 'Server', 'tab.appearance': 'Appearance', 'tab.backup': 'Backup', 'tab.recovery': 'Recovery',
       'settings.server.title': 'Server', 'settings.server.sub': 'Autostart, SSH, DNS and dashboard password.',
@@ -88,6 +95,13 @@
       'page.files': 'الملفات', 'page.ssh': 'الطرفية وSSH', 'page.phone': 'تحكم الهاتف',
       'page.cluster': 'المجموعة', 'page.ai': 'الذكاء الاصطناعي', 'page.updates': 'التحديثات', 'page.settings': 'الإعدادات',
       'page.camera': 'كاميرا IP', 'page.cameras': 'كل الكاميرات', 'page.network': 'الشبكة',
+      // Wi-Fi repeater
+      'repeater.joinCamera': 'الانضمام بالكاميرا',
+      'repeater.qrHint': 'امسح هذا الرمز بكاميرا هاتف آخر أو من إعدادات الواي فاي فيه.',
+      'repeater.qrOn': 'يحتوي الرمز على كلمة المرور. وهو يصل بالواي فاي فقط؛ ما زال الجهاز بحاجة إلى إعدادات الوسيط.',
+      'repeater.qrOff': 'الشبكة متوقفة، لذا لن يتصل هذا الرمز حتى تشغّلها.',
+      'repeater.showText': 'إظهار النص داخل الرمز',
+      'repeater.copyPass': 'نسخ كلمة المرور',
       // Settings tabs
       'tab.server': 'الخادم', 'tab.appearance': 'المظهر', 'tab.backup': 'نسخ احتياطي', 'tab.recovery': 'استرداد',
       'settings.server.title': 'الخادم', 'settings.server.sub': 'التشغيل التلقائي، SSH، DNS وكلمة مرور لوحة التحكم.',
@@ -149,6 +163,13 @@
       'page.files': 'Arquivos', 'page.ssh': 'Terminal e SSH', 'page.phone': 'Controle do telefone',
       'page.cluster': 'Cluster', 'page.ai': 'IA', 'page.updates': 'Atualizações', 'page.settings': 'Configurações',
       'page.camera': 'IPCam', 'page.cameras': 'Todas as câmeras', 'page.network': 'Rede',
+      // Wi-Fi repeater
+      'repeater.joinCamera': 'Entrar com a câmera',
+      'repeater.qrHint': 'Escaneie com a câmera de outro telefone ou nas configurações de Wi-Fi dele.',
+      'repeater.qrOn': 'O código contém a senha. Ele só entra no Wi-Fi; o dispositivo ainda precisa das configurações de proxy.',
+      'repeater.qrOff': 'A rede está desligada; o código só conecta depois que você a ligar.',
+      'repeater.showText': 'Mostrar o texto do código',
+      'repeater.copyPass': 'Copiar senha',
       // Settings tabs
       'tab.server': 'Servidor', 'tab.appearance': 'Aparência', 'tab.backup': 'Backup', 'tab.recovery': 'Recuperação',
       'settings.server.title': 'Servidor', 'settings.server.sub': 'Inicialização automática, SSH, DNS e senha do painel.',

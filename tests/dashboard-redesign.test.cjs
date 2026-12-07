@@ -77,10 +77,21 @@ test('the Updates page carries module updates and explains a newer local build',
   assert.match(script, /newer than the latest release/);
   assert.match(script, /if \(l\?\.notes\)/);
 });
+test('the Wi-Fi repeater puts the camera QR first and opens it from its header', () => {
+  const at = html.indexOf('<section data-view="repeater"');
+  const section = html.slice(at, html.indexOf('</section>', at));
+  assert.ok(section.indexOf('id="rpQr"') > 0);
+  assert.ok(section.indexOf('id="rpQr"') < section.indexOf('class="rpgrid"'), 'the join QR comes before the network and proxy cards');
+  assert.match(script, /data-act="rpJoin"/);
+  assert.match(script, /rpJoin\(\) \{/);
+  assert.match(script, /rpText\('repeater\.joinCamera'/);
+});
 test('the sidebar language picker and signature are initialized after login', () => {
   const i18n = fs.readFileSync('app/src/main/assets/dashboard-i18n.js', 'utf8');
   assert.match(i18n, /initLanguageSelector, translatePage, catalogs/);
   assert.match(i18n, /'about\.signature'/);
+  for (const key of ['repeater.joinCamera', 'repeater.qrHint', 'repeater.qrOn', 'repeater.qrOff', 'repeater.showText', 'repeater.copyPass'])
+    assert.ok(i18n.split(`'${key}'`).length - 1 >= 3, `${key} is translated in every catalogue`);
   assert.match(html, /class="lang-picker"/);
   assert.match(html, /initLanguageSelector\?\.\(\)/);
   assert.match(html, /translatePage\?\.\(\)/);

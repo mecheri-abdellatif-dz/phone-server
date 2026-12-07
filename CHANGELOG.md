@@ -25,6 +25,18 @@ What changed in each Phone Server release, newest first. Each release also has f
   entries and signature and applies RTL immediately.
 - **No jump when toggling a module:** turning a module on or off keeps the page scroll and the
   focused switch where they were instead of redrawing the list from the top.
+- **Network tools repair themselves:** before a run, the selected tool checks that its Alpine
+  binary is still present and reinstalls only that package if the proot root lost it. The internet
+  speed test no longer fails with `env: can't execute 'curl': No such file or directory` (exit
+  127), and it gets 120 seconds for a slow link instead of timing out at 60.
+- **The Wi-Fi repeater's QR is easy to find:** the **Join with a camera** card is now the first
+  card under the page header, and a **Join with a camera** button in the header opens it as a
+  dialog with the network name and a copy-passphrase action. The new labels and dialog are
+  translated in English, Arabic and Portuguese.
+- **Direct Share has a way out and a language picker:** the page header now carries a **Dashboard**
+  link and a language selector (English, Português, العربية). It follows the dashboard's saved
+  language (`hd.lang`) and switches in place, without leaving the page or losing an invitation.
+  The Direct Share copy is now fully translated to Arabic as well.
 - **Installed modules first:** the Apps list opens with an **Installed** group, so a module you just
   installed is at the top next to the **Update all** controls. Categories still group the apps that
   are not installed, and search/filter results sort installed apps first.

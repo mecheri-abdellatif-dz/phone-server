@@ -45,11 +45,13 @@ function namedFile(bytes, name = 'transfer.bin') {
 }
 
 test('direct share catalogues match, including interpolation and page labels', () => {
-  const {en, 'pt-BR': pt} = shareCopy;
-  assert.deepEqual(Object.keys(pt).sort(), Object.keys(en).sort());
-  for (const key of Object.keys(en)) {
-    assert.ok(pt[key].trim());
-    assert.deepEqual(pt[key].match(/\{\w+\}/g)?.sort(), en[key].match(/\{\w+\}/g)?.sort());
+  const {en, 'pt-BR': pt, ar} = shareCopy;
+  for (const [name, catalogue] of Object.entries({'pt-BR': pt, ar})) {
+    assert.deepEqual(Object.keys(catalogue).sort(), Object.keys(en).sort(), `${name} keys match English`);
+    for (const key of Object.keys(en)) {
+      assert.ok(catalogue[key].trim(), `${name}.${key} is not empty`);
+      assert.deepEqual(catalogue[key].match(/\{\w+\}/g)?.sort(), en[key].match(/\{\w+\}/g)?.sort(), `${name}.${key} placeholders match`);
+    }
   }
   const html = readFileSync(join(assets, 'direct-share.html'), 'utf8');
   for (const [, key] of html.matchAll(/data-copy="([^"]+)"/g)) assert.ok(en[key], key);
@@ -57,6 +59,10 @@ test('direct share catalogues match, including interpolation and page labels', (
   assert.match(html, /<label class="pick" for="files" data-copy="choose">/);
   assert.match(html, /id="fileChoice"/);
   assert.match(html, /id="inviteHint" class="muted" data-copy="inviteHint" hidden/);
+  assert.match(html, /id="shareLang"/, 'the share page offers a language selector');
+  assert.match(html, /<option value="ar">العربية<\/option>/, 'Arabic is selectable');
+  assert.match(html, /href="\/#overview" data-copy="dashboard"/, 'the share page links back to the dashboard');
+  assert.match(implementation, /localStorage\.getItem\('hd\.lang'\)/, 'it follows the dashboard language choice');
   assert.match(implementation, /· Phone Server/, 'the share page uses the current brand');
   assert.match(implementation, /const canInvite = Boolean\(window\.isSecureContext && !session && !invited\)/);
   assert.match(implementation, /show\('create', canInvite\)/);

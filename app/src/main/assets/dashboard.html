@@ -1947,7 +1947,8 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       <div class="page-head"><div class="grow"><h1>Wi-Fi repeater</h1><div class="sub">Share this phone’s internet with other devices through its own Wi-Fi network and a built-in proxy. No root needed.</div></div><a class="btn ghost sm" href="https://homedroid.seltiv.com/guides/wifi-repeater/" target="_blank" rel="noopener">Video guide</a>
         <a class="btn" href="https://github.com/sudiptacmd/homedroid/blob/main/docs/guides/wifi-repeater.md" target="_blank" rel="noopener"><svg class="i"><use href="#i-book"/></svg>Guide</a></div>
       <div class="stack"><div id="rpHead"><div class="card pad"><div class="skeleton" style="height:18px;width:50%"></div></div></div>
-        <div class="rpgrid"><div class="stack"><div id="rpNet"></div><div id="rpProxy"></div></div><div class="stack"><div id="rpQr"></div><div id="rpClients"></div></div></div>
+        <div id="rpQr"></div>
+        <div class="rpgrid"><div class="stack"><div id="rpNet"></div><div id="rpProxy"></div></div><div class="stack"><div id="rpClients"></div></div></div>
         <div id="rpHow"></div><div id="rpLimits"></div></div>
     </section>
   </main>
@@ -8262,6 +8263,11 @@ function rpQr(payload) {
   }
   return rp.qrSvg;
 }
+/** Catalogue text with the English literal as a fallback before the new keys ship. */
+function rpText(key, fallback) {
+  const value = window.DashboardI18n?.t(key);
+  return value && value !== key ? value : fallback;
+}
 function drawRepeater() {
   const s = rp.s, running = s.state === 'running';
   setHTML($('#rpHead'), rpHeadHtml(s));
@@ -8285,7 +8291,7 @@ function rpHeadHtml(s) {
   return `<div class="card pad stack"><div class="row" style="gap:12px;flex-wrap:wrap"><div class="avatar" style="background:var(--accent-soft);color:var(--accent)">${icon('wifi')}</div>
     <div class="grow" style="flex:1 1 180px"><div class="title" style="font-size:var(--text-lg);font-weight:650">Share this phone’s internet</div>
       <div class="hint">${s.state === 'running' ? `${s.clients.count} ${s.clients.count === 1 ? 'device' : 'devices'} connected` : 'Other devices join a Wi-Fi network made by this phone and use it as their proxy.'}</div></div>
-    <span class="badge ${st.badge}">${esc(st.label)}</span>${switchBtn('rpToggle', s.enabled, 'Wi-Fi repeater on', s.state === 'unsupported' ? 'disabled' : '')}</div>
+    <span class="badge ${st.badge}">${esc(st.label)}</span>${s.state === 'running' ? `<button type="button" class="btn sm" data-act="rpJoin">${icon('camera')}${esc(rpText('repeater.joinCamera', 'Join with a camera'))}</button>` : ''}${switchBtn('rpToggle', s.enabled, 'Wi-Fi repeater on', s.state === 'unsupported' ? 'disabled' : '')}</div>
     ${detail ? notice(st.tone === 'bad' ? 'bad' : '', detail) : ''}
     ${s.state === 'running' && c?.note ? notice(c.stationKept === false ? '' : 'info', esc(c.note)) : ''}
     ${s.state === 'off' ? `<div class="hint max">Turn it on, then join the network from another device and set that device’s proxy. The steps for each system are further down. It is not a true repeater: devices must be told to use the phone as their proxy.</div>` : ''}</div>`;
@@ -8304,10 +8310,10 @@ function rpNetHtml(s) {
 }
 function rpQrHtml(s, running) {
   const svg = s.wifiQr ? rpQr(s.wifiQr) : '';
-  return `<div class="card pad stack" style="align-items:center;text-align:center"><div style="align-self:stretch;text-align:left"><h3 style="margin:0 0 2px">Join with a camera</h3><div class="hint">Scan it with another phone’s camera or its Wi-Fi settings to join “${esc(s.network.name)}”.</div></div>
+  return `<div class="card pad stack" style="align-items:center;text-align:center"><div style="align-self:stretch;text-align:left"><h3 style="margin:0 0 2px">${esc(rpText('repeater.joinCamera', 'Join with a camera'))}</h3><div class="hint">${esc(rpText('repeater.qrHint', 'Scan this with another phone’s camera or its Wi-Fi settings.'))} <span class="mono">${esc(s.network.name)}</span></div></div>
     ${svg ? `<div class="qrbox ${running ? '' : 'dim'}">${svg}</div>` : notice('', esc(rp.qrErr || 'No code to show.'))}
-    <div class="hint" style="max-width:36ch">${running ? 'The code holds the passphrase, so keep it off shared screens. It only joins the Wi-Fi: the device still needs the proxy settings.' : 'The network is off, so this code won’t connect until you turn it on.'}</div>
-    ${s.wifiQr ? `<details style="align-self:stretch;text-align:left"><summary class="hint">Show the text in the code</summary><div style="margin-top:8px">${copyLine(s.wifiQr, 'Text copied')}</div></details>` : ''}</div>`;
+    <div class="hint" style="max-width:36ch">${esc(running ? rpText('repeater.qrOn', 'The code holds the passphrase. It only joins the Wi-Fi; the device still needs the proxy settings.') : rpText('repeater.qrOff', 'The network is off, so this code won’t connect until you turn it on.'))}</div>
+    ${s.wifiQr ? `<details style="align-self:stretch;text-align:left"><summary class="hint">${esc(rpText('repeater.showText', 'Show the text in the code'))}</summary><div style="margin-top:8px">${copyLine(s.wifiQr, 'Text copied')}</div></details>` : ''}</div>`;
 }
 function rpProxyHtml(s, running) {
   const p = s.proxy, line = (label, value, what) => running ? `<div class="mrow"><span class="ml">${esc(label)}</span><span class="mv mono">${esc(value)}</span>${copyBtn(value, what)}</div>` : `<div class="mrow"><span class="ml">${esc(label)}</span><span class="mv muted">Shown when the network is running</span><span></span></div>`;
@@ -8340,6 +8346,19 @@ async function rpPost(body, done) {
 }
 Object.assign(ACT, {
   rpToggle(b) { const on = !isOn(b); setSwitch(b, on); rpPost({enabled: on}, on ? 'Turning the repeater on' : 'Repeater off'); },
+  rpJoin() {
+    const s = rp.s;
+    if (!s) return;
+    const running = s.state === 'running', svg = s.wifiQr ? rpQr(s.wifiQr) : '';
+    ask({title: rpText('repeater.joinCamera', 'Join with a camera'), confirm: rpText('common.done', 'Done'),
+      html: `<div style="display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center">
+        ${svg ? `<div class="qrbox ${running ? '' : 'dim'}" style="margin:0">${svg}</div>` : notice('', esc(rp.qrErr || 'No code to show.'))}
+        <div class="mono" style="font-weight:650">${esc(s.network.name)}</div>
+        <div class="hint">${esc(rpText('repeater.qrHint', 'Scan this with another phone’s camera or its Wi-Fi settings.'))}</div>
+        <div class="hint">${esc(running ? rpText('repeater.qrOn', 'The code holds the passphrase. It only joins the Wi-Fi; the device still needs the proxy settings.') : rpText('repeater.qrOff', 'The network is off, so this code won’t connect until you turn it on.'))}</div>
+        <button type="button" class="btn sm" data-act="rpCopyPass">${icon('copy')}${esc(rpText('repeater.copyPass', 'Copy passphrase'))}</button>
+      </div>`});
+  },
   rpReveal() { rp.reveal = !rp.reveal; drawRepeater(); },
   rpCopyPass() { copyText(rp.s.network.passphrase, 'Passphrase copied'); },
   rpBand(b) { rpPost({band: b.dataset.v}, 'Band set to ' + (b.dataset.v === 'auto' ? 'automatic' : b.dataset.v + ' GHz')); },
