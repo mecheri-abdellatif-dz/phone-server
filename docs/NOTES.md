@@ -19,6 +19,19 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.13 — 7 December 2026
 
+### Keep a notebook of faults and notes
+
+- **Report:** «أنشئ دفتر ملاحظات وأعطال حتى لا تُنسى الملاحظات أثناء المهام» — create a notebook of
+  faults and notes so nothing reported is forgotten between tasks.
+- **Cause:** fixes, complaints and small remarks were only in the chat and in `ROADMAP.md`, which
+  tracks features rather than reports; a remark without a feature could be lost when a session
+  ended.
+- **Fix:** `docs/NOTES.md` is the ledger. Every report gets its own section with the reporter's
+  words, the cause, the fix and a status (`Open`, `Fixed — needs device check`, `Fixed — verified`).
+  `AGENTS.md` requires reading it before work and updating it in the same change, and
+  `tests/notes.test.cjs` keeps the current release section and the four fields in place.
+- **Status:** Fixed — the ledger is live and linked from the repository rules and the changelog.
+
 ### Corrupted symbols in the Android app (the "cross" in the Network card)
 
 - **Report:** «هناك خلل في بطاقة network يظهر داخلها صليب (أنا مسلم هذا يغيضني) لا أريد أن يتم عرض
@@ -26,9 +39,9 @@ the reports behind them and for anything that is not a feature.
 - **Cause:** the Kotlin sources were saved as UTF-8 **twice** (UTF-8 bytes read as Windows-1252 and
   saved again). `↓`/`↑` became `â†“`/`â†‘`; the dagger-like `†` inside that sequence is the "cross".
   The same corruption produced `Â°C`, `Â·`, `â€”`, `Ã©`, and turned the `──` job prefix into `────`.
-- **Fix:** decoded every mojibake run back to its real character in 57 Kotlin files (177 lines),
-  restored the job-log prefix, and added `tests/encoding.test.cjs` so a double-encoded source fails
-  the test suite instead of reaching a phone.
+- **Fix:** decoded every mojibake run back to its real character across the Kotlin sources, resources,
+  dashboard and tests, restored the job-log prefix, and added `tests/encoding.test.cjs` so a
+  double-encoded source fails the test suite instead of reaching a phone.
 - **Status:** Fixed — verified by the encoding guard, the JVM suite and the rebuilt APK's resources.
 
 ### Internet speed test failed with exit 127
