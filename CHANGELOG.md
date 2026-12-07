@@ -3,6 +3,28 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.14
+
+- **Device administrator (optional):** activate it from the phone or the dashboard, then lock the
+  screen, erase the phone or reset its lock-screen password from **Phone control → Device
+  administrator** or MCP (`device_admin`). Erase needs `ERASE` typed and a second confirmation;
+  passwords need 4–64 characters. Device owner is reported and still needs a factory-reset phone.
+- **Project tokens for MCP:** a token bound to one project that only opens the developer tools and
+  cannot see other projects, stored as a SHA-256 hash, created and revoked in the dashboard or over
+  `/api/mcp/tokens`. The master token is unchanged.
+- **opencode tab in the MCP card:** the exact `opencode.json` snippet plus the last call from
+  opencode, read from the audit log.
+- **LAN naming and gateway discovery:** discovery includes the default gateway, resolves names and
+  keeps them across rescans; named LAN devices are published as `<name>.home.arpa` in AdGuard Home
+  by the 15-minute sync, without overwriting a different existing answer.
+- **Single-active HA (opt-in):** followers stop their copy of the HA apps so only the leader serves
+  them, and Phone Server starts those apps again when the phone becomes leader, the option is
+  turned off, or the cluster goes away.
+- **Forgejo:** optional module beside Gitea, port 13001, its own data folder and `apk` updates.
+- **Localization:** the new dashboard copy is in English, Arabic and Portuguese with key parity.
+- **Docs:** `docs/guides/mcp.md`, `docs/guides/opencode.md`, `docs/guides/new-features.md`,
+  `docs/MODULES-INVENTORY.md` and `docs/releases/v1.0.14.md` cover the release.
+
 ## 1.0.13
 
 - **Package renamed to `dev.phoneserver`** (was `dev.homedroid`): the Android application ID now

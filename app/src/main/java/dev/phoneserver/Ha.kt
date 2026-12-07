@@ -40,6 +40,7 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
             .put("selfId", selfId)
             .put("leader", leader ?: JSONObject.NULL)
             .put("isLeader", leader != null && leader == selfId)
+            .put("singleActive", cfg.haSingleActive)
             .put("apps", JSONArray().apply {
                 for (id in cfg.haApps.sorted()) {
                     val app = apps.catalog.firstOrNull { it.id == id }
@@ -49,21 +50,49 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
             })
     }
 
-    /** Runs on the server's scheduler: promotes HA apps on the leader after a failover. */
+    /** Runs on the server's scheduler: promotes HA apps on the leader and, when asked, stops them on followers. */
     fun watch() {
         val ha = cfg.haApps
         if (ha.isEmpty()) return
-        val c = cluster() ?: return
-        val ids = onlineIds()
-        if (ids.size < 2 || !HaCore.isLeader(ids, c.state.id)) return
+        val c = cluster()
+        val ids = if (c != null) onlineIds() else emptyList()
+        // A phone that is alone (or left the cluster) must not stay in a follower's stopped state.
+        if (c == null || ids.size < 2) { restoreStopped(ha); return }
+        val leader = HaCore.isLeader(ids, c.state.id)
+        val stopped = cfg.haStopped.toMutableSet()
         var changed = false
         for (id in ha) {
             val app = apps.catalog.firstOrNull { it.id == id } ?: continue
-            if (apps.isInstalled(app) && cfg.isDisabled(id)) {
-                cfg.setDisabled(id, false)
-                changed = true
+            val installed = apps.isInstalled(app)
+            val enabled = !cfg.isDisabled(id)
+            when (HaCore.action(leader, cfg.haSingleActive, installed, enabled, id in stopped)) {
+                HaCore.Action.START -> {
+                    if (!enabled) cfg.setDisabled(id, false)
+                    if (stopped.remove(id)) cfg.haStopped = stopped
+                    changed = changed || !enabled
+                }
+                HaCore.Action.STOP -> {
+                    cfg.setDisabled(id, true)
+                    stopped.add(id); cfg.haStopped = stopped
+                    changed = true
+                }
+                HaCore.Action.NONE -> {}
             }
         }
+        if (changed) ServerService.restart(ctx)
+    }
+
+    /** Starts again the apps this phone stopped as a follower; [ha] narrows it to the current HA set. */
+    private fun restoreStopped(ha: Set<String>) {
+        val stopped = cfg.haStopped
+        if (stopped.isEmpty()) return
+        val targets = stopped.filter { it in ha }
+        if (targets.isEmpty()) return
+        var changed = false
+        for (id in targets) {
+            if (cfg.isDisabled(id)) { cfg.setDisabled(id, false); changed = true }
+        }
+        cfg.haStopped = stopped - targets.toSet()
         if (changed) ServerService.restart(ctx)
     }
 }

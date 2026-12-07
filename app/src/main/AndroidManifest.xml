@@ -88,6 +88,16 @@
                 <data android:scheme="phoneserver" android:host="save" />
             </intent-filter>
         </activity>
+        <!-- Opens the system's device-administrator dialog from the dashboard. -->
+        <activity android:name=".AdminActivity" android:exported="true"
+            android:excludeFromRecents="true" android:noHistory="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="phoneserver" android:host="admin" />
+            </intent-filter>
+        </activity>
         <activity android:name=".DashboardActivity" android:exported="false"
             android:label="@string/label_dashboard" android:windowSoftInputMode="adjustResize"
             android:enableOnBackInvokedCallback="true"
@@ -155,6 +165,14 @@
         <receiver android:name=".Updater$UpdateReceiver" android:exported="false" />
         <receiver android:name=".UpdateActionReceiver" android:exported="false" />
         <receiver android:name=".ClusterReceiver" android:exported="false" />
+        <!-- Optional device administrator: lock, erase and reset the password from this app. -->
+        <receiver android:name=".PhoneAdminReceiver" android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data android:name="android.app.device_admin" android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
 
         <receiver android:name=".StatusWidget" android:exported="true" android:label="@string/widget_status_label">
             <intent-filter>

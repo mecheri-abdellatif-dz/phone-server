@@ -18,13 +18,13 @@ import java.util.Base64
 object AdGuardClients {
     private const val WEB_PORT = 3000
 
-    fun sync(paths: Paths, cfg: Config) {
-        if (!cfg.tailscaleEnabled) return
+    fun sync(paths: Paths, cfg: Config, lanNames: Map<String, String> = emptyMap()) {
         val password = File(paths.root, "alpine/var/lib/adguardhome/.initial-password")
             .takeIf { it.isFile }?.readText()?.trim().orEmpty()
         if (password.isEmpty()) return
-        val peers = runCatching { Tailscale(paths, cfg).peerAddresses() }.getOrDefault(emptyList())
-        if (peers.isEmpty()) return
+        val peers = if (cfg.tailscaleEnabled) runCatching { Tailscale(paths, cfg).peerAddresses() }.getOrDefault(emptyList())
+            else emptyList()
+        if (peers.isEmpty() && lanNames.isEmpty()) return
         val auth = "Basic " + Base64.getEncoder().encodeToString("admin:$password".toByteArray())
         val known = existingIds(auth)
         val knownDomains = existingRewrites(auth)
@@ -34,21 +34,25 @@ object AdGuardClients {
                 val body = JSONObject().put("name", name).put("ids", listOf(synthetic)).toString()
                 runCatching { post("/control/clients/add", auth, body) }
             }
-            // Give each device a stable name under home.arpa when AdGuard answers its DNS.
+        }
+        // Tailnet and LAN devices both get <name>.home.arpa when that name is still free.
+        for ((name, ip) in peers + lanNames.toList()) {
             val domain = AdGuardClientsCore.domain(name) ?: continue
-            if (domain !in knownDomains) {
-                val body = JSONObject().put("domain", domain).put("answer", ip).put("enabled", true).toString()
-                runCatching { post("/control/rewrite/add", auth, body) }
-            }
+            if (domain in knownDomains) continue
+            val body = JSONObject().put("domain", domain).put("answer", ip).put("enabled", true).toString()
+            runCatching { post("/control/rewrite/add", auth, body) }
         }
     }
 
-    /** Domains already in AdGuard's DNS rewrites, so we don't re-add them each run. */
-    private fun existingRewrites(auth: String): Set<String> = runCatching {
-        val text = get("/control/rewrite/list", auth) ?: return emptySet()
+    /** Domains already in AdGuard's DNS rewrites, with their answers, so we don't re-add or hijack one. */
+    private fun existingRewrites(auth: String): Map<String, String> = runCatching {
+        val text = get("/control/rewrite/list", auth) ?: return emptyMap()
         val arr = JSONArray(text)
-        (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.optString("domain") }.toSet()
-    }.getOrDefault(emptySet())
+        (0 until arr.length()).mapNotNull { i ->
+            val o = arr.optJSONObject(i) ?: return@mapNotNull null
+            o.optString("domain").takeIf { it.isNotEmpty() }?.let { it to o.optString("answer") }
+        }.toMap()
+    }.getOrDefault(emptyMap())
 
     /** All client ids already configured in AdGuard, so we don't re-add them each run. */
     private fun existingIds(auth: String): Set<String> = runCatching {

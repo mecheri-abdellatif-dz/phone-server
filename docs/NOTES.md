@@ -8,7 +8,7 @@ the reports behind them and for anything that is not a feature.
 ## Rules
 
 - Add an entry for **every** report, even when it is small or turns out not to be a bug.
-- One `###` section per report inside the release heading (`## 1.0.13`), newest release first.
+- One `###` section per report inside the release heading (`## 1.0.14`), newest release first.
 - Every entry has a **Report**, a **Cause**, a **Fix** and a **Status** line.
 - Status is one of: `Open`, `Fixed — needs device check`, `Fixed — verified`.
 - Keep the reporter's words (Arabic or English) in **Report**; do not paraphrase a complaint away.
@@ -16,6 +16,37 @@ the reports behind them and for anything that is not a feature.
   what was not.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
+
+## 1.0.14 — 7 December 2026
+
+### Complete what 1.0.13 left open
+
+- **Report:** «اكمل ماتبقى كاملا» — finish everything that remains, fully, after 1.0.13.
+- **Cause:** the 1.0.13 release closed its own fixes but deliberately left roadmap items open:
+  Device Admin, Forgejo, per-project MCP tokens, the opencode card, LAN names/gateway discovery,
+  single-active HA, and part of the Arabic dashboard copy.
+- **Fix:** 1.0.14 ships all of them. Device Admin (`PhoneAdminCore` + `PhoneAdmin` receiver,
+  `Phone control` card, `device_admin` MCP tool), project-scoped tokens stored as SHA-256 hashes
+  with create/revoke over `/api/mcp/tokens`, the `opencode` tab and its config snippet, gateway
+  discovery with persisted LAN names published to AdGuard Home as `<name>.home.arpa`, opt-in
+  single-active HA that stops followers and restores them via `ha_stopped`, Forgejo in the
+  catalog, and the new dashboard copy in English, Arabic and Portuguese. Each guard has a JVM
+  test (`PhoneAdminCoreTest`, `McpCoreTest`, `HaCoreTest`, `AppsTest`) and the dashboard keys are
+  parity-checked in `tests/dashboard-redesign.test.cjs`.
+- **Status:** Fixed — needs device check: the APK installs over 1.0.13, the administrator card
+  reports the real state, and tokens can be created and revoked, but activating the administrator
+  (system dialog), its three actions and the two-phone HA failover still need the phones.
+
+### Dashboard HTML was double-encoded while editing
+
+- **Report:** found while working on 1.0.14: the dashboard copy started showing `Â·` and `â€”`
+  after a bulk edit.
+- **Cause:** a PowerShell rewrite wrote `dashboard.html` back as Windows-1252 after reading it as
+  UTF-8, so every non-ASCII character was encoded twice.
+- **Fix:** the file was decoded back to UTF-8 from the modified bytes and `tests/encoding.test.cjs`
+  (which already covers `.html` and `.js`) passes again; later edits use the editor tools rather
+  than shell rewrites.
+- **Status:** Fixed — verified by the encoding guard and the Node suites.
 
 ## 1.0.13 — 7 December 2026
 

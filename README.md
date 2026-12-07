@@ -34,6 +34,14 @@ mock API data, not hardware benchmarks. Last updated: 6 December 2026.*
 
 ## What’s new
 
+**1.0.14** adds the pieces that were left open. An optional **device administrator** can lock the
+phone, erase it or reset its lock-screen password from **Phone control** or MCP, with a typed
+`ERASE` confirmation. **MCP project tokens** open the developer tools for one project only, and
+the MCP card now has an **opencode** tab with the exact config. Device discovery includes the
+router, keeps the names you give devices and publishes them as `<name>.home.arpa` in AdGuard Home.
+**Only one active copy** is an opt-in HA mode that stops the followers' copies and starts them
+again on promotion. Forgejo joins the catalog as an optional module beside Gitea.
+
 **1.0.13** fixes placement and reachability. **Updates** is now its own page under System, so the
 update pills open it directly instead of detouring through Settings. Installed modules lead the
 Apps list in an **Installed** group next to **Update all**, the maintainer credit moved to
@@ -177,6 +185,7 @@ use a trusted network or an encrypted tunnel.
 | Syncthing | Peer-to-peer folder sync with your computers and phones, no cloud account | UI 8384, sync 22000, discovery 21027 |
 | Vaultwarden | Self-hosted Bitwarden password manager ([guide](docs/guides/vaultwarden.md)) | 8000 |
 | Gitea | Git hosting, issues and pull requests for your projects | 13000 |
+| Forgejo | Community-run Git forge (Gitea fork), same features and a separate release cadence | 13001 |
 | Memos | Private notes and journal, one SQLite file, first account is admin | 5230 |
 | Ntfy | Push notifications for scripts and modules, with an admin account | 8085 |
 | Radicale | CalDAV/CardDAV calendar and contacts | 5232 |
@@ -220,6 +229,7 @@ each module card, and the phone app on each app.
 | AdGuard Home | 40–100 MB | low | Bigger blocklists use more memory. |
 | Eclipse Mosquitto | 5–15 MB (estimate) | low | Depends on connected devices and queued messages. |
 | Gitea | 60-150 MB | low | Grows with repositories, issues and web traffic; indexing a large repository is briefly busier. |
+| Forgejo | 70-170 MB | low | Same footprint model as Gitea; it is a fork with its own release cadence, so install only one of the two. |
 | Navidrome | 40-120 MB | medium | Grows with the library size; scanning tags and transcoding keep a core busy for a while. |
 | MinIO | 100-300 MB | low | Keeps object metadata in memory; uploading large backups or photos uses more. |
 | Prometheus | 80-200 MB | medium | Grows with the number of metrics and how long they are kept; scraping this phone is light. |

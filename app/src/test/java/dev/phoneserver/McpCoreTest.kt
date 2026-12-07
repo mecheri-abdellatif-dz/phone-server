@@ -130,6 +130,30 @@ class McpCoreTest {
         assertFalse(McpCore.tokenMatches("", ""))
     }
 
+    @Test fun projectTokensAreHashedAndMatchOnlyThemselves() {
+        val mine = McpCore.newToken()
+        val other = McpCore.newToken()
+        val issued = McpCore.ScopedToken.issue("laptop", "site", mine, 42L)
+        assertTrue(issued.hash.startsWith("sha256:"))
+        assertFalse(issued.hash.contains(mine.removePrefix("hdm_")))
+        assertEquals(issued, McpCore.scopedMatch(mine, listOf(issued)))
+        assertNull(McpCore.scopedMatch(other, listOf(issued)))
+        assertNull(McpCore.scopedMatch(null, listOf(issued)))
+        assertEquals("site", issued.json().getString("project"))
+        assertEquals(issued.hash.removePrefix("sha256:").take(12), issued.json().getString("hint"))
+    }
+
+    @Test fun projectTokensSeeOnlyProjectToolsWithoutTheProjectArgument() {
+        val all = McpCore.tools(true)
+        val scoped = McpCore.tools(true, "site")
+        assertEquals(McpCore.PROJECT_TOOLS, scoped.map { it.name }.toSet())
+        assertTrue(scoped.all { !it.schema.optJSONObject("properties").has("project") })
+        assertTrue(scoped.all { it.schema.optJSONArray("required")?.let { r ->
+            (0 until r.length()).none { r.optString(it) == "project" } } != false })
+        assertTrue(scoped.all { it.description.contains("\"site\"") })
+        assertEquals(all.size, McpCore.tools(true).size)
+    }
+
     @Test fun summaryIsShort() {
         val s = McpCore.summarize(JSONObject().put("path", "x".repeat(500)).put("n", 3))
         assertTrue(s.length <= 301)

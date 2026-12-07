@@ -60,7 +60,8 @@ class Mcp(
         // The origin checks alone (GET needs no custom header): stops DNS rebinding and other sites.
         if (!AuthSecurity.browserAllowed("GET", r.headers)) return Response.error(403, "Cross-origin requests are not allowed")
         val given = AuthSecurity.bearer(r.headers) ?: return unauthorized("Send the MCP token as: Authorization: Bearer <token>")
-        val result = guard.password(r.client) { McpCore.tokenMatches(given, cfg.mcpToken) }
+        val scoped = McpCore.scopedMatch(given, cfg.scopedTokens)
+        val result = guard.password(r.client) { scoped != null || McpCore.tokenMatches(given, cfg.mcpToken) }
         if (!result.accepted) {
             return if (result.retrySeconds > 0) Response.json(JSONObject().put("error", "Too many wrong tokens; try again in ${result.retrySeconds} seconds"),
                 429, mapOf("Retry-After" to result.retrySeconds.toString()))
@@ -68,13 +69,13 @@ class Mcp(
         }
         r.headers["mcp-protocol-version"]?.let { if (it !in McpCore.VERSIONS) return Response.error(400, "Unsupported MCP protocol version $it") }
         return when {
-            r.path == "/mcp" && r.method == "POST" -> reply(server(r.client).handle(String(r.body, Charsets.UTF_8)))
+            r.path == "/mcp" && r.method == "POST" -> reply(server(r.client, scoped).handle(String(r.body, Charsets.UTF_8)))
             r.path == "/mcp" -> Response(405, ByteArray(0), headers = mapOf("Allow" to "POST"))
             r.path == "/mcp/sse" && r.method == "GET" -> openStream(given)
             r.path == "/mcp/messages" && r.method == "POST" -> {
                 val s = sessions[r.query["sessionId"].orEmpty()]?.takeIf { McpCore.tokenMatches(given, it.token) }
                     ?: return Response.error(404, "No such session; open /mcp/sse again")
-                server(r.client).handle(String(r.body, Charsets.UTF_8))?.let {
+                server(r.client, scoped).handle(String(r.body, Charsets.UTF_8))?.let {
                     if (!s.queue.offer(it, 5, TimeUnit.SECONDS)) return Response.error(503, "The event stream isn't being read")
                 }
                 Response(202, ByteArray(0), "text/plain")
@@ -88,16 +89,32 @@ class Mcp(
 
     private fun reply(text: String?) = if (text == null) Response(202, ByteArray(0), "text/plain") else Response(200, text.toByteArray())
 
-    private fun server(client: String) = McpCore.Server(
+    private fun server(client: String, scoped: McpCore.ScopedToken? = null) = McpCore.Server(
         version(),
-        tools = { McpCore.tools(cfg.mcpAllowWrite) },
-        run = { tool, args -> runTool(tool, args, client, "mcp") },
+        tools = { McpCore.tools(cfg.mcpAllowWrite, scoped?.project) },
+        run = { tool, args ->
+            val label = if (scoped == null) client else "$client (project ${scoped.project})"
+            runTool(tool, args, label, "mcp", scoped?.project)
+        },
         rejected = { name, args, why -> record(client, "mcp", name, args, why) },
-        resources = { mcpResources() },
-        readResource = { uri -> mcpReadResource(uri) },
-        prompts = { mcpPrompts() },
-        getPrompt = { name, args -> mcpGetPrompt(name, args) },
+        resources = { if (scoped == null) mcpResources() else scopedResources(scoped) },
+        readResource = { uri -> if (scoped == null) mcpReadResource(uri) else null },
+        prompts = { if (scoped == null) mcpPrompts() else JSONArray() },
+        getPrompt = { name, args -> if (scoped == null) mcpGetPrompt(name, args) else null },
     )
+
+    /** A scoped client sees its project's README and file list, not the rest of the phone. */
+    private fun scopedResources(token: McpCore.ScopedToken): JSONArray {
+        val out = JSONArray()
+        runCatching {
+            val dir = projects.dir(token.project)
+            if (!dir.isDirectory) return@runCatching
+            val readme = listOf("README.md", "readme.md").map { File(dir, it) }.firstOrNull { it.isFile }
+            if (readme != null) out.put(resource("phoneserver://projects/${token.project}/README.md", "text/markdown",
+                readme.readText().take(64_000)))
+        }
+        return out
+    }
 
     // --- MCP resources and prompts (read-only context for agents such as OpenCode) ------------
 
@@ -177,7 +194,8 @@ class Mcp(
                 out.write("event: endpoint\ndata: /mcp/messages?sessionId=$id\n\n".toByteArray())
                 out.flush()
                 // Ends when the client goes away (a write fails), MCP is turned off or the token changes.
-                while (cfg.mcpEnabled && McpCore.tokenMatches(session.token, cfg.mcpToken)) {
+                while (cfg.mcpEnabled && (McpCore.tokenMatches(session.token, cfg.mcpToken) ||
+                        McpCore.scopedMatch(session.token, cfg.scopedTokens) != null)) {
                     val message = session.queue.poll(15, TimeUnit.SECONDS)
                     out.write((if (message != null) "event: message\ndata: $message\n\n" else ": keep-alive\n\n").toByteArray())
                     out.flush()
@@ -206,6 +224,25 @@ class Mcp(
             seg == listOf("token") && r.method == "POST" -> {
                 cfg.mcpToken = McpCore.newToken()
                 Response.json(JSONObject().put("token", cfg.mcpToken))
+            }
+            seg == listOf("tokens") && fromPeer -> Response.error(403, "Only this phone's dashboard can manage project tokens")
+            seg == listOf("tokens") && r.method == "GET" -> Response.json(JSONObject()
+                .put("tokens", JSONArray().apply { cfg.scopedTokens.forEach { put(it.json()) } }))
+            seg == listOf("tokens") && r.method == "POST" -> {
+                val label = body.optString("label").trim()
+                val project = body.optString("project").trim()
+                if (!Regex("^[A-Za-z0-9._-]{1,32}$").matches(label)) return Response.error(400, "Give the token a short name (letters, digits, . _ -)")
+                if (!ProjectsCore.safeProject(project)) return Response.error(400, "Pick a project from the developer workspace")
+                if (!Projects(ctx, Paths(ctx)).dir(project).isDirectory) return Response.error(404, "There is no project called $project yet")
+                if (cfg.scopedTokens.size >= 20) return Response.error(400, "Revoke an old project token first (20 at most)")
+                val token = McpCore.newToken()
+                if (!cfg.addScopedToken(McpCore.ScopedToken.issue(label, project, token, System.currentTimeMillis())))
+                    return Response.error(409, "A token with that name already exists")
+                Response.json(JSONObject().put("token", token).put("label", label).put("project", project))
+            }
+            seg == listOf("tokens", "revoke") && r.method == "POST" -> {
+                if (!cfg.removeScopedToken(body.optString("label"))) return Response.error(404, "No such token")
+                Response.ok()
             }
             seg == listOf("audit") && r.method == "GET" ->
                 Response.json(JSONObject().put("entries", auditTail((r.query["limit"]?.toIntOrNull() ?: 100).coerceIn(1, 1000))))
@@ -244,13 +281,18 @@ class Mcp(
             .put("urls", JSONArray(hosts.map { "http://$it:$port/mcp" }))
             .put("sseUrls", JSONArray(hosts.map { "http://$it:$port/mcp/sse" }))
             .put("tailscaleUrl", tailscaleUrl ?: JSONObject.NULL)
+            .put("projectTokens", JSONArray().apply { cfg.scopedTokens.forEach { put(it.json()) } })
             .put("tools", JSONArray().apply { McpCore.TOOLS.forEach { put(JSONObject().put("name", it.name).put("title", it.title).put("write", it.write)) } })
     }
 
     // --- tools ------------------------------------------------------------------------------
 
     /** Runs [tool] and writes the audit line; throws when it fails. */
-    fun runTool(tool: McpCore.Tool, args: JSONObject, client: String, via: String): String = try {
+    fun runTool(tool: McpCore.Tool, args: JSONObject, client: String, via: String, project: String? = null): String = try {
+        if (project != null) {
+            if (tool.name !in McpCore.PROJECT_TOOLS) throw McpCore.ToolError("This token can only use project tools")
+            args.put("project", project)
+        }
         exec(tool, args).also { record(client, via, tool.name, args, null) }
     } catch (e: Exception) {
         record(client, via, tool.name, args, e.message ?: e.javaClass.simpleName)
@@ -344,6 +386,10 @@ class Mcp(
             call("POST", "/api/ha", body = JSONObject().put("id", a.getString("id")).put("on", a.optBoolean("on", true)))
             "High availability " + (if (a.optBoolean("on", true)) "enabled" else "disabled") + " for ${a.getString("id")}"
         }
+        "set_ha_single_active" -> {
+            call("POST", "/api/ha", body = JSONObject().put("singleActive", a.getBoolean("on")))
+            "Single-active failover " + (if (a.getBoolean("on")) "on" else "off")
+        }
         "power_status" -> call("GET", "/api/power")
         "set_power_profile" -> {
             call("POST", "/api/power/apply", body = JSONObject().put("profile", a.getString("profile")))
@@ -358,6 +404,16 @@ class Mcp(
         "shizuku_grant" -> {
             call("POST", "/api/shizuku/grant")
             "Shizuku permission dialog requested on the phone"
+        }
+        "device_admin" -> {
+            val action = a.getString("action")
+            if (action == "status") call("GET", "/api/phone/admin")
+            else {
+                val body = JSONObject().put("action", action)
+                if (a.has("password")) body.put("password", a.getString("password"))
+                if (a.has("confirm")) body.put("confirm", a.getString("confirm"))
+                call("POST", "/api/phone/admin", body = body)
+            }
         }
         "backup_status" -> call("GET", "/api/backup/status")
         "backup_make" -> {

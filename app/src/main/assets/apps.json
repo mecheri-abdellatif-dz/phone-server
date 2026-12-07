@@ -562,6 +562,20 @@
     "update": { "kind": "apk", "packages": ["gitea"] }
   },
   {
+    "id": "forgejo",
+    "category": "dev",
+    "name": "Forgejo",
+    "description": "Community-run Git forge (a Gitea fork): repositories, issues and pull requests, served from this phone.",
+    "port": 13001,
+    "size": "~106 MB",
+    "openable": true,
+    "install": "apk add --no-cache forgejo\numask 077\ndata=/var/lib/homedroid-forgejo\nmkdir -p \"$data/conf\" \"$data/data\" \"$data/log\" \"$data/repos\"\nif [ ! -s \"$data/conf/app.ini\" ]; then\n  cat > \"$data/conf/app.ini.tmp\" <<'CONF'\nAPP_NAME = Homedroid Forgejo\nRUN_USER = root\nWORK_PATH = /var/lib/homedroid-forgejo\nI_AM_BEING_UNSAFE_RUNNING_AS_ROOT = true\n[server]\nHTTP_PORT = 13001\nHTTP_ADDR = 0.0.0.0\nROOT_URL = http://127.0.0.1:13001/\nDISABLE_SSH = true\n[database]\nDB_TYPE = sqlite3\nPATH = /var/lib/homedroid-forgejo/data/forgejo.db\n[repository]\nROOT = /var/lib/homedroid-forgejo/repos\n[log]\nROOT_PATH = /var/lib/homedroid-forgejo/log\nCONF\n  mv -f \"$data/conf/app.ini.tmp\" \"$data/conf/app.ini\"\nfi\nif ! grep -q '^I_AM_BEING_UNSAFE_RUNNING_AS_ROOT' \"$data/conf/app.ini\"; then\n  printf 'I_AM_BEING_UNSAFE_RUNNING_AS_ROOT = true\\n' | cat - \"$data/conf/app.ini\" > \"$data/conf/app.ini.tmp\" && mv -f \"$data/conf/app.ini.tmp\" \"$data/conf/app.ini\"\nfi",
+    "uninstall": "apk del forgejo",
+    "data": ["/var/lib/homedroid-forgejo"],
+    "run": ["/bin/sh", "-lc", "GITEA_I_AM_BEING_UNSAFE_RUNNING_AS_ROOT=true FORGEJO_I_AM_BEING_UNSAFE_RUNNING_AS_ROOT=true exec /usr/bin/forgejo web --work-path /var/lib/homedroid-forgejo --config /var/lib/homedroid-forgejo/conf/app.ini"],
+    "update": { "kind": "apk", "packages": ["forgejo"] }
+  },
+  {
     "id": "navidrome",
     "category": "media",
     "name": "Navidrome",

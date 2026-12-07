@@ -261,6 +261,11 @@
     <string name="settings_phantom">حافظ على موثوقية الخدمات</string>
     <string name="settings_phantom_body">إعداد أندرويد لمرة واحدة من حاسوب</string>
     <string name="settings_phantom_sheet_body">أندرويد 12 وأحدث يوقف التطبيقات التي تشغّل عمليات كثيرة. نفّذ هذا مرة واحدة من حاسوب به adb.</string>
+    <string name="settings_admin">مسؤول الجهاز</string>
+    <string name="settings_admin_active">مفعّل: القفل والمسح وإعادة تعيين كلمة المرور</string>
+    <string name="settings_admin_inactive">اختياري: القفل والمسح وإعادة تعيين كلمة المرور</string>
+    <string name="settings_admin_owner">هذا التطبيق هو مالك الجهاز</string>
+    <string name="admin_explanation">يتيح لـ Phone Server قفل الشاشة أو مسح كل البيانات أو إعادة تعيين كلمة مرور شاشة القفل عندما تطلب ذلك من لوحة التحكم. لا يحدث شيء دون تأكيدك.</string>
     <string name="settings_about">حول</string>
     <string name="settings_updates">تحديثات التطبيق</string>
     <string name="settings_updates_body">تحقّق من وجود تحديث أو ثبّت ملف APK</string>

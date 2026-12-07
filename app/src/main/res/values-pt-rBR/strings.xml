@@ -240,6 +240,11 @@
     <string name="settings_phantom">Mantenha os serviços confiáveis</string>
     <string name="settings_phantom_body">Configuração única do Android pelo computador</string>
     <string name="settings_phantom_sheet_body">O Android 12 e versões mais novas encerram apps com muitos processos. Faça isto uma vez pelo computador com o adb.</string>
+    <string name="settings_admin">Administrador do dispositivo</string>
+    <string name="settings_admin_active">Ativo: bloquear, apagar e redefinir a senha</string>
+    <string name="settings_admin_inactive">Opcional: bloquear, apagar e redefinir a senha</string>
+    <string name="settings_admin_owner">Este app é o proprietário do dispositivo</string>
+    <string name="admin_explanation">Permite que o Phone Server bloqueie a tela, apague todos os dados ou redefina a senha da tela de bloqueio quando você pedir no painel. Nada acontece sem a sua confirmação.</string>
     <string name="settings_about">Sobre</string>
     <string name="settings_updates">Atualizações do app</string>
     <string name="settings_updates_body">Verifique atualizações ou instale um APK</string>

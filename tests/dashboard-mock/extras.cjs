@@ -295,7 +295,7 @@ const MCP_TOOLS = [['get_status', 'Phone status', 0], ['list_services', 'List se
   ['list_deployments', 'List deployments', 0], ['redeploy', 'Redeploy', 1], ['list_files', 'List files', 0], ['read_text_file', 'Read text file', 0], ['wake_on_lan', 'Wake on LAN', 1], ['network_info', 'Network info', 0]];
 function mcpState() {
   const t = Date.now();
-  return {enabled: true, allowWrite: false, token: 'hdm_' + hex(40), pending: [], audit: [
+  return {enabled: true, allowWrite: false, token: 'hdm_' + hex(40), projectTokens: [], pending: [], audit: [
     {time: t - 3600000, client: '192.168.1.40', via: 'mcp', tool: 'get_status', args: '{}', ok: true}, {time: t - 3000000, client: '192.168.1.40', via: 'mcp', tool: 'list_services', args: '{}', ok: true},
     {time: t - 1800000, client: '192.168.1.40', via: 'mcp', tool: 'get_service_logs', args: '{"name":"caddy","lines":50}', ok: true}, {time: t - 900000, client: '127.0.0.1', via: 'agent', tool: 'list_deployments', args: '{}', ok: true},
     {time: t - 300000, client: '192.168.1.40', via: 'mcp', tool: 'read_text_file', args: '{"root":"home","path":"../etc/passwd"}', ok: false, error: 'Outside this location'}]};
@@ -303,12 +303,28 @@ function mcpState() {
 function mcpRoute(x, p, s, method, b, res, send) {
   const m = x.mcp, a = s.join('/');
   const settings = () => ({enabled: m.enabled, allowWrite: m.allowWrite, versions: ['2025-06-18', '2025-03-26', '2024-11-05'], urls: ['http://192.168.1.20:8800/mcp', 'http://100.101.102.103:8800/mcp'],
-    sseUrls: ['http://192.168.1.20:8800/mcp/sse', 'http://100.101.102.103:8800/mcp/sse'], tailscaleUrl: 'https://phone-server-p.tail3d28bc.ts.net/mcp', tools: MCP_TOOLS.map(([name, title, write]) => ({name, title, write: !!write}))});
+    sseUrls: ['http://192.168.1.20:8800/mcp/sse', 'http://100.101.102.103:8800/mcp/sse'], tailscaleUrl: 'https://phone-server-p.tail3d28bc.ts.net/mcp', projectTokens: m.projectTokens, tools: MCP_TOOLS.map(([name, title, write]) => ({name, title, write: !!write}))});
   if (a === 'settings') {
     if (method === 'POST') { for (const k of ['enabled', 'allowWrite']) if (k in b) { if (typeof b[k] !== 'boolean') fail(400, `${k} must be true or false`); m[k] = b[k]; } }
     return send(res, settings());
   }
   if (a === 'token') { if (method === 'POST') m.token = 'hdm_' + hex(40); return send(res, {token: m.token}); }
+  if (a === 'tokens') {
+    if (method === 'POST') {
+      if (!/^[A-Za-z0-9._-]{1,32}$/.test(String(b.label || ''))) fail(400, 'Give the token a short name (letters, digits, . _ -)');
+      if (!/^[A-Za-z0-9._-]{1,64}$/.test(String(b.project || ''))) fail(400, 'Pick a project from the developer workspace');
+      if (m.projectTokens.some(t => t.label === b.label)) fail(409, 'A token with that name already exists');
+      const token = 'hdm_' + hex(40);
+      m.projectTokens.push({label: b.label, project: b.project, hint: hex(12), created: Date.now()});
+      return send(res, {token, label: b.label, project: b.project});
+    }
+    return send(res, {tokens: m.projectTokens});
+  }
+  if (a === 'tokens/revoke' && method === 'POST') {
+    if (!m.projectTokens.some(t => t.label === b.label)) fail(404, 'No such token');
+    m.projectTokens = m.projectTokens.filter(t => t.label !== b.label);
+    return send(res, {ok: true});
+  }
   if (a === 'audit') return send(res, {entries: m.audit.slice(-(+x.auditLimit || 100))});
   if (a === 'agent/pending') return send(res, {pending: m.pending});
   if (a === 'agent' && method === 'POST') {
@@ -727,7 +743,7 @@ function repeaterRoute(x, rest, method, b, res, send, ctx) {
 
 function createExtras(cluster) {
   return {cluster, docs: docState(), domains: domainsState(), domainsError: null, verifyTries: {}, logs: logsState(), ddns: ddnsState(), firewall: [{action: 'allow', cidr: '192.168.0.0/16', scope: 'all', note: 'Home network'}, {action: 'deny', cidr: '203.0.113.0/24', scope: 'web', note: 'Scanner'}],
-    mcp: mcpState(), runs: {}, desktop: desktopState(), helpers: dashboardHelpers(), pageHelpers: dashboardPageHelpers(), mail: mailState(), repeater: repeaterState(), power: 'balanced', shizuku: 'ready', backup: {running: false, done: false, percent: 0, total: 0}};
+    mcp: mcpState(), runs: {}, desktop: desktopState(), helpers: dashboardHelpers(), pageHelpers: dashboardPageHelpers(), mail: mailState(), repeater: repeaterState(), power: 'balanced', shizuku: 'ready', haSingleActive: false, backup: {running: false, done: false, percent: 0, total: 0}};
 }
 /** Handles a console-page request, or returns false. [s] is the path after /api/ (node prefix removed). */
 function route(x, p, s, method, b, raw, url, res, send, ctx) {
@@ -805,13 +821,36 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
       const phone = [c.self, ...c.members].find(p => p.apps.some(a => a.def.id === id && a.installed));
       return {id, name: phone?.apps.find(a => a.def.id === id)?.def.name || id, installed: !!phone, enabled: true};
     });
-    if (method === 'GET') return send(res, {inCluster, members: online.length, selfId: c.self.id, leader, isLeader: leader === c.self.id, apps});
+    if (method === 'GET') return send(res, {inCluster, members: online.length, selfId: c.self.id, leader, isLeader: leader === c.self.id, singleActive: !!x.haSingleActive, apps});
     if (method === 'POST') {
+      if ('singleActive' in b) {
+        x.haSingleActive = b.singleActive === true || b.singleActive === 'true';
+        return send(res, {ok: true, singleActive: x.haSingleActive});
+      }
       const id = String(b.id || '').trim();
       if (!id) fail(400, 'Choose an app');
       const set = c.self.config.haApps;
       if (b.on === false || b.on === 'false') set.delete(id); else set.add(id);
       return send(res, {ok: true, id, on: set.has(id)});
+    }
+    return false;
+  }
+  if (area === 'phone') {
+    if (rest[0] === 'admin') {
+      if (method === 'GET') return send(res, {active: true, owner: false, canLock: true, canWipe: true, canResetPassword: true,
+        wipeConfirmation: 'ERASE', ownerNote: 'Device owner needs a factory-reset phone: adb shell dpm set-device-owner dev.phoneserver/.PhoneAdminReceiver'});
+      if (method === 'POST') {
+        if (b.action === 'lock') return send(res, {message: 'Locking the phone', active: true});
+        if (b.action === 'wipe') {
+          if (String(b.confirm || '').trim() !== 'ERASE') fail(400, 'Type ERASE to erase this phone');
+          return send(res, {message: 'Erasing the phone'});
+        }
+        if (b.action === 'password') {
+          if (String(b.password || '').length < 4) fail(400, 'The password must be 4 to 64 characters');
+          return send(res, {message: 'Password changed'});
+        }
+        fail(400, 'action must be lock, wipe or password');
+      }
     }
     return false;
   }

@@ -184,7 +184,7 @@ class ServerService : Service() {
                     val adguard = supervisor?.daemons?.any {
                         it.spec.name == "adguard" && it.state == Supervisor.State.RUNNING
                     } == true
-                    if (adguard) AdGuardClients.sync(Paths(this), Config(this))
+                    if (adguard) AdGuardClients.sync(Paths(this), Config(this), NetworkDiscovery(this).savedNames())
                 }
             },
             2, 15, TimeUnit.MINUTES,

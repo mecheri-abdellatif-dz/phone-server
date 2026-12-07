@@ -264,6 +264,27 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             r.method == "POST" && seg == listOf("power", "usage") -> Response.json(JSONObject().put("ok", true).put("message", Power.askUsageAccess(ctx)))
             r.method == "POST" && seg == listOf("power", "app") ->
                 r.json().let { b -> Power.act(ctx, b.optString("package"), b.optString("action"))?.let { Response.error(409, it) } ?: Response.ok() }
+            r.method == "GET" && seg == listOf("phone", "admin") -> Response.json(PhoneAdmin.status(ctx))
+            r.method == "POST" && seg == listOf("phone", "admin") -> {
+                val body = r.json()
+                when (body.optString("action")) {
+                    "lock" -> if (!PhoneAdmin.lock(ctx)) Response.error(409, "Activate the device administrator first") else Response.json(PhoneAdmin.status(ctx))
+                    "wipe" -> {
+                        if (!PhoneAdminCore.wipeConfirmed(body.optString("confirm")))
+                            Response.error(400, "Type ${PhoneAdminCore.WIPE_CONFIRMATION} to erase this phone")
+                        else if (!PhoneAdmin.wipe(ctx)) Response.error(409, "Activate the device administrator first")
+                        else Response.json(PhoneAdmin.status(ctx).put("message", "Erasing the phone"))
+                    }
+                    "password" -> {
+                        val password = body.optString("password")
+                        if (!PhoneAdminCore.validPassword(password))
+                            Response.error(400, "The password must be 4 to 64 characters")
+                        else if (!PhoneAdmin.resetPassword(ctx, password)) Response.error(409, "Activate the device administrator first")
+                        else Response.json(PhoneAdmin.status(ctx).put("message", "Password changed"))
+                    }
+                    else -> Response.error(400, "action must be lock, wipe or password")
+                }
+            }
             r.method == "GET" && seg == listOf("shizuku") -> Response.json(ShizukuBridge.status(ctx))
             r.method == "POST" && seg == listOf("shizuku", "grant") ->
                 ShizukuBridge.requestPermission()?.let { Response.error(409, it) } ?: Response.ok()
@@ -317,9 +338,19 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             seg.firstOrNull() == "emergency" -> emergencyRoute(r, seg.drop(1))
             r.method == "GET" && seg == listOf("ha") -> Response.json(Ha(ctx, cfg, apps).status())
             r.method == "POST" && seg == listOf("ha") -> {
-                val id = r.json().optString("id")
-                if (apps.catalog.none { it.id == id }) Response.error(404, "no module $id")
-                else { cfg.setHa(id, r.json().optBoolean("on")); Response.json(Ha(ctx, cfg, apps).status()) }
+                val body = r.json()
+                if (body.has("singleActive")) cfg.haSingleActive = body.getBoolean("singleActive")
+                val id = body.optString("id")
+                if (id.isEmpty()) Response.json(Ha(ctx, cfg, apps).status())
+                else if (apps.catalog.none { it.id == id }) Response.error(404, "no module $id")
+                else {
+                    val on = body.optBoolean("on")
+                    cfg.setHa(id, on)
+                    // Turning HA off must not leave an app stopped because this phone was a follower.
+                    if (!on && id in cfg.haStopped) { cfg.setDisabled(id, false); cfg.markHaStopped(id, false) }
+                    if (!cfg.haSingleActive) Ha(ctx, cfg, apps).watch()
+                    Response.json(Ha(ctx, cfg, apps).status())
+                }
             }
             seg.firstOrNull() == "adguard" && seg.getOrNull(1) == "tls" -> when {
                 r.method == "GET" -> Response.json(AdGuardTls.status(ctx))

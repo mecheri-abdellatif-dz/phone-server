@@ -176,6 +176,13 @@ class SettingsActivity : MobileActivity() {
         phone.item(design.listRow(Icon.Bell, getString(R.string.settings_permissions), getString(R.string.settings_permissions_body), Trailing.External) {
             systemSettings(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
         }.view)
+        phone.item(design.listRow(Icon.Lock, getString(R.string.settings_admin),
+            getString(if (PhoneAdmin.owner(this)) R.string.settings_admin_owner
+            else if (PhoneAdmin.active(this)) R.string.settings_admin_active
+            else R.string.settings_admin_inactive)) {
+            if (PhoneAdmin.active(this)) systemSettings(Intent(Settings.ACTION_SECURITY_SETTINGS))
+            else startActivity(PhoneAdmin.activation(this))
+        }.view)
         phone.item(design.listRow(Icon.Folder, getString(R.string.settings_storage), getString(R.string.settings_storage_body), Trailing.External) { Storage.requestAccess(this) }.view)
         if (Build.VERSION.SDK_INT >= 31) phone.item(design.listRow(Icon.Info, getString(R.string.settings_phantom), getString(R.string.settings_phantom_body)) {
             val s = design.sheet(getString(R.string.settings_phantom), getString(R.string.settings_phantom_sheet_body))

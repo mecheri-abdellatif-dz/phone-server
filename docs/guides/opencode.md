@@ -14,6 +14,11 @@ In Phone Server → **MCP**:
 The endpoint is `http://127.0.0.1:8800/mcp` on the phone, or
 `http://<phone-ip>:8800/mcp` over the LAN / `http://<phone>.ts.net:8800/mcp` over Tailscale.
 
+For a project-scoped setup, create a **Project token** instead (MCP → Project tokens): it only
+exposes the developer tools and only inside the chosen project. The MCP card's **opencode** tab
+fills the address, the token and the exact snippet into the config below, and reports the last
+call from OpenCode so you can confirm the connection.
+
 ## 2. Projects live in the workspace
 
 Projects are under the app's SSH home (`<your project>` folders). They are reachable inside Alpine

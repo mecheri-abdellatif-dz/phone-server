@@ -23,8 +23,8 @@ Status: `[x]` done, `[~]` partial, `[ ]` to do.
 ## DNS & AdGuard
 - [x] Per-client DNS attribution fixed (rebuilt patched tailscaled).
 - [x] AdGuard encrypted DNS: HTTPS admin + DoH + DoT 853. 1.0.9 reuses the certificate tailscaled caches for HTTPS Serve (Android builds have no LocalAPI cert route); 1.0.10 moves AdGuard's DoT to 8854 so it no longer collides with the app's own DoH listener on 8853. Verified on the phone: DoH answered a real query and DoT served the `.ts.net` certificate over TLS 1.3.
-- [~] Automatic naming: tailnet devices get `<name>.home.arpa` rewrites; LAN devices via the router are still to do.
-- [ ] LAN/gateway device discovery and naming.
+- [x] Automatic naming: tailnet devices keep `<name>.home.arpa` rewrites, and named LAN devices are published the same way through the 15-minute AdGuard sync (1.0.14).
+- [x] LAN/gateway device discovery and naming: the default gateway is discovered and reverse-resolved, names survive a rescan in the `network` prefs, and the dashboard shows the gateway hostname (1.0.14).
 
 ## MCP (AI control) & OpenCode
 - [x] Core tools (status, services, modules, deploys, files, diagnostics, settings, jobs, audit, updates, module_action, restart_server, emergency).
@@ -32,13 +32,13 @@ Status: `[x]` done, `[~]` partial, `[ ]` to do.
 - [x] MCP card shows the real Tailscale `.ts.net` address (direct HTTP port when Serve is off) instead of a `<your-tailnet>` placeholder; `run_command` defaults to `scratch` and accepts `timeout` (1.0.11).
 - [x] Resources + prompts (projects, README, services, modules; review_changes, fix_failing_tests).
 - [x] Write settings and update preferences (`set_settings`, `set_update_prefs`).
-- [ ] Separate developer token scope / per-project tokens.
-- [ ] `opencode` shown in the MCP card with a copy-paste config and connection status.
+- [x] Separate developer token scope / per-project tokens: a token is bound to one project and only exposes the developer tools (`list_files`, `read_text_file`, `write_text_file`, `search_files`, `run_command`, `git`), stored as a SHA-256 hash, creatable and revocable from the dashboard or MCP (1.0.14).
+- [x] `opencode` shown in the MCP card with a copy-paste `opencode.json` config and a connection status read from the audit log (1.0.14).
 
 ## Phone control & security
 - [x] App consumption control: four power profiles, UsageStats app list, screen time, standby buckets, force-stop and app-info actions (1.0.8).
 - [x] Comprehensive battery-consumption audit with an integrated fix: the permanent CPU/Wi-Fi locks became charging/job/Ultimate-scoped (`ServerPower` + `ServerPowerCore`), `/proc` metrics are cached 2 s, network addresses 15 s, AdGuard sync 15 min and conditional, the desktop acknowledgement sweep 1 s, and `docs/BATTERY.md` records every loop, the Doze trade-off and the remaining physical-phone `batterystats` trace (1.0.13).
-- [ ] Device Admin (lock/wipe/password); optional Device Owner (needs a factory-reset phone).
+- [x] Device Admin (lock/wipe/password) plus the optional Device Owner check: policies in `res/xml/device_admin.xml`, the system's own activation dialog from Settings or `phoneserver://admin`, typed `ERASE` confirmation and a confirmation dialog per action; `phone_admin` MCP tool and a Phone control card. Device Owner still needs a factory-reset phone (1.0.14; JVM-tested, activation needs a phone).
 - [x] Dedicated **Phone control** page under Devices: power profiles, app use and Shizuku moved out of Settings; Settings keeps server preferences and Services & connections (1.0.11).
 - [x] Shizuku (optional `dev.rikka.shizuku:api` 13.1.5): status/permission card, shell actions, silent install with fallback; untested on a physical phone (1.0.8).
 - [x] MCP audit log and a write-token gate.
@@ -49,7 +49,7 @@ Status: `[x]` done, `[~]` partial, `[ ]` to do.
 - [x] Prometheus and Grafana.
 - [x] vnStat, Ntfy and Gonic with install/run/data/update rules and tests (1.0.8).
 - [x] Memos as a pinned arm64 stamp (1.0.8).
-- [ ] Forgejo — verified in Alpine 3.24 but deferred: it duplicates Gitea (+106 MB, same admin surface).
+- [x] Forgejo as an optional module beside Gitea: `apk` driver, port 13001, its own `app.ini`/data folder and a note that both are one code lineage, so install one of the two (1.0.14).
 - [x] Strict per-module update drivers with schema tests.
 - [x] Module inventory and reject list in `docs/MODULES-INVENTORY.md` (1.0.8).
 - [x] Grafana 12.4 startup fixed (`/etc/grafana.ini`, not `/etc/grafana/grafana.ini`); install succeeded after one transient apk extraction retry and the corrected command starts the server on the phone (1.0.8).
@@ -61,11 +61,11 @@ Status: `[x]` done, `[~]` partial, `[ ]` to do.
 
 ## High availability
 - [x] Cluster reachability across networks: phones advertise every local IPv4 (Tailscale first), members persist alternate addresses, requests try them in order, and a member whose saved address died is recovered by probing pinned tailnet peers on port 8801 (1.0.13; fixes the OnePlus/vivo pair after a Wi-Fi change).
-- [~] Choose what is HA per cluster node: leader election and promotion (automatic failover to the next online node, dashboard + MCP). Full single-active start/stop needs two phones to validate.
+- [~] Choose what is HA per cluster node: leader election and promotion (automatic failover to the next online node, dashboard + MCP), plus an opt-in **single-active** mode that stops each follower's copy and starts it again when the node becomes leader, single-active is turned off, or the cluster goes away (1.0.14). The two-phone run still needs the phones to validate failover and the short outage.
 
 ## Interface & localisation
 - [x] Arabic for the Android app with Latin digits.
-- [~] Arabic for the web dashboard, the website **and every guide page** (in-dashboard setup guides and the public guides), with a full RTL/phone-fit pass (open; English remains the base catalogue). 1.0.13 ships the dashboard sidebar and signature in Arabic; page bodies, the site and the guides stay English.
+- [~] Arabic for the web dashboard, the website **and every guide page** (in-dashboard setup guides and the public guides), with a full RTL/phone-fit pass (open; English remains the base catalogue). 1.0.13 shipped the dashboard sidebar and signature in Arabic; 1.0.14 adds the Device administrator, project-token, single-active HA and network-naming copy in English, Arabic and Portuguese. Page bodies, the site and the guides stay English.
 - [x] Cloudflare Solver card fits phones; update card shows what's new.
 - [x] Module catalog sorted by category with a category filter and search (1.0.8).
 - [x] Module categories are declared once in `apps.json`: the dashboard, the module filter and the Android app library group the same way, with category headings that hide when a search or filter empties them (1.0.12).

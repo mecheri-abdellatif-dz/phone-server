@@ -1,6 +1,8 @@
 ﻿package dev.phoneserver
 
 import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** User settings, persisted in private SharedPreferences. */
 class Config(ctx: Context) {
@@ -220,8 +222,25 @@ class Config(ctx: Context) {
         set(v) = prefs.edit().putBoolean("adguard_tls", v).apply()
 
     /** Apps the cluster runs highly-available: one active node, automatic failover to the next. */
-    val haApps: Set<String>
+    var haApps: Set<String>
         get() = prefs.getString("ha_apps", "").orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        set(v) = prefs.edit().putString("ha_apps", v.joinToString(",")).apply()
+
+    /** Stop HA apps on follower phones, so only the leader serves them (opt-in; off by default). */
+    var haSingleActive: Boolean
+        get() = prefs.getBoolean("ha_single_active", false)
+        set(v) = prefs.edit().putBoolean("ha_single_active", v).apply()
+
+    /** Apps this phone stopped only because it was a follower, so they can be started again. */
+    var haStopped: Set<String>
+        get() = prefs.getString("ha_stopped", "").orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        set(v) = prefs.edit().putString("ha_stopped", v.joinToString(",")).apply()
+
+    fun markHaStopped(app: String, stopped: Boolean) {
+        val set = haStopped.toMutableSet()
+        if (stopped) set.add(app) else set.remove(app)
+        haStopped = set
+    }
 
     fun setHa(app: String, on: Boolean) = prefs.edit().apply {
         val set = haApps.toMutableSet(); if (on) set.add(app) else set.remove(app); putString("ha_apps", set.joinToString(","))
@@ -273,6 +292,42 @@ class Config(ctx: Context) {
         get() = secrets.get("mcp_token")
             ?: if (secrets.unreadable("mcp_token")) "" else McpCore.newToken().also { secrets.put("mcp_token", it) }
         set(v) = secrets.put("mcp_token", v)
+
+    /** Developer tokens limited to one project each (hashes only; the token is shown once). */
+    val scopedTokens: List<McpCore.ScopedToken>
+        get() = runCatching {
+            val arr = JSONArray(prefs.getString("mcp_scoped", "[]"))
+            (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                val label = o.optString("label")
+                val project = o.optString("project")
+                val hash = o.optString("hash")
+                if (label.isEmpty() || project.isEmpty() || !hash.startsWith("sha256:")) null
+                else McpCore.ScopedToken(label, project, hash, o.optLong("created"))
+            }
+        }.getOrDefault(emptyList())
+
+    /** Adds a token unless its label is already used; false when the label exists. */
+    fun addScopedToken(token: McpCore.ScopedToken): Boolean {
+        val list = scopedTokens
+        if (list.any { it.label == token.label }) return false
+        setScopedTokens(list + token)
+        return true
+    }
+
+    fun removeScopedToken(label: String): Boolean {
+        val list = scopedTokens
+        if (list.none { it.label == label }) return false
+        setScopedTokens(list.filterNot { it.label == label })
+        return true
+    }
+
+    private fun setScopedTokens(list: List<McpCore.ScopedToken>) {
+        val arr = JSONArray()
+        list.forEach { arr.put(JSONObject().put("label", it.label).put("project", it.project)
+            .put("hash", it.hash).put("created", it.created)) }
+        prefs.edit().putString("mcp_scoped", arr.toString()).apply()
+    }
 
     val dashboardPort: Int get() = 8800
 

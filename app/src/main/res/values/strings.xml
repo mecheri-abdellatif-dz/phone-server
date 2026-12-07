@@ -249,6 +249,11 @@
     <string name="settings_phantom">Keep services reliable</string>
     <string name="settings_phantom_body">One-time Android setup from a computer</string>
     <string name="settings_phantom_sheet_body">Android 12 and newer stop apps that run many processes. Do this once from a computer with adb.</string>
+    <string name="settings_admin">Device administrator</string>
+    <string name="settings_admin_active">On: lock, erase and reset the password</string>
+    <string name="settings_admin_inactive">Optional: lock, erase and reset the password</string>
+    <string name="settings_admin_owner">This app is the device owner</string>
+    <string name="admin_explanation">Lets Phone Server lock the screen, erase all data or reset the lock-screen password when you ask from its dashboard. Nothing happens without your confirmation.</string>
     <string name="settings_about">About</string>
     <string name="settings_updates">App updates</string>
     <string name="settings_updates_body">Check for an update or install an APK</string>

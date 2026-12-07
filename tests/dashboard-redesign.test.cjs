@@ -90,8 +90,13 @@ test('the sidebar language picker and signature are initialized after login', ()
   const i18n = fs.readFileSync('app/src/main/assets/dashboard-i18n.js', 'utf8');
   assert.match(i18n, /initLanguageSelector, translatePage, catalogs/);
   assert.match(i18n, /'about\.signature'/);
-  for (const key of ['repeater.joinCamera', 'repeater.qrHint', 'repeater.qrOn', 'repeater.qrOff', 'repeater.showText', 'repeater.copyPass'])
+  for (const key of ['repeater.joinCamera', 'repeater.qrHint', 'repeater.qrOn', 'repeater.qrOff', 'repeater.showText', 'repeater.copyPass',
+    'admin.title', 'admin.lock', 'admin.erase', 'admin.wipeAsk', 'admin.activate',
+    'mcp.projects.title', 'mcp.projects.body', 'mcp.projects.revoke', 'mcp.opencode.where', 'mcp.opencode.waiting',
+    'ha.single.title', 'ha.single.on', 'ha.single.off', 'ha.single.askConfirm', 'network.discoveryHint'])
     assert.ok(i18n.split(`'${key}'`).length - 1 >= 3, `${key} is translated in every catalogue`);
+  assert.match(html, /function dt\(key, fallback\)/);
+  assert.match(html, /dt\('admin\.lock'/);
   assert.match(html, /class="lang-picker"/);
   assert.match(html, /initLanguageSelector\?\.\(\)/);
   assert.match(html, /translatePage\?\.\(\)/);

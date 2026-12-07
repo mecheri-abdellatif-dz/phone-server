@@ -29,6 +29,36 @@ object McpCore {
         given != null && expected.isNotEmpty() && MessageDigest.isEqual(given.toByteArray(), expected.toByteArray())
 
     /**
+     * A developer token that can only use the project tools, and only for one project.
+     * The token itself is shown once; only this SHA-256 hash is stored.
+     */
+    data class ScopedToken(val label: String, val project: String, val hash: String, val created: Long) {
+        fun json() = JSONObject().put("label", label).put("project", project)
+            .put("hint", hash.removePrefix("sha256:").take(12)).put("created", created)
+
+        companion object {
+            fun issue(label: String, project: String, token: String, created: Long) =
+                ScopedToken(label, project, tokenHash(token), created)
+        }
+    }
+
+    fun tokenHash(token: String): String = "sha256:" + MessageDigest.getInstance("SHA-256")
+        .digest(token.toByteArray()).joinToString("") { "%02x".format(it) }
+
+    /** The scoped token matching [given], or null. Compared in constant time per entry. */
+    fun scopedMatch(given: String?, tokens: List<ScopedToken>): ScopedToken? {
+        if (given.isNullOrEmpty()) return null
+        val hash = tokenHash(given).toByteArray()
+        var found: ScopedToken? = null
+        for (t in tokens) if (MessageDigest.isEqual(hash, t.hash.toByteArray())) found = t
+        return found
+    }
+
+    /** Tools a project token may use. Everything else stays with the dashboard's main token. */
+    val PROJECT_TOOLS = setOf("list_project_files", "read_project_file", "write_project_file",
+        "apply_patch", "search_project", "run_command", "git")
+
+    /**
      * The MCP address over Tailscale, from the node's real DNS name. Serve and Funnel
      * publish the dashboard on HTTPS 443; with Serve off the direct HTTP port works.
      */
@@ -43,6 +73,24 @@ object McpCore {
             .put("inputSchema", schema)
             .put("annotations", JSONObject().put("title", title).put("readOnlyHint", !write)
                 .put("destructiveHint", write).put("openWorldHint", false))
+
+        /**
+         * The same tool for a token fixed to [project]: the project argument is removed from
+         * the schema, because the caller cannot choose another one.
+         */
+        fun limitedTo(project: String): Tool {
+            val copy = JSONObject(schema.toString())
+            copy.optJSONObject("properties")?.remove("project")
+            val required = copy.optJSONArray("required") ?: JSONArray()
+            val kept = JSONArray()
+            for (i in 0 until required.length()) {
+                val name = required.optString(i)
+                if (name != "project") kept.put(name)
+            }
+            copy.put("required", kept)
+            return Tool(name, title, "$description The project is fixed to \"$project\" by this token.",
+                copy, write)
+        }
     }
 
     /** A tool failure the model should see, as opposed to a protocol error. */
@@ -113,6 +161,9 @@ object McpCore {
             "id" to string("Module id, from list_modules", "^[a-z0-9-]{1,64}$", 64),
             "on" to bool("True to make it highly available", true),
             required = listOf("id")), write = true),
+        Tool("set_ha_single_active", "Single-active failover", "When on, follower phones stop their copy of every highly-available app so only the leader serves it. When off, a follower keeps running and is only promoted after the leader drops.", schema(
+            "on" to bool("True to stop the followers' copies", true),
+            required = listOf("on")), write = true),
         Tool("power_status", "Power profiles", "The active power profile, battery, Shizuku state and which privileged parts still need Shizuku.", schema()),
         Tool("set_power_profile", "Set power profile", "Switches between extreme (ultimate), balanced, saver and max power profiles. Applies what it can and reports the rest.", schema(
             "profile" to string("extreme, balanced, saver or max", "^(extreme|balanced|saver|max)$", 16),
@@ -124,6 +175,11 @@ object McpCore {
             required = listOf("package", "action")), write = true),
         Tool("shizuku_status", "Shizuku status", "Whether Shizuku is installed, running and granted, and whether Phone Server can use shell-level control.", schema()),
         Tool("shizuku_grant", "Grant Shizuku", "Asks the Shizuku app on the phone to show its permission dialog for Phone Server.", schema(), write = true),
+        Tool("device_admin", "Device administrator", "Status of the optional Android device administrator, or lock the phone, reset its lock-screen password, or erase it. Erasing needs confirm=ERASE.", schema(
+            "action" to string("status, lock, password or wipe", "^(status|lock|password|wipe)$", 16),
+            "password" to string("New lock-screen password, for action=password", maxLength = 64),
+            "confirm" to string("Type ERASE to confirm action=wipe", maxLength = 8),
+            required = listOf("action")), write = true),
         Tool("backup_status", "Backup status", "Whether a full backup is running or ready, with its real percentage and size.", schema()),
         Tool("backup_make", "Make full backup", "Builds a full one-file backup in the background; poll backup_status for progress, then save it from the dashboard.", schema(), write = true),
         Tool("set_update_prefs", "Change update preferences", "Updates how Phone Server checks and installs its own updates. Omitted fields are left unchanged.", schema(
@@ -183,8 +239,10 @@ object McpCore {
             required = listOf("project", "action")), write = true),
     )
 
-    /** Tools a client may see and call. */
-    fun tools(allowWrite: Boolean) = TOOLS.filter { allowWrite || !it.write }
+    /** Tools a client may see and call. [project] limits them to one project's developer tools. */
+    fun tools(allowWrite: Boolean, project: String? = null) = TOOLS
+        .filter { (allowWrite || !it.write) && (project == null || it.name in PROJECT_TOOLS) }
+        .map { if (project == null) it else it.limitedTo(project) }
 
     /** Tool definitions in OpenAI's function-calling format, for the agent. */
     fun openAiTools(tools: List<Tool>) = JSONArray().apply {

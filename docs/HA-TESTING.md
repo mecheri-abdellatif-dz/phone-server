@@ -6,14 +6,15 @@ This document describes how to validate the HA (High Availability) cluster failo
 
 The HA system consists of:
 - **Leader election**: Lowest member ID becomes leader
-- **App placement**: HA apps only run on the leader
+- **App placement**: HA apps are promoted on the leader; **single-active** (opt-in, 1.0.14) also stops a follower's copy
 - **Failover**: When leader goes offline, next member becomes leader and starts HA apps
-- **State persistence**: Cluster state survives restarts via `cluster/state.json`
+- **Restore**: Apps stopped by single-active start again when the node becomes leader, the option is turned off, or the cluster goes away
+- **State persistence**: Cluster state survives restarts via `cluster/state.json`; stopped apps are tracked in `ha_stopped`
 
 ## Testing with Two Physical Phones (Recommended)
 
 ### Prerequisites
-- Two Android phones with Phone Server 1.0.13+
+- Two Android phones with Phone Server 1.0.14+
 - Both on same Wi-Fi or connected via Tailscale
 - Cluster pairing completed (see Cluster setup guide)
 
@@ -43,6 +44,15 @@ The HA system consists of:
    - Restart Phone Server on original leader
    - Original leader should rejoin as follower
    - HA app should remain on current leader (no flapping)
+
+6. **Single-active mode (optional)**
+   - Turn on **Cluster → High availability → Only one active copy**
+   - Confirm the follower stops its copy within one HA sweep and the leader keeps serving it
+   - Stop the leader: the new leader starts the app (a short outage is expected), and the old
+     leader's copy stays stopped while it is offline
+   - Turn the option off: the follower starts its copy again
+   - Take the second phone out of the cluster: the remaining phone restarts the apps it had
+     stopped, so nothing stays stopped for good
 
 ## Testing with Mock/Simulated Environment (Single Phone)
 
@@ -82,12 +92,14 @@ This test validates:
 
 ### Unit Tests (JVM)
 ```bash
-./gradlew testDebugUnitTest --tests 'dev.homedroid.ClusterTest'
+./gradlew testDebugUnitTest --tests 'dev.phoneserver.ClusterTest' --tests 'dev.phoneserver.HaCoreTest'
 ```
 Key tests:
 - `approvedRequestBecomesAMemberAndSurvivesARestart`
 - `peerAddressesCannotCarryPathsOrHeaders`
 - `aPeerRemembersEverySafeAddressItMovedBetween`
+- `onlyTheLeaderStartsAndFollowersStopOnlyInSingleActiveMode`
+- `aFollowerStartsAgainWhatItStoppedWhenSingleActiveGoesAway`
 
 ### Node.js Tests
 ```bash
@@ -109,6 +121,8 @@ Key tests:
 | App auto-start on failover | ✅ | ⏳ | ⏳ |
 | Original leader rejoins as follower | ✅ | ⏳ | ⏳ |
 | No flapping on recovery | ✅ | ⏳ | ⏳ |
+| Single-active stops followers | ✅ | ✅ | ⏳ |
+| Single-active restores on promotion / opt-out / leave | ✅ | ✅ | ⏳ |
 | Multi-network (Wi-Fi + Tailscale) | ✅ | N/A | ⏳ |
 | Network change recovery | ✅ | N/A | ⏳ |
 

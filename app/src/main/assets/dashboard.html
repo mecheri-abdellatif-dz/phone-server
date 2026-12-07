@@ -1435,6 +1435,8 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       </div>
       <h2 style="margin-top:0">Power &amp; app use</h2>
       <div class="card pad ipcam-stack" id="powerBox"><div class="hint">Loading power profiles…</div></div>
+      <h2 data-i18n="admin.titleOptional">Device administrator (optional)</h2>
+      <div class="card pad ipcam-stack" id="adminBox"><div class="hint" data-i18n="admin.loading">Checking the device administrator…</div></div>
       <h2>Shizuku (optional)</h2>
       <div class="card pad ipcam-stack" id="shizukuBox"><div class="hint">Checking Shizuku…</div></div>
     </section>
@@ -1460,6 +1462,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         <h2>High availability</h2>
         <div class="card pad stack">
           <div class="hint" id="clHaStatus"></div>
+          <div id="clHaSingle"></div>
           <div id="clHaApps" class="grid"></div>
         </div>
       </div>
@@ -1590,7 +1593,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       <div class="card pad"><h2>This phone's network</h2><div id="netPhone"></div><div id="netTraffic"></div></div>
       <div class="card pad" style="margin-top:16px">
         <div class="job-head"><h2 class="grow">Devices on this network</h2><button class="btn primary sm" data-act="netDiscover" id="netDiscover">Discover</button><button class="btn sm" data-act="netDiscoveryCancel" id="netDiscoveryCancel" disabled>Cancel</button></div>
-        <p class="hint">mDNS, SSDP and TCP checks of the phone's local /24 or smaller. Devices that stay quiet may not be found.</p>
+        <p class="hint" data-i18n-html="network.discoveryHint">mDNS, SSDP and TCP checks of the phone's local /24 or smaller, plus the router itself. Devices that stay quiet may not be found. Named devices are published as <span class="mono">&lt;name&gt;.home.arpa</span> in AdGuard Home when it is running.</p>
         <div style="overflow:auto"><table class="ftable" style="min-width:600px"><thead><tr><th>IP / name</th><th>Found by</th><th>Open TCP ports</th><th>Last seen</th></tr></thead><tbody id="netDevices"></tbody></table></div>
       </div>
       <h2>Tools</h2><div class="grid" id="netTools"></div>
@@ -1910,6 +1913,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       <div id="mcpSetup">
         <h2>Server addresses</h2><div id="mcpEndpoints"></div>
         <h2>Token</h2><div id="mcpToken"></div>
+        <h2 data-i18n="mcp.projects.title">Project tokens</h2><div id="mcpProjectTokens"></div>
         <h2>Connect a client</h2><div id="mcpClients"></div>
       </div>
       <h2>Tools</h2><div id="mcpTools"></div>
@@ -3228,8 +3232,8 @@ function portTable() {
 }
 const GUIDES = {
   phone: {title: 'Set up phone control', steps: [
-    {title: 'One place for this phone', html: () => `
-      <p><b>Phone control</b> groups the settings that belong to the phone itself: the power profile, app use and the optional Shizuku bridge. Server preferences stay in <b>Settings</b>; modules stay in <b>Modules</b>.</p>
+    {title: 'Set up phone control', html: () => `
+      <p><b>Phone control</b> groups the settings that belong to the phone itself: the power profile, app use, the optional device administrator and the Shizuku bridge. Server preferences stay in <b>Settings</b>; modules stay in <b>Modules</b>.</p>
       <p>The page is under <b>Devices</b> in the sidebar, next to IPCam and Cluster.</p>`},
     {title: 'Choose a power profile', html: () => `
       <p>A profile changes how the phone behaves while it stays a server:</p>
@@ -3246,6 +3250,13 @@ const GUIDES = {
       <li><b>Stop</b> force-stops it. Its data is kept.</li>
       <li><b>Info</b> opens the app's Android settings.</li></ul>
       <p>Limit and Stop need Shizuku to be reliable; without it Android may only reclaim the app later.</p>`},
+    {title: 'Add the device administrator (optional)', html: () => `
+      <p>A device administrator lets Phone Server lock the screen, erase the phone or reset its lock-screen password when you ask from the dashboard. It is off until you activate it.</p>
+      <ol><li>On the phone, open Phone Server → <b>Settings → Device administrator</b>, or press <b>Activate on the phone</b> in the dashboard.</li>
+      <li>Android shows its own confirmation screen. Read it and approve.</li>
+      <li>Come back to <b>Phone control → Device administrator</b>: the badge changes to <b>Administrator on</b>.</li></ol>
+      <p>Erasing needs the word <span class="mono">ERASE</span> typed first and a second confirmation, so a stray tap cannot wipe the phone. Without the administrator the rest of Phone Server works unchanged.</p>
+      <p><b>Device owner</b> is a stronger mode for some policies; it only works on a factory-reset phone with no accounts, using the <span class="mono">adb shell dpm set-device-owner</span> command shown on the card.</p>`},
     {title: 'Add Shizuku only if you want shell actions', html: () => `
       <p>Shizuku is optional. It gives Phone Server the few actions Android reserves for ADB, without root: real force-stop, standby buckets, battery saver, brightness, fixed performance and silent APK updates.</p>
       <ol><li>Install Shizuku from its official site.</li>
@@ -3318,6 +3329,10 @@ const GUIDES = {
     {title: 'Choose what is highly available', html: () => `
       <p>Open <b>Cluster → High availability</b> and choose the apps that should follow the leader. Each phone can host a different set.</p>
       <p>The leader is shown on the Cluster page and in the dock strip; the label updates when leadership moves.</p>`},
+    {title: 'Only one active copy (optional)', html: () => `
+      <p>By default a follower keeps its copy of an HA app running and is only promoted after a failover. Turn on <b>Only one active copy</b> if two copies answering at once is a problem: every follower then stops its copy, so only the leader serves the app.</p>
+      <p>Phone Server remembers which apps it stopped this way. It starts them again when the phone becomes the leader, when you turn single-active off, or when the phone leaves the cluster, so an app is never left stopped for good.</p>
+      <p>The trade-off is a short outage during failover: the next phone has to start the app.</p>`},
     {title: 'Test a failover', html: () => `
       <ol><li>Confirm one phone is the leader.</li>
       <li>Stop Phone Server on that phone, or turn the phone off.</li>
@@ -4294,6 +4309,11 @@ async function renderHa() {
   box.classList.toggle('hidden', !s.inCluster);
   if (!s.inCluster) return;
   $('#clHaStatus').innerHTML = `Leader: <b>${esc(s.leader || '—')}</b>${s.isLeader ? ' (this phone)' : ''} · ${s.members} phones online. A marked app runs on the leader and starts on the next phone if the leader goes offline.`;
+  $('#clHaSingle').innerHTML = `<div class="conn-row" style="border-bottom:0;padding-bottom:0">
+    <div class="grow"><b>${esc(dt('ha.single.title', 'Only one active copy'))}</b><div class="hint">${s.singleActive
+      ? esc(dt('ha.single.on', 'On: follower phones stop their copy, so only the leader serves the app. A brief outage happens during failover.'))
+      : esc(dt('ha.single.off', 'Off: a follower keeps its copy running and the leader is promoted after a failover. Nothing is stopped.'))}</div></div>
+    <button class="btn sm ${s.singleActive ? 'danger' : ''}" data-act="haSingle" data-on="${s.singleActive ? '0' : '1'}">${esc(s.singleActive ? dt('ha.single.disable', 'Turn off') : dt('ha.single.enable', 'Turn on'))}</button></div>`;
   let apps = [];
   try { apps = (await api('modules')).apps.filter(a => a.installed); } catch (_) {}
   const on = new Set((s.apps || []).map(a => a.id));
@@ -4800,6 +4820,13 @@ const ACT = {
   dnsTls: () => showDnsTls(),
   async toggleHa(b) {
     try { await api('ha', {method: 'POST', body: {id: b.dataset.id, on: b.dataset.on === '1'}}); toast(b.dataset.on === '1' ? 'High availability on' : 'High availability off'); renderHa(); } catch (e) { toast(e.message, true); }
+  },
+  async haSingle(b) {
+    const on = b.dataset.on === '1';
+    if (on && !await ask({title: dt('ha.single.askTitle', 'Stop the extra copies?'),
+      text: dt('ha.single.askBody', 'Each follower phone stops its copy of every highly-available app, so only the leader serves them. A failover then includes a short outage while the next phone starts them.'),
+      confirm: dt('ha.single.askConfirm', 'Only one copy'), danger: true})) return;
+    try { await api('ha', {method: 'POST', body: {singleActive: on}}); toast(on ? dt('ha.single.toastOn', 'Single-active failover on') : dt('ha.single.toastOff', 'Follower copies stay running')); renderHa(); } catch (e) { toast(e.message, true); }
   },
   async backupDownload() {
     await showBackup();
@@ -5796,7 +5823,7 @@ async function renderNetwork() {
   if (networkServer) await api('network/server', {method: 'POST', body: {enabled: true}});
   setHTML($('#netPhone'), `${d.ssid ? '<p>Wi-Fi: ' + esc(d.ssid) + '</p>' : ''}
     ${d.interfaces.map(i => '<p><b>' + esc(i.name) + '</b> <span class="mono">' + i.addresses.map(esc).join(' · ') + '</span></p>').join('')}
-    <p>Default gateway: ${esc(d.gateway.join(', ') || 'Unavailable')}</p><p>DNS: ${esc(d.dns.join(', ') || 'Unavailable')}</p>`);
+    <p>Default gateway: ${esc(d.gateway.join(', ') || 'Unavailable')}${d.discovery.gateway?.name ? ` (${esc(d.discovery.gateway.name)})` : ''}</p><p>DNS: ${esc(d.dns.join(', ') || 'Unavailable')}</p>`);
   push('rx', d.metrics.rxBps); push('tx', d.metrics.txBps);
   setHTML($('#netTraffic'), `<p>Whole phone: ↓ ${rate(d.metrics.rxBps)} · ↑ ${rate(d.metrics.txBps)}</p>${spark([hist.rx, hist.tx], 10240, ['', 'b'])}`);
   $('#netDiscover').disabled = d.discovery.running; $('#netDiscoveryCancel').disabled = !d.discovery.running;
@@ -6036,6 +6063,7 @@ function mcpSnippets(url, token) {
     desktop: JSON.stringify({mcpServers: {homedroid: {command: 'npx', args: ['-y', 'mcp-remote', url, '--allow-http', '--header', 'Authorization: Bearer ${HOMEDROID_MCP_TOKEN}'], env: {HOMEDROID_MCP_TOKEN: t}}}}, null, 2),
     cursor: JSON.stringify({mcpServers: {homedroid: {url, headers: {Authorization: 'Bearer ' + t}}}}, null, 2),
     vscode: JSON.stringify({inputs: [{type: 'promptString', id: 'homedroid-token', description: 'Phone Server MCP token', password: true}], servers: {homedroid: {type: 'http', url, headers: {Authorization: 'Bearer ${input:homedroid-token}'}}}}, null, 2),
+    opencode: JSON.stringify({$schema: 'https://opencode.ai/config.json', mcp: {phoneserver: {type: 'remote', url, enabled: true, headers: {Authorization: `Bearer ${t}`}}}}, null, 2),
   };
 }
 /** The last turns of a chat as the agent wants them: plain user and assistant text only. */
@@ -7004,12 +7032,12 @@ registerPage('firewall', renderFirewall, 0);
 
 // ---- MCP -------------------------------------------------------------------------------
 // Lets AI assistants use the phone through the Model Context Protocol, and chat with an agent that uses the same tools.
-const mcpx = {s: null, token: '', tokenShown: false, client: 'claude', url: '', pending: [], audit: [], models: [], model: stored('mcpModel') || '', msgs: [], busy: false, ctrl: null, drawn: false};
+const mcpx = {s: null, token: '', tokenShown: false, client: 'claude', url: '', pending: [], audit: [], models: [], model: stored('mcpModel') || '', msgs: [], busy: false, ctrl: null, drawn: false, newProjectToken: ''};
 async function renderMcp() {
   const [s, audit, pending, ai] = await Promise.all([api('mcp/settings'), api('mcp/audit?limit=60').catch(() => ({entries: []})), api('mcp/agent/pending').catch(() => ({pending: []})), api('ai').catch(() => ({models: []}))]);
   mcpx.s = s; mcpx.audit = audit.entries.slice().reverse(); mcpx.pending = pending.pending || []; mcpx.models = ai.models || [];
   const all = mcpUrls(); if (!all.includes(mcpx.url)) mcpx.url = all[0] || '';
-  drawMcpSettings(); drawMcpEndpoints(); drawMcpClients(); drawMcpTools(); drawMcpAudit(); drawMcpPending();
+  drawMcpSettings(); drawMcpEndpoints(); drawMcpProjectTokens(); drawMcpClients(); drawMcpTools(); drawMcpAudit(); drawMcpPending();
   if (!mcpx.drawn) { drawMcpChat(); mcpx.drawn = true; } else drawMcpModels();
 }
 const mcpUrls = () => [...(mcpx.s?.urls || []), ...(mcpx.s?.tailscaleUrl ? [mcpx.s.tailscaleUrl] : [])];
@@ -7033,15 +7061,31 @@ function drawMcpEndpoints() {
       <button class="btn ghost sm" data-act="mcpCopyToken">${icon('copy')}Copy</button></div>
     <div class="row"><button class="btn danger sm" data-act="mcpRegen">${icon('restart')}Regenerate…</button><span class="hint">Locks out every client that has the old token.</span></div></div>`);
 }
-const MCP_CLIENTS = [['claude', 'Claude Code'], ['desktop', 'Claude Desktop'], ['cursor', 'Cursor'], ['vscode', 'VS Code']];
+const MCP_CLIENTS = [['claude', 'Claude Code'], ['desktop', 'Claude Desktop'], ['cursor', 'Cursor'], ['vscode', 'VS Code'], ['opencode', 'opencode']];
 const MCP_WHERE = {claude: 'Run this in a terminal:', desktop: 'Add to claude_desktop_config.json (needs Node.js for the mcp-remote bridge; for an HTTPS address you can use Settings → Connectors instead):',
-  cursor: 'Save as ~/.cursor/mcp.json (or .cursor/mcp.json in a project):', vscode: 'Save as .vscode/mcp.json (VS Code asks for the token the first time):'};
+  cursor: 'Save as ~/.cursor/mcp.json (or .cursor/mcp.json in a project):', vscode: 'Save as .vscode/mcp.json (VS Code asks for the token the first time):',
+  opencode: 'Add to opencode.json (or opencode.jsonc) in your project or home folder, then restart opencode:'};
 function drawMcpClients() {
   const urls = mcpUrls(), snip = mcpSnippets(mcpx.url, mcpx.tokenShown ? mcpx.token : '');
+  const oc = mcpx.audit.filter(a => /opencode/i.test(a.client || ''));
+  const status = mcpx.client === 'opencode' ? `<div class="hint" style="margin-top:8px">${oc.length ? `${esc(dt('mcp.opencode.connected', 'Connected. Last call from opencode:'))} ${esc(clock(oc[0].time))}` : esc(dt('mcp.opencode.waiting', 'No call from opencode yet. After adding the config, ask it something about this phone.'))}</div>` : '';
   setHTML($('#mcpClients'), `<div class="card pad ipcam-stack">${tabsHtml('mcpClient', MCP_CLIENTS, mcpx.client, 'Client')}
     ${urls.length > 1 ? `<label class="field" style="max-width:520px">Address to use<select data-change="mcpUrl">${urls.map(u => `<option ${u === mcpx.url ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select></label>` : ''}
-    <div class="hint">${MCP_WHERE[mcpx.client]}</div>${codeBlock(snip[mcpx.client], 'Copied')}
+    <div class="hint">${mcpx.client === 'opencode' ? esc(dt('mcp.opencode.where', MCP_WHERE.opencode)) : MCP_WHERE[mcpx.client]}</div>${codeBlock(snip[mcpx.client], 'Copied')}${status}
     <div class="hint">${mcpx.tokenShown ? 'Your real token is filled in above.' : 'The token is shown as <span class="mono">hdm_…</span>. Reveal it above to fill it in.'} See <span class="mono">docs/guides/mcp.md</span> for more.</div></div>`);
+}
+function drawMcpProjectTokens() {
+  const list = mcpx.s.projectTokens || [];
+  setHTML($('#mcpProjectTokens'), `<div class="card pad ipcam-stack">
+    <div class="hint">${esc(dt('mcp.projects.body', 'A project token opens only the developer tools (files, search, run_command and git) and only inside one project. It cannot restart services, change settings or see other projects. Leave Allow changes off for a read-only token.'))}</div>
+    ${list.length ? `<div class="gridwrap"><table class="dtable"><thead><tr><th>${esc(dt('mcp.projects.name', 'Name'))}</th><th>${esc(dt('mcp.projects.project', 'Project'))}</th><th>${esc(dt('mcp.projects.created', 'Created'))}</th><th>${esc(dt('mcp.projects.key', 'Key'))}</th><th></th></tr></thead><tbody>${list.map(t => `<tr><td><b>${esc(t.label)}</b></td><td class="mono">${esc(t.project)}</td><td class="nowrap">${esc(dateFmt.format(t.created || Date.now()))}</td><td class="mono muted">${esc(t.hint)}…</td><td><button class="btn ghost sm danger" data-act="mcpRevokeProject" data-label="${esc(t.label)}">${esc(dt('mcp.projects.revoke', 'Revoke'))}</button></td></tr>`).join('')}</tbody></table></div>` : `<div class="hint">${esc(dt('mcp.projects.empty', 'No project tokens yet.'))}</div>`}
+    <div class="row" style="flex-wrap:wrap;align-items:flex-end;gap:8px">
+      <label class="field" style="min-width:150px">${esc(dt('mcp.projects.name', 'Name'))}<input id="mcpProjectLabel" maxlength="32" placeholder="laptop"></label>
+      <label class="field" style="min-width:180px">${esc(dt('mcp.projects.project', 'Project'))}<input id="mcpProjectName" maxlength="64" placeholder="site"></label>
+      <button class="btn primary sm" data-act="mcpAddProjectToken">${icon('plus')}${esc(dt('mcp.projects.create', 'Create token'))}</button>
+    </div>
+    ${mcpx.newProjectToken ? `<div class="notice info wrap"><span>${esc(dt('mcp.projects.once', 'Copy this now; it is shown once:'))} <code class="mono">${esc(mcpx.newProjectToken)}</code></span><button class="btn ghost sm" data-act="mcpCopyProjectToken">${icon('copy')}${esc(dt('common.copy', 'Copy'))}</button></div>` : ''}
+  </div>`);
 }
 function drawMcpTools() {
   const t = mcpx.s.tools || [];
@@ -7124,6 +7168,21 @@ Object.assign(ACT, {
   async mcpRegen() {
     if (!await ask({title: 'Make a new MCP token?', text: 'Every assistant using the current token stops working until you give it the new one.', confirm: 'New token', danger: true})) return;
     try { mcpx.token = (await api('mcp/token', {method: 'POST'})).token; mcpx.tokenShown = true; toast('New token made'); drawMcpEndpoints(); drawMcpClients(); } catch (e) { toast(e.message, true); }
+  },
+  async mcpAddProjectToken() {
+    const label = ($('#mcpProjectLabel')?.value || '').trim(), project = ($('#mcpProjectName')?.value || '').trim();
+    if (!label || !project) return toast('Give the token a name and a project', true);
+    try {
+      const r = await api('mcp/tokens', {method: 'POST', body: {label, project}});
+      mcpx.newProjectToken = r.token; mcpx.s = await api('mcp/settings');
+      toast(dt('mcp.projects.made', 'Project token made')); drawMcpProjectTokens();
+    } catch (e) { toast(e.message, true); }
+  },
+  async mcpCopyProjectToken() { try { copyText(mcpx.newProjectToken, dt('mcp.projects.copied', 'Token copied')); } catch (e) { toast(e.message, true); } },
+  async mcpRevokeProject(b) {
+    const label = b.dataset.label;
+    if (!await ask({title: `Revoke the token “${label}”?`, text: 'A client using it stops working immediately.', confirm: dt('mcp.projects.revoke', 'Revoke'), danger: true})) return;
+    try { await api('mcp/tokens/revoke', {method: 'POST', body: {label}}); mcpx.s = await api('mcp/settings'); toast(dt('mcp.projects.revoked', 'Token revoked')); drawMcpProjectTokens(); } catch (e) { toast(e.message, true); }
   },
   mcpClient(b) { mcpx.client = b.dataset.t; drawMcpClients(); },
   mcpNew() { mcpx.msgs = []; drawMcpChat(); $('#mcpText').focus(); },
@@ -8264,10 +8323,15 @@ function rpQr(payload) {
   }
   return rp.qrSvg;
 }
-/** Catalogue text with the English literal as a fallback before the new keys ship. */
-function rpText(key, fallback) {
-  const value = window.DashboardI18n?.t(key);
+/** Catalogue text with the English literal as a fallback. */
+function dt(key, fallback) {
+  const i18n = typeof window !== 'undefined' ? window.DashboardI18n : null;
+  const value = i18n?.t(key);
   return value && value !== key ? value : fallback;
+}
+/** Repeater copy; kept as its own name for the design tests. */
+function rpText(key, fallback) {
+  return dt(key, fallback);
 }
 function drawRepeater() {
   const s = rp.s, running = s.state === 'running';
@@ -8620,9 +8684,84 @@ async function renderShizuku() {
   });
 }
 
+/** Phone control → Device administrator: optional lock, erase and password reset. */
+async function renderAdmin() {
+  const box = $('#adminBox');
+  if (!box) return;
+  let s;
+  try { s = await api('phone/admin'); } catch (e) {
+    setHTML(box, `<div class="notice wrap">${icon('alert')}<span>${esc(e.message)}</span></div>`);
+    return;
+  }
+  const state = s.owner ? `<span class="badge running">${esc(dt('admin.owner', 'Device owner'))}</span>`
+    : s.active ? `<span class="badge running">${esc(dt('admin.active', 'Administrator on'))}</span>`
+    : `<span class="badge">${esc(dt('admin.off', 'Not activated'))}</span>`;
+  const actions = s.active
+    ? `<div class="row" style="flex-wrap:wrap;gap:8px">
+        <button class="btn" type="button" data-admin="lock">${icon('shield')}${esc(dt('admin.lock', 'Lock now'))}</button>
+        <label class="field" style="min-width:180px">${esc(dt('admin.password', 'New lock-screen password'))}<input type="password" id="adminPassword" maxlength="64" autocomplete="new-password"></label>
+        <button class="btn" type="button" data-admin="password">${esc(dt('admin.setPassword', 'Set password'))}</button>
+      </div>
+      <div class="notice wrap" style="border-color:var(--danger)">
+        <span><b>${esc(dt('admin.wipeTitle', 'Erase this phone.'))}</b> ${esc(dt('admin.wipeBody', 'This wipes every account, app and file on the phone. It cannot be undone.'))} ${esc(dt('admin.wipeType', 'Type this word to enable the button:'))} <span class="mono">${esc(s.wipeConfirmation)}</span></span>
+      </div>
+      <div class="row" style="flex-wrap:wrap;gap:8px">
+        <label class="field" style="min-width:160px">${esc(dt('admin.confirmLabel', 'Confirmation'))}<input id="adminWipe" maxlength="5" autocomplete="off" placeholder="${esc(s.wipeConfirmation)}"></label>
+        <button class="btn danger" type="button" data-admin="wipe" id="adminWipeBtn" disabled>${esc(dt('admin.erase', 'Erase phone'))}</button>
+      </div>`
+    : `<div class="hint">${esc(dt('admin.inactive', 'Not activated. Android shows its own confirmation dialog; nothing is granted until you approve it there.'))}</div>
+      <div class="row" style="flex-wrap:wrap;gap:8px">
+        <a class="btn primary" href="phoneserver://admin">${icon('shield')}${esc(dt('admin.activate', 'Activate on the phone'))}</a>
+      </div>
+      <div class="hint">${esc(dt('admin.activateHint', 'On a computer, open the Phone Server app on the phone → Settings → Device administrator. Activation only works from the phone itself.'))}</div>
+      <div class="hint">${esc(dt('admin.ownerHint', 'To make it the device owner (needed for some policies), the phone must be factory-reset with no accounts. Then run:'))}</div>
+      <pre class="mono" style="margin:0;overflow:auto;white-space:pre-wrap">adb shell dpm set-device-owner dev.phoneserver/.PhoneAdminReceiver</pre>`;
+  setHTML(box, `<div class="stack">
+    <div class="conn-row" style="border-bottom:0;padding-bottom:0">
+      <span class="dot ${s.active ? 'running' : ''}"></span>
+      <div class="grow"><b>${esc(dt('admin.title', 'Device administrator'))}</b><div class="hint">${esc(dt('admin.body', 'Lock the screen, erase the phone or reset its lock-screen password from here.'))}</div></div>
+      ${state}
+    </div>
+    ${s.owner ? `<div class="hint">${esc(s.ownerNote)}</div>` : ''}
+    ${actions}
+    <div class="hint">${esc(dt('admin.stillWorks', 'Without an administrator, Phone Server still works; these three actions are simply unavailable.'))}</div>
+  </div>`);
+  $('#adminWipe')?.addEventListener('input', e => { const b = $('#adminWipeBtn'); if (b) b.disabled = e.target.value.trim() !== s.wipeConfirmation; });
+  box.querySelectorAll('[data-admin]').forEach(b => b.onclick = () => adminAction(b.dataset.admin, s));
+}
+async function adminAction(action, s) {
+  let body = {action};
+  if (action === 'password') {
+    const password = $('#adminPassword')?.value || '';
+    if (password.length < 4) return toast(dt('admin.needPassword', 'Use at least 4 characters'), true);
+    if (!await ask({title: dt('admin.passwordAsk', 'Change the lock-screen password?'),
+      text: dt('admin.passwordAskBody', 'The phone locks immediately with the new password. Keep it somewhere safe.'),
+      confirm: dt('admin.passwordConfirm', 'Change password'), danger: true})) return;
+    body.password = password;
+  }
+  if (action === 'lock') {
+    if (!await ask({title: dt('admin.lockAsk', 'Lock the phone now?'),
+      text: dt('admin.lockAskBody', 'The screen locks immediately and needs the phone’s password, PIN or pattern.'),
+      confirm: dt('admin.lockConfirm', 'Lock now')})) return;
+  }
+  if (action === 'wipe') {
+    const confirmation = $('#adminWipe')?.value || '';
+    if (confirmation.trim() !== s.wipeConfirmation) return toast(dt('admin.typeFirst', 'Type the confirmation word first'), true);
+    if (!await ask({title: dt('admin.wipeAsk', 'ERASE THIS PHONE?'),
+      text: dt('admin.wipeAskBody', 'Every account, app, photo and file is deleted immediately. This cannot be undone.'),
+      confirm: dt('admin.wipeConfirm', 'Erase everything'), danger: true})) return;
+    body.confirm = confirmation;
+  }
+  try {
+    const r = await api('phone/admin', {method: 'POST', body});
+    toast(r.message || (action === 'lock' ? dt('admin.locking', 'Locking the phone') : dt('admin.done', 'Done')));
+    if (action !== 'wipe') renderAdmin();
+  } catch (e) { toast(e.message, true); }
+}
+
 /** Phone control: power, app use and the optional Shizuku bridge in one category. */
 async function renderPhone() {
-  await Promise.all([renderPower(), renderShizuku()]);
+  await Promise.all([renderPower(), renderAdmin(), renderShizuku()]);
 }
 
 // Each Settings tab loads only what it shows: opening Appearance never checks for updates.
