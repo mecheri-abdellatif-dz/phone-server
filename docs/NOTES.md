@@ -80,7 +80,8 @@ the reports behind them and for anything that is not a feature.
 - **Report:** «لم يتم توفير ميزة الاصتحكم في تطبيقات الهاتف عبر phone server. بنية غير منظمة و تكرار و ترتيب سيء».
 - **Cause:** app usage, power and Shizuku actions exist, but launch/control/permission guidance and screen organisation are split across surfaces.
 - **Fix:** one Phone control surface now lists every launchable app with Open/Limit/Stop/Info, search and All/Recently-used chips, and keeps power profiles and optional access cards beside it; duplicate guide/usage buttons were removed from the power card.
-- **Status:** Fixed - needs device check: `filterApps`/`launchCommand` and the dashboard render/action tests pass; launching via Shizuku and usage access need the phone.
+- **Status:** Fixed - needs device check: `filterApps`/`launchCommand` and the dashboard render/action tests pass, and the usage list was verified on the phone; launching via Shizuku still needs a check.
+- **Device check (8 Dec 2026, 1.0.15):** `/api/status` reports version `1.0.15`, code `10015`, `running: true` after the in-app update. `/api/phone/apps` returned 8 launchable apps with `access: true` (Camera, Files, Phone Server, Photos, Play Store, Settings, Shizuku, SIM 1 Toolkit). `/api/modules` reports 25 modules, all with Arabic descriptions; `/api/firewall` reports 4 scopes and 4 presets; `/api/update` is idle with latest `1.0.15`. Two-phone HA failover is still untested.
 
 ### Modules need status groups, updates and Arabic
 
