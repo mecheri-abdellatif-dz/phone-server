@@ -25,6 +25,10 @@
       // Phone control
       'phone.title': 'Phone control',
   'phone.keepalive': 'Keep the server running', 'phone.batteryLoading': 'Checking background restrictions…',
+  'svc.title': 'Names for every service', 'svc.sub': 'Open these names on your LAN or over Tailscale once they are published to AdGuard Home.',
+  'svc.publish': 'Publish to AdGuard', 'svc.ready': 'AdGuard Home answers DNS for your devices.',
+  'svc.noAdguard': 'Install and enable AdGuard Home to publish these names; the addresses below work without it.',
+  'svc.copy': 'Copy', 'svc.open': 'Open', 'svc.loading': 'Reading service names…', 'svc.published': 'Names published to AdGuard Home',
   'phone.battery.title': 'Background running', 'phone.battery.exempt': 'Android will not optimise this app away.',
   'phone.battery.notExempt': 'Android may stop the server to save battery, especially with the screen off.',
   'phone.battery.allow': 'Allow background running', 'phone.battery.posted': 'Posted a notification on the phone',
@@ -187,6 +191,10 @@
       'nav.aiPage': 'الذكاء الاصطناعي', 'nav.mcp': 'MCP', 'nav.ssh': 'الطرفية وSSH', 'nav.updates': 'التحديثات', 'nav.settings': 'الإعدادات',
       'nav.jump': 'انتقل إلى…', 'nav.customize': 'تخصيص', 'nav.logout': 'تسجيل خروج', 'nav.update': 'تحديث متاح',
       // Navigation group headings
+  'svc.title': 'أسماء لكل خدمة', 'svc.sub': 'افتح هذه الأسماء على شبكتك المحلية أو عبر Tailscale بعد نشرها في AdGuard Home.',
+  'svc.publish': 'نشر في AdGuard', 'svc.ready': 'AdGuard Home يجيب على DNS لأجهزتك.',
+  'svc.noAdguard': 'ثبّت وفعّل AdGuard Home لنشر هذه الأسماء؛ العناوين أدناه تعمل بدونه.',
+  'svc.copy': 'نسخ', 'svc.open': 'فتح', 'svc.loading': 'جارٍ قراءة أسماء الخدمات…', 'svc.published': 'نُشرت الأسماء في AdGuard Home',
       'nav.group.apps': 'التطبيقات', 'nav.group.storage': 'التخزين', 'nav.group.network': 'الشبكة',
       'nav.group.devices': 'الأجهزة', 'nav.group.ai': 'الذكاء الاصطناعي والأتمتة', 'nav.group.system': 'النظام',
       // Category titles
@@ -349,6 +357,10 @@
       // Navigation & chrome
       'nav.overview': 'Visão geral', 'nav.apps': 'Apps', 'nav.storage': 'Armazenamento', 'nav.network': 'Rede',
       'nav.devices': 'Dispositivos', 'nav.ai': 'IA e automação', 'nav.system': 'Sistema',
+  'svc.title': 'Nomes para cada serviço', 'svc.sub': 'Abra estes nomes na sua LAN ou pelo Tailscale depois de publicá-los no AdGuard Home.',
+  'svc.publish': 'Publicar no AdGuard', 'svc.ready': 'O AdGuard Home responde ao DNS dos seus dispositivos.',
+  'svc.noAdguard': 'Instale e ative o AdGuard Home para publicar estes nomes; os endereços abaixo funcionam sem ele.',
+  'svc.copy': 'Copiar', 'svc.open': 'Abrir', 'svc.loading': 'Lendo nomes dos serviços…', 'svc.published': 'Nomes publicados no AdGuard Home',
       'nav.modules': 'Módulos', 'nav.deployments': 'Implantações', 'nav.mail': 'E-mail',
       'nav.share': 'Compartilhamento direto', 'nav.files': 'Arquivos', 'nav.databases': 'Bancos de dados', 'nav.documents': 'Documentos',
       'nav.networkPage': 'Rede', 'nav.domains': 'Domínios', 'nav.ddns': 'DNS dinâmico', 'nav.firewall': 'Firewall',

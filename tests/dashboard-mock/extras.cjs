@@ -750,6 +750,19 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
   const area = s[0], rest = s.slice(1);
   if (area === 'db') return dbRoute(x, rest, method, b, url, res, send);
   if (area === 'docs') return docsRoute(x, rest, method, b, url, res, send);
+  if (area === 'domains' && rest[0] === 'services') {
+    const services = [
+      {id: 'dashboard', name: 'Phone Server dashboard', host: 'dashboard.home.arpa', url: 'http://dashboard.home.arpa:8800', port: 8800},
+      {id: 'jellyfin', name: 'Jellyfin', host: 'jellyfin.home.arpa', url: 'http://jellyfin.home.arpa:8096', port: 8096},
+      {id: 'adguard', name: 'AdGuard Home', host: 'adguard.home.arpa', url: 'http://adguard.home.arpa:3000', port: 3000},
+    ];
+    if (method === 'GET') return send(res, {zone: 'home.arpa', adguard: true,
+      addresses: ['100.64.0.1', '192.168.1.20'], services});
+    if (method === 'POST') {
+      x.svcPublished = (x.svcPublished || 0) + services.length;
+      return send(res, {zone: 'home.arpa', adguard: true, addresses: ['100.64.0.1', '192.168.1.20'], services, added: services.length});
+    }
+  }
   if (area === 'domains') return domainsRoute(x, rest, method, b, url, res, send);
   if (area === 'ddns') {
     if (method === 'GET' && !rest.length) return send(res, {entries: x.ddns.map(pub)});

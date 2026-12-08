@@ -61,8 +61,8 @@ is checked; the 1.0.15 ledger below stays as it is.
 
 - **Report:** «the app phone server stoped when screen off in vivo !!!»
 - **Cause:** vivo's Funtouch OS suspends background apps aggressively; a foreground service alone is not enough without the OEM's autostart/background-activity allowance, and a `JobScheduler` watchdog can be deferred for a long time in Doze.
-- **Fix:** planned for 1.1 — request the battery-optimisation exemption from the Phone control page with an explanation, open the exact vivo/OEM autostart and background-activity screens when they exist, and back the watchdog with an alarm that still fires in Doze, without holding a permanent wake lock.
-- **Status:** Open - reproduced only by the maintainer's report so far; it needs the vivo phone to verify.
+- **Fix:** `BootWatchdog` now arms a `setAndAllowWhileIdle` alarm as well as the periodic job, `BootCore.KEEPALIVE` wakes `BootReceiver` even in Doze, and the service re-arms it on every start so an OEM kill cannot disarm it. `OemCore` lists the vendor autostart/battery activities, `Power` offers only the ones the phone resolves, and Phone control has a **Keep the server running** card (`/api/phone/battery`) with the exemption request and per-screen buttons, delivered as notifications because background activity starts are limited. No permanent wake lock was added.
+- **Status:** Fixed - needs device check: `OemCoreTest`, `BootCoreTest`, the full JVM suite and the Node suite pass, and the mock answers the new endpoint; only the vivo phone can prove the server survives screen-off.
 
 ### The icon did not change
 
@@ -97,7 +97,7 @@ is checked; the 1.0.15 ledger below stays as it is.
 - **Report:** «إضافة أسماء نطاقات شامل لجميع الخدمات و المكونات بطريقة تسمح بالوصول بسهولة باستخدام الشبكات المحلية او tailscale . و Adguard home و أن امكن توفير حل دمج خدمة DHCP او تفعيلها في Adguard home المهم خدمة تعمل».
 - **Cause:** names exist only for the tailnet devices and named LAN devices that the 15-minute AdGuard sync publishes; individual modules have no stable hostname of their own, and nothing in the dashboard manages AdGuard's DHCP server. On unrooted Android, binding the DHCP port 67 is the hard constraint.
 - **Fix:** planned for 1.1 — generate and publish a stable name per installed module and service, one Addresses page that lists them with copy and reachability, and DHCP settings in the dashboard with an explicit privileged-port check plus the router-DHCP alternative when the phone cannot bind 67.
-- **Status:** Open - tracked as roadmap items; DHCP is only called working once a client gets a lease.
+- **Status:** Open - naming landed in 1.1: every installed module and the phone's own tools get a stable `<name>.home.arpa` and URL, listed on the Domains page with Copy/Open and a **Publish to AdGuard** button that writes rewrites for every address without touching hand-made ones (`ServiceNamesCoreTest`, Node and mock tests pass). Still open: scheduled publishing, reachability, camera/deploy names, and the DHCP work, which is only called working once a client gets a lease.
 
 ## 1.0.15 — 8 December 2026
 

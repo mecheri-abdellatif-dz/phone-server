@@ -44,6 +44,29 @@ object AdGuardClients {
         }
     }
 
+    /**
+     * Publishes service hostnames as DNS rewrites. Each name points at every address this phone
+     * has, so `jellyfin.home.arpa` works on the LAN and over Tailscale alike. Existing rewrites are
+     * left alone: a name the user set up by hand is never overwritten.
+     */
+    fun publish(paths: Paths, services: Map<String, List<String>>): Int {
+        if (services.isEmpty()) return 0
+        val password = File(paths.root, "alpine/var/lib/adguardhome/.initial-password")
+            .takeIf { it.isFile }?.readText()?.trim().orEmpty()
+        if (password.isEmpty()) return 0
+        val auth = "Basic " + Base64.getEncoder().encodeToString("admin:$password".toByteArray())
+        val known = existingRewrites(auth)
+        var added = 0
+        for ((domain, answers) in services) {
+            for (ip in answers.map { it.trim() }.filter { it.isNotEmpty() }.distinct()) {
+                if (known[domain] == ip) continue
+                val body = JSONObject().put("domain", domain).put("answer", ip).put("enabled", true).toString()
+                runCatching { post("/control/rewrite/add", auth, body) }.onSuccess { added++ }
+            }
+        }
+        return added
+    }
+
     /** Domains already in AdGuard's DNS rewrites, with their answers, so we don't re-add or hijack one. */
     private fun existingRewrites(auth: String): Map<String, String> = runCatching {
         val text = get("/control/rewrite/list", auth) ?: return emptyMap()

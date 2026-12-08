@@ -1879,6 +1879,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       <div class="page-head"><div class="grow"><h1>Domains</h1><div class="sub">Serve your own domain names from this phone: each name points at a deployment, an app, a folder or a port.</div></div>
         <button class="btn primary" data-act="domEdit"><svg class="i"><use href="#i-plus"/></svg>Add a domain</button></div>
       <div id="domBody"><div class="grid"><div class="card pad"><div class="skeleton" style="height:18px;width:50%"></div><div class="skeleton" style="height:14px;width:80%;margin-top:12px"></div></div><div class="card pad"><div class="skeleton" style="height:18px;width:50%"></div><div class="skeleton" style="height:14px;width:80%;margin-top:12px"></div></div></div></div>
+      <div class="card pad" id="svcNames" style="margin-top:16px"><div class="hint" data-i18n="svc.loading">Reading service names…</div></div>
     </section>
 
     <section data-view="request-logs" class="hidden">
@@ -4942,6 +4943,14 @@ const ACT = {
       toast(dt('ha.primary.toast', 'Primary phone saved')); renderHa();
     } catch (e) { toast(e.message, true); }
   },
+  async svcPublish() {
+    try {
+      const r = await api('domains/services', {method: 'POST'});
+      toast(`${dt('svc.published', 'Names published to AdGuard Home')}: ${r.added ?? 0}`);
+      renderServiceNames();
+    } catch (e) { toast(e.message, true); }
+  },
+  svcCopy: b => copyText(b.dataset.url || ''),
   async batteryExempt() {
     try { const r = await api('phone/battery', {method: 'POST', body: {action: 'exempt'}}); toast(r.message || dt('phone.battery.posted', 'Posted a notification on the phone')); renderBattery(); } catch (e) { toast(e.message, true); }
   },
@@ -6934,7 +6943,24 @@ registerPage('documents', renderDocuments, 0);
 // ---- Domains ---------------------------------------------------------------------------
 // Custom domains served by Caddy on the phone's web port, each pointing at a deployment, an app, a folder or a port.
 const dom = {list: [], error: null, config: '', deploys: [], apps: []};
+/** One memorable name per service, published to AdGuard Home so it works on LAN and Tailscale. */
+async function renderServiceNames() {
+  const box = $('#svcNames'); if (!box) return;
+  let s;
+  try { s = await api('domains/services'); } catch (e) { box.innerHTML = `<div class="hint">${esc(e.message)}</div>`; return; }
+  box.innerHTML = `<div class="row"><div class="grow"><h2 style="margin:0">${esc(dt('svc.title', 'Names for every service'))}</h2>
+    <div class="hint">${esc(dt('svc.sub', 'Open these names on your LAN or over Tailscale once they are published to AdGuard Home.'))}</div></div>
+    <button class="btn sm primary" data-act="svcPublish" ${s.adguard ? '' : 'disabled'}>${esc(dt('svc.publish', 'Publish to AdGuard'))}</button></div>
+  <div class="hint" style="margin:6px 0 10px">${esc(s.adguard ? dt('svc.ready', 'AdGuard Home answers DNS for your devices.')
+    : dt('svc.noAdguard', 'Install and enable AdGuard Home to publish these names; the addresses below work without it.'))}</div>
+  <div class="conn-list">${(s.services || []).map(v => `<div class="conn-row"><div class="grow"><b>${esc(v.name)}</b>
+    <div class="hint mono">${esc(v.host)} · ${esc(v.url)}</div></div>
+    <button class="btn sm" data-act="svcCopy" data-url="${esc(v.url)}">${esc(dt('svc.copy', 'Copy'))}</button>
+    <a class="btn sm" href="${esc(v.url)}" target="_blank" rel="noopener">${esc(dt('svc.open', 'Open'))}</a></div>`).join('')}</div>`;
+}
+
 async function renderDomains() {
+  renderServiceNames();
   const [d, deploys, mods] = await Promise.all([api('domains'), api('deploys').catch(() => []), api('modules').catch(() => ({apps: []}))]);
   dom.list = d.domains || []; dom.error = d.error; dom.config = d.config; dom.deploys = deploys;
   dom.apps = (mods.apps || []).map(a => ({id: a.id, name: a.name, installed: a.installed}));
