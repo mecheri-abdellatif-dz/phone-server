@@ -17,6 +17,46 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.1 — requested 8 December 2026
+
+Plan: [`PLAN-1.1.md`](PLAN-1.1.md). These reports are `Open` until the work they describe ships and
+is checked; the 1.0.15 ledger below stays as it is.
+
+### Direct Share is unusable and has to be rebuilt
+
+- **Report:** «يجب اعادة انشاء واجهة direct share من 0 غير متوافقة بتاتا».
+- **Cause:** it is a standalone page with its own CSS and a WebRTC-only path: one file at a time, no folders, no queue, no resume/retry, no QR or invite code, and a failed ICE negotiation leaves the user with no way forward.
+- **Fix:** planned as PLAN-1.1 §4 — a `Shares` view inside the dashboard design system (step 1 select, step 2 connect, step 3 transfer), chunked resumable transfer with SHA-256 per chunk and file, nearby-device plus invite-code/QR, and an explicit one-time-link fallback instead of a silent upload, guarded by room TTL, size and rate limits.
+- **Status:** Open - tracked as a roadmap item; nothing shipped yet.
+
+### Phone control does not control the whole phone
+
+- **Report:** «phone controle لا تحقق المطلوب التحكم. الكامل في الهاتف (اعداداتها و غيرها من الامر اقترها و حسن المظهر و التقسيم و الترتيب و التنظيم».
+- **Cause:** the page stops at a list of launchable apps (Open/Limit/Stop/Info) plus power profiles; it has no device settings, no permission management, no per-app actions beyond stop/info and no bulk operations.
+- **Fix:** planned as PLAN-1.1 §5 — one control centre with Overview, Apps, Permissions, Device and Automation, a per-action capability matrix (plain Android, Shizuku, Device Owner), and a visible reason with the deepest available system link for every action Android blocks.
+- **Status:** Open - tracked as a roadmap item; the current 1.0.15 page is the starting point, not the answer.
+
+### HA must be real: monitoring, keepalive, failover, copies and hot migration
+
+- **Report:** «بالنسبة للتوافر العالي HA اريد ان توفر حل منطقي و فعلي و حقيقي … ان يراقب بعضهما البعض و ان يعتمد ان امكن keepalive و fail over و ان تكون النسخة المتوفرة متوافقة و متطابقة و بمجرد يسترجع الاتصال يتم تحيين البيانات ثم الانتقال الى العقدة الرئيسية … توفير ما يسمح بالعمل فعلا توفير امكانية النقل الساخن حسب ما سوف يتم نقله».
+- **Cause:** HA today only decides where an app is allowed to run (a chosen primary, a 90 s silence window and start/stop). There is no heartbeat protocol, no lease or term, no quorum or witness, no replicated copy on the follower, and no data-aware migration — so a promotion can start an empty or older copy.
+- **Fix:** planned as PLAN-1.1 §6 — authenticated heartbeats with suspect/down states, per-app term and lease with fencing, quorum plus an explicit witness mode (2 phones are never claimed as automatic), a content-addressed replication store with manifest/delta sync and quiesce/verify hooks, per-app hot-migration policies (stateless, config+data, database snapshot, media path, manual) with preflight, final delta, verification and rollback window, a stable owner endpoint with reconnect, and an HA page that shows health, term, last sync, RPO/RTO and each action.
+- **Status:** Open - tracked as a roadmap item; no HA code written yet.
+
+### Appearance, navigation, identity, dock and guides need a professional rebuild
+
+- **Report:** «للمظهر اضافة ايقونات و تحسينات و اعتماد الاسم الرسمي phone server و اسم المطور. و تغيير جذري لطريقة التنقل بين الاقسام و تسهيل التنقل و تسريع عمل التطبيق اعادة تقسيم و ترتيب جذرية … حتى لا يكون تكرار و سهولة التنقل و تنقل مباشر و ازرار واضحة و اختصارات سريعة … اعادة تنظيم جذرية لجميع الصفحات. كذلك تحسين dock. اعتماد فلسفة احترافية. للمظهر. اضافة تيمات. تحسين الخالية. (تسهيل الاستعمال و اضافة guid موحد و واضح و يرافق من 0 الى غاية الاعداد».
+- **Cause:** 24 flat views sit inside seven accordion groups, several concepts are reachable from two places, 13 skins mix `homedroid-*` ids with novelty palettes, icons come from more than one family, and the guides are separate HTML blocks instead of one schema with progress and checks.
+- **Fix:** planned as PLAN-1.1 §2 (seven destinations with tabs, breadcrumbs, pinned/recent, command palette, mobile bar, old-hash redirects), §3 (tokens, density, states, six professional themes plus high contrast, one icon family, official Phone Server naming with Mecheri Abdellatif as maintainer), §8 (Dock 2.0 tile library, layouts, preview, burn-in and wake) and §9 (one guide schema with automatic checks and a first-run wizard from zero to a configured server).
+- **Status:** Open - tracked as roadmap items; only the plan and the code survey exist.
+
+### AI and MCP need deeper control and an OmniRoute model
+
+- **Report:** «اضافة تحكم اكثر في AI و MCP و اضافة موديل omniroute».
+- **Cause:** a provider is a free-form URL/key pair with hand-typed model ids, there is no routing policy, no usage or cost view and no model discovery; MCP exposes tokens, an audit log and a tool catalogue but no per-tool permission matrix and no way to try a tool before trusting it.
+- **Fix:** planned as PLAN-1.1 §7 — provider presets including OmniRoute with `/v1/models` discovery and health, an ordered `local → provider → router` chain with per-task overrides, a usage/cost/latency view and a resumable model download manager; for MCP a read/write/destructive permission matrix per token and client, a tool test console with redacted output, per-client limits and copy-ready configs for Claude Desktop, Cursor, VS Code and opencode.
+- **Status:** Open - tracked as a roadmap item; OmniRoute is not implemented yet.
+
 ## 1.0.15 — 8 December 2026
 
 ### The server does not come back correctly after a reboot

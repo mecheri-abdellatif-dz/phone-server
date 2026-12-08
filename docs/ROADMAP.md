@@ -6,6 +6,27 @@ same change** that ships a feature: move the item to *Done* (with the version) o
 
 Status: `[x]` done, `[~]` partial, `[ ]` to do.
 
+## 1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)
+
+Plan and current-code gap table: [`PLAN-1.1.md`](PLAN-1.1.md). 1.1 ships the interface and control
+work; 1.2 ships the HA engine. Every item below is `[ ]` until it is implemented and tested.
+
+- [x] Write the grounded 1.1/1.2 plan from the current code (`docs/PLAN-1.1.md`): per-area gap table, navigation map, design system, Direct Share 2.0 protocol, phone-action capability matrix, HA terms/leases/quorum/witness/replication/hot migration, AI/MCP, Dock 2.0, unified guides, work breakdown, risks and the decisions still open (8 December 2026).
+- [ ] Rebuild Direct Share from zero in the dashboard design system: three-step wizard (select → connect → transfer), files **and** folders, QR plus 6-digit invite, nearby device, per-file progress/resume/retry, SHA-256 verification, an explicit one-time-link fallback when P2P fails, and a room/signal API with TTL, size and rate limits.
+- [ ] Complete Phone control into one centre covering Overview, Apps, Permissions, Device and Automation: device settings (Wi-Fi, data, Bluetooth, hotspot, brightness, rotation, volume, DND, timeout, lock), per-app permissions/notifications/cache/disable/uninstall, bulk actions, and an honest capability matrix that hides nothing and explains every disabled action (Shizuku / Device Owner / system deep link).
+- [ ] Real HA membership and failure detection: authenticated heartbeat every 2–30 s, `lastSeen` refreshed only by heartbeats, `online`/`suspect`/`down`/`draining`/`maintenance` states with round-trip time and age, and a configurable fail-after window.
+- [ ] Real HA ownership: per-app term and lease, fencing so a stale owner cannot act, quorum of healthy members, and an explicit witness mode — 3 nodes automatic, 2 nodes manual or witness, never a silent claim of automatic failover.
+- [ ] HA replication engine: content-addressed chunk store and per-app manifest, resumable full snapshot then delta sync on a configurable interval, quiesce/resume/verify hooks in `apps.json`, retention and pinning, battery-aware scheduling, encryption at rest and mutual TLS in transit.
+- [ ] Hot migration per app with explicit policies (stateless, config+data, database snapshot, media path, manual): preflight, live pre-sync, quiesce, final delta, hash/verify, start on the target, lease handover, rollback window, and an audit entry with measured RTO/RPO.
+- [ ] Stable HA endpoint and reconnect: advertise the current owner (AdGuard/mDNS plus the tailnet name), update DNS/reverse proxy with the lease, short TTL, redirect hint and a dashboard reconnect action, so clients return to the primary once it is back and the data is refreshed.
+- [ ] HA UI and guides: member health, quorum/witness state, why a phone owns an app, term, last sync, RPO/RTO, snapshot size, and Sync now / Migrate / Fail over / Test failover / Rollback / Maintenance actions plus a guided “make this app highly available” stepper.
+- [ ] Radical navigation rebuild: seven destinations (Home, Apps, Data, Network, Devices, AI, System) with nested tabs instead of 24 flat pages, one primary action per page, breadcrumbs, pinned and recent pages, a `Ctrl/⌘+K` command palette, a mobile bottom bar plus drawer, and redirects for every old hash.
+- [ ] Design system and identity: 4/8 px spacing, three radii, two elevations, one type scale and icon family, mandatory interaction states, Comfortable/Compact density, reduced motion and high contrast; six professional themes (Light, Dark, OLED, Midnight, Forest, Paper) plus high-contrast, `homedroid-*` ids kept as aliases, and the official Phone Server name with Mecheri Abdellatif credited as maintainer everywhere.
+- [ ] AI and MCP control: provider presets (OpenAI, Gemini, OpenRouter, OmniRoute, OpenAI-compatible) with model discovery and health, OmniRoute as an optional router, an ordered routing chain with per-task overrides, usage/cost/latency view, a model download manager, and an MCP permission matrix with a tool test console, per-client limits and ready-made configs.
+- [ ] Dock 2.0: Clock/Dashboard/Media/Photo modes, a tile library (weather, CPU/RAM/storage, updates, HA owner, cameras, now playing, quick actions), 1×1/2×2/3×3 layouts with drag reorder and live preview, burn-in shift, dim schedule, face/proximity wake, RTL, and no network calls from the dock.
+- [ ] Unified guides and onboarding: one `GuideCore` JSON schema with why/requires/steps/action/check/troubleshoot, automatic step checks, saved progress, the same component in the dashboard and Android, a first-run wizard from zero to a configured server, and one guide source for the site.
+- [ ] Performance gates for the shell: ≤300 ms first paint on LAN, ≤100 ms view switch, ≤50 ms main-thread task, polling only while the tab is visible, virtualized long lists, lazy sections, and a 2 % APK growth budget.
+
 ## Identity & releases
 - [x] Sign with the maintainer key `CN=Mecheri Abdellatif` (from 0.9.9.x).
 - [x] Merge upstream and keep module updates coming from their source.
