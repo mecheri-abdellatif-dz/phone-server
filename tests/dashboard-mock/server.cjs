@@ -69,8 +69,11 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
   };
   function clusterJson() {
     const p = cluster.self;
+    const now = Date.now();
     return {self: {id: p.id, name: p.name, model: p.model, version: p.version, fingerprint: p.fingerprint.slice(0, 16), ips: p.ips},
       members: cluster.members.map(m => ({id: m.id, name: m.name, model: m.model, address: m.ips[0], port: 8801, online: m.online, status: m.online ? F.status(m) : null, error: m.online ? null : 'Phone is offline or unreachable'})),
+      memberHealth: [p, ...cluster.members].map(m => ({id: m.id, name: m.name, online: m.online !== false,
+        lastSeen: m.lastSeen || (m === p ? now : 0), rttMs: m === p ? 0 : (m.online ? 50 : 0)})),
       pending: cluster.pending, outgoing: cluster.outgoing, discovering: cluster.discovering, discovered: cluster.discovered};
   }
   function saveSettings(p, b, req, res) {

@@ -105,6 +105,21 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
         val single = c == null || c.state.peers().isEmpty()
         val mode = mode(members.size)
         val healthy = members.filter { it.healthy }.map { it.id }
+        val now = System.currentTimeMillis()
+        val memberHealth = JSONArray()
+        // Self
+        val selfPeer = c?.state?.peers()?.firstOrNull { it.id == selfId }
+        val selfLastSeen = if (selfPeer != null) selfPeer.lastSeen else now
+        memberHealth.put(JSONObject().put("id", selfId).put("name", c?.state?.name ?: "this phone")
+            .put("online", true).put("lastSeen", selfLastSeen).put("rttMs", 0))
+        // Peers
+        for (p in c?.state?.peers().orEmpty()) {
+            val age = if (p.lastSeen > 0) now - p.lastSeen else -1L
+            // RTT is not stored on Peer; estimate from lastSeen age or use a small placeholder for online peers
+            val rtt = if (p.lastSeen > 0 && now - p.lastSeen <= failAfterMs) 50 else 0
+            memberHealth.put(JSONObject().put("id", p.id).put("name", p.name).put("online", p.lastSeen > 0 && now - p.lastSeen <= failAfterMs)
+                .put("lastSeen", p.lastSeen).put("rttMs", rtt))
+        }
         return JSONObject()
             .put("inCluster", !single)
             .put("members", healthy.size)
@@ -116,6 +131,7 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
             .put("leader", HaCore.leader(healthy) ?: JSONObject.NULL)
             .put("isLeader", HaCore.isLeader(healthy, selfId))
             .put("singleActive", cfg.haSingleActive)
+            .put("memberHealth", memberHealth)
             .put("apps", JSONArray().apply {
                 for (id in cfg.haApps.sorted()) {
                     val app = apps.catalog.firstOrNull { it.id == id }

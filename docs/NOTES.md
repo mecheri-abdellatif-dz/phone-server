@@ -89,8 +89,8 @@ is checked; the 1.0.15 ledger below stays as it is.
 
 - **Report:** «add solution or button to delet vedios and photo in ipcam "and make a better galerry».
 - **Cause:** the camera page records but gives no way to remove a clip or a photo, and the list is not a gallery.
-- **Fix:** planned for 1.1 — thumbnails, preview, multi-select and confirmed delete for one or many items, with free-space information and an empty state, plus the API to delete safely inside the camera directory only.
-- **Status:** Open - tracked as a roadmap item.
+- **Fix:** `DELETE /api/camera/files/<name>` on the phone removes exactly one capture inside the camera directory (name-validated, no path traversal). The dashboard gallery now shows thumbnails with preview/download and a delete button per capture behind a confirmation dialog, translated in English, Arabic and Portuguese (`tests/camera-delete.test.cjs`, mock DELETE endpoint, JVM + Node suites pass). Multi-select, free-space display and the empty-state polish are still to do.
+- **Status:** Fixed - needs device check: confirmed on the mock and automated tests; real captures need the phone camera.
 
 ### Every service needs a name, and AdGuard DHCP must really work
 

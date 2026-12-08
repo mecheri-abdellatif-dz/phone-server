@@ -385,6 +385,29 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                         .put("primary", cfg.haPrimary[id] ?: "").put("term", term))
                     runCatching { Ha(ctx, cfg, apps).watch() }
                     Response.json(Ha(ctx, cfg, apps).status())
+                } else if (body.has("sync")) {
+                    // Sync: just run the HA watch to recompute owners from the latest heartbeat data.
+                    Ha(ctx, cfg, apps).watch()
+                    if (r.peer == null) broadcastHa(JSONObject().put("sync", 1).put("id", id))
+                    Response.json(Ha(ctx, cfg, apps).status())
+                } else if (body.has("failover")) {
+                    // Force a failover: the primary phone is forced to stop, the next healthy one takes over.
+                    val c = Cluster.instance ?: return Response.error(503, "No cluster")
+                    val primary = cfg.haPrimary[id] ?: return Response.error(409, "No primary set")
+                    if (primary == c.state.id) {
+                        // This phone is the primary: stop it here and move the term forward.
+                        cfg.setDisabled(id, true)
+                        cfg.setHaTerm(id, cfg.haTerm(id) + 1)
+                        cfg.setHaOwner(id, null)
+                    } else {
+                        // Another phone is primary: tell it to stop.
+                        val peer = c.state.peer(primary)
+                        if (peer == null) return Response.error(409, "Primary phone not in cluster")
+                        runCatching { c.peerJson(peer, "POST", "/api/ha", JSONObject().put("id", id).put("on", false)) }
+                    }
+                    if (r.peer == null) broadcastHa(JSONObject().put("failover", 1).put("id", id))
+                    Ha(ctx, cfg, apps).watch()
+                    Response.json(Ha(ctx, cfg, apps).status())
                 } else {
                     val on = body.optBoolean("on")
                     cfg.setHa(id, on)

@@ -743,7 +743,7 @@ function repeaterRoute(x, rest, method, b, res, send, ctx) {
 
 function createExtras(cluster) {
   return {cluster, docs: docState(), domains: domainsState(), domainsError: null, verifyTries: {}, logs: logsState(), ddns: ddnsState(), firewall: [{action: 'allow', cidr: '192.168.0.0/16', scope: 'all', note: 'Home network'}, {action: 'deny', cidr: '203.0.113.0/24', scope: 'web', note: 'Scanner'}],
-    mcp: mcpState(), runs: {}, desktop: desktopState(), helpers: dashboardHelpers(), pageHelpers: dashboardPageHelpers(), mail: mailState(), repeater: repeaterState(), power: 'balanced', shizuku: 'ready', haSingleActive: false, backup: {running: false, done: false, percent: 0, total: 0}};
+    mcp: mcpState(), runs: {}, desktop: desktopState(), helpers: dashboardHelpers(), pageHelpers: dashboardPageHelpers(), mail: mailState(), repeater: repeaterState(), power: 'balanced', shizuku: 'ready', haSingleActive: false, haStopped: new Set(), haFailover: 'auto', backup: {running: false, done: false, percent: 0, total: 0}};
 }
 /** Handles a console-page request, or returns false. [s] is the path after /api/ (node prefix removed). */
 function route(x, p, s, method, b, raw, url, res, send, ctx) {
@@ -834,16 +834,50 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
     const needed = Math.floor(known / 2) + 1;
     const mode = x.haFailover === 'manual' || x.haFailover === 'witness'
       ? x.haFailover : (known >= 3 ? 'auto' : 'manual');
+    const now = Date.now();
     const apps = ids.map(id => {
       const phone = [c.self, ...c.members].find(p => p.apps.some(a => a.def.id === id && a.installed));
       return {id, name: phone?.apps.find(a => a.def.id === id)?.def.name || id, installed: !!phone, enabled: true,
         primary: null, owner: leader, ownerOnline: !!leader, role: leader === c.self.id ? 'primary' : 'follower',
         term: 1, quorum: true, healthy: online.length, needed, reason: ''};
     });
+    const memberHealth = [c.self, ...c.members].map(p => ({
+      id: p.id, name: p.name, online: p.online !== false,
+      lastSeen: p.lastSeen || (p === c.self ? now : 0), rttMs: p === c.self ? 0 : (p.online ? 50 : 0)
+    }));
     if (method === 'GET') return send(res, {inCluster, members: online.length, known, quorum: needed, mode,
       failAfter: Number(x.haFailAfter) || 45, selfId: c.self.id, leader, isLeader: leader === c.self.id,
-      singleActive: !!x.haSingleActive, apps});
+      singleActive: !!x.haSingleActive, apps, memberHealth});
     if (method === 'POST') {
+      const id = String(b.id || '').trim();
+      // App-specific actions (have an id): sync, failover, primary, on/off
+      if (id) {
+        if ('sync' in b) {
+          return send(res, {inCluster, members: online.length, known, quorum: needed, mode,
+            failAfter: Number(x.haFailAfter) || 45, selfId: c.self.id, leader, isLeader: leader === c.self.id,
+            singleActive: !!x.haSingleActive, apps, memberHealth});
+        }
+        if ('failover' in b) {
+          // Simulate a failover: the primary stops, another phone takes over
+          const primary = c.self.config.haPrimary?.[id] || leader;
+          if (primary === c.self.id) {
+            x.haStopped = (x.haStopped || new Set());
+            x.haStopped.add(id);
+          }
+          return send(res, {inCluster, members: online.length, known, quorum: needed, mode,
+            failAfter: Number(x.haFailAfter) || 45, selfId: c.self.id, leader, isLeader: leader === c.self.id,
+            singleActive: !!x.haSingleActive, apps, memberHealth});
+        }
+        if ('primary' in b) {
+          c.self.config.haPrimary = c.self.config.haPrimary || {};
+          c.self.config.haPrimary[id] = b.primary || null;
+          return send(res, {ok: true, id, primary: c.self.config.haPrimary[id]});
+        }
+        const set = c.self.config.haApps;
+        if (b.on === false || b.on === 'false') set.delete(id); else set.add(id);
+        return send(res, {ok: true, id, on: set.has(id)});
+      }
+      // Global settings (no id): failover mode, failAfter, singleActive
       if ('failover' in b) {
         x.haFailover = String(b.failover || 'auto');
         return send(res, {ok: true, mode: x.haFailover});
@@ -856,11 +890,7 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
         x.haSingleActive = b.singleActive === true || b.singleActive === 'true';
         return send(res, {ok: true, singleActive: x.haSingleActive});
       }
-      const id = String(b.id || '').trim();
-      if (!id) fail(400, 'Choose an app');
-      const set = c.self.config.haApps;
-      if (b.on === false || b.on === 'false') set.delete(id); else set.add(id);
-      return send(res, {ok: true, id, on: set.has(id)});
+      return send(res, {ok: false, error: 'No action specified'});
     }
     return false;
   }

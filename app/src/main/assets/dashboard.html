@@ -1459,6 +1459,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         <button class="btn ghost sm" type="button" data-act="guide" data-id="ha"><svg class="i"><use href="#i-book"/></svg>How failover works</button>
         <button class="btn primary" data-act="addPhone"><svg class="i"><use href="#i-plus"/></svg>Add a phone</button>
       </div>
+      <div id="clusterHealth"></div>
       <div id="clRequests"></div>
       <h2 style="margin-top:0">This phone</h2>
       <div class="card pad" id="clSelf"><div class="skeleton" style="width:40%"></div></div>
@@ -4302,6 +4303,21 @@ function drawNodes() {
   noteNodeError(nodeError);
 }
 let nodeError = null;
+/** A cluster health banner: quorum, mode, and how many phones can still fail before there is no majority. */
+function clusterHealthBanner(c) {
+  const s = c?.ha || {};
+  const known = s.known || c.members.length + 1;
+  const needed = s.quorum || Math.floor(known / 2) + 1;
+  const healthy = s.members || 0;
+  const spare = Math.max(0, healthy - needed);
+  const state = healthy >= needed ? 'ok' : healthy >= 1 ? 'warn' : 'bad';
+  return `<div class="row notice ${state}" style="margin:0 0 14px 0">
+    <div class="grow"><div class="ipcam-title">${dt('ha.cluster.title', 'Cluster health')}</div>
+      <div class="hint">${esc(dt('ha.cluster.sub', 'Majority ${healthy} of ${needed} phones answering · ${s.mode || dt('ha.mode.auto', 'Automatic')} · can lose ${spare} more before there is no majority.'))
+        .replace('${healthy}', healthy).replace('${needed}', needed).replace('${spare}', spare)}</div></div>
+    <span class="badge ${state}">${dt('ha.cluster.' + state, state === 'ok' ? 'Healthy' : state === 'warn' ? 'At risk' : 'No majority')}</span></div>`;
+}
+
 /** The banner over every page while another phone is managed, with why it isn't answering. */
 function noteNodeError(e) {
   nodeError = e;
@@ -4330,7 +4346,25 @@ $$('[data-nodesel]').forEach(sel => sel.onchange = () => setNode(sel.value));
 node = stored('node') || null;
 
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
+function healthState(m, c) {
+  const s = m.status;
+  if (!s || !m.online) return {state: 'down', label: dt('ha.health.down', 'Down'), since: ''};
+  const now = Date.now();
+  const last = s.lastSeen || (s.metrics?.lastSeen) || now;
+  const ageMs = now - last;
+  const rtt = s.rttMs != null ? s.rttMs : '';
+  const failAfterMs = (c.ha?.failAfter || 45) * 1000;
+  const state = ageMs > failAfterMs ? 'suspect' : (ageMs > failAfterMs / 2 ? 'warn' : 'online');
+  const label = state === 'online' ? dt('ha.health.online', 'Online')
+    : state === 'warn' ? dt('ha.health.warn', 'Slow to answer')
+    : dt('ha.health.suspect', 'Suspect');
+  const since = state === 'online' ? dt('ha.health.rtt', 'answers in ${rtt} ms').replace('${rtt}', rtt)
+    : dt('ha.health.since', 'no answer for ${age}s').replace('${age}', Math.round(ageMs / 1000).toString());
+  return {state, label, since, rtt};
+}
 function memberCard(m) {
+  const c = cluster || {};
+  const h = healthState(m, c);
   const s = m.status, mt = s?.metrics;
   const stats = s ? `<div class="mini">
       <div><b>${s.battery}%</b><span>${s.charging ? 'Charging' : 'Battery'}</span></div>
@@ -4340,18 +4374,18 @@ function memberCard(m) {
       <div><b>${gb(s.storageFreeMb)} GB</b><span>storage free</span></div>
       <div><b>${ago(s.uptime)}</b><span>up</span></div></div>` : `<div class="notice">${icon('alert')}<span>${esc(m.error || 'Not answering')}</span></div>`;
   const mismatch = s && s.version !== cluster.self.version;
-  return `<div class="card mod member">
-    <div class="mod-head"><div class="avatar" style="background:#334155">${icon('cluster')}</div>
+  return `<div class="card mod member ${h.state === 'down' ? 'opacity-50' : ''}">
+    <div class="mod-head"><div class="avatar" style="background:${h.state === 'online' ? '#137035' : h.state === 'suspect' ? '#a84b08' : '#6b7280'}">${icon('cluster')}</div>
       <div class="grow"><div class="title ellipsis">${esc(m.name)}</div>
-        <span class="badge ${m.online ? 'running' : 'backoff'}">${m.online ? 'online' : 'offline'}</span></div></div>
+        <span class="badge ${h.state}">${h.label}</span></div></div>
+      <button class="btn ghost sm danger" data-act="removeNode" data-id="${esc(m.id)}" data-name="${esc(m.name)}">${icon('trash')}</button></div>
     <div class="hint">${esc(m.model)} · <span class="mono">${esc(m.address || 'address unknown')}</span>${s ? ` · Phone Server ${esc(s.version)}` : ''}</div>
+    <div class="hint mono">${h.since}</div>
     ${stats}
     ${mismatch ? `<div class="notice">${icon('alert')}<span>Runs a different version than this phone (${esc(cluster.self.version)}). Update both to keep everything working.</span></div>` : ''}
     <div class="mod-foot">
       <button class="btn primary sm" data-act="manageNode" data-id="${esc(m.id)}" ${m.online ? '' : 'disabled'}>${icon('settings')}Manage</button>
       ${m.online && m.address ? `<a class="btn sm" href="http://${esc(m.address.includes(':') ? `[${m.address}]` : m.address)}:8800" target="_blank" rel="noopener">${icon('external')}Its dashboard</a>` : ''}
-      <div class="grow"></div>
-      <button class="btn ghost sm danger" data-act="removeNode" data-id="${esc(m.id)}" data-name="${esc(m.name)}">${icon('trash')}Remove</button>
     </div></div>`;
 }
 async function renderCluster() {
@@ -4372,6 +4406,21 @@ async function renderCluster() {
       <button class="btn ${o.state === 'waiting' ? '' : 'ghost'} sm" data-act="pairCancel">${o.state === 'waiting' ? 'Cancel' : 'Dismiss'}</button></div>`);
   }
   setHTML($('#clRequests'), requests.join(''));
+
+  const now = Date.now();
+  const memberHealth = c.memberHealth || c.members.map(m => ({id: m.id, name: m.name, online: m.online !== false, lastSeen: m.lastSeen || (m === c.self ? now : 0), rttMs: m === c.self ? 0 : (m.online ? 50 : 0)}));
+  const online = memberHealth.filter(m => m.online).length;
+  const known = memberHealth.length;
+  const needed = Math.floor(known / 2) + 1;
+  const healthy = online;
+  const spare = Math.max(0, healthy - needed);
+  const state = healthy >= needed ? 'ok' : healthy >= 1 ? 'warn' : 'bad';
+  const mode = c.ha?.mode || (known >= 3 ? dt('ha.mode.auto', 'Automatic') : dt('ha.mode.manual', 'Manual'));
+  setHTML($('#clusterHealth'), `<div class="row notice ${state}" style="margin:0 0 14px 0">
+    <div class="grow"><div class="ipcam-title">${dt('ha.cluster.title', 'Cluster health')}</div>
+      <div class="hint">${esc(dt('ha.cluster.sub', 'Majority ${healthy} of ${needed} phones answering · ${mode} · can lose ${spare} more before there is no majority.'))
+        .replace('${healthy}', healthy).replace('${needed}', needed).replace('${spare}', spare).replace('${mode}', mode)}</div></div>
+    <span class="badge ${state}">${dt('ha.cluster.' + state, state === 'ok' ? 'Healthy' : state === 'warn' ? 'At risk' : 'No majority')}</span></div>`);
   setHTML($('#clSelf'), `<div class="row" style="flex-wrap:wrap;gap:6px 14px">
       <div class="grow"><div class="ipcam-title">${esc(self.name)}</div>
         <div class="hint">${esc(self.model)} · Phone Server ${esc(self.version)} · ${self.ips.map(ip => `<span class="mono">${esc(ip)}</span>`).join(', ') || 'no network'} · certificate <span class="mono">${esc(self.fingerprint)}…</span></div></div>
@@ -4419,16 +4468,38 @@ async function renderHa() {
   const detail = a => [`${dt('ha.term', 'term')} ${a.term ?? 0}`,
     a.quorum === false ? `${dt('ha.waiting', 'Waiting for a majority')}: ${a.healthy ?? 0}/${a.needed ?? 0}` : '']
     .filter(Boolean).join(' · ');
-  $('#clHaApps').innerHTML = apps.map(a => {
+  const appCard = a => {
     const h = ha.get(a.id), on = !!h;
     const options = [`<option value="">${esc(dt('ha.primary.auto', 'Automatic (first online phone)'))}</option>`,
       ...phones.map(p => `<option value="${esc(p.id || '')}" ${h?.primary === p.id ? 'selected' : ''}>${esc(p.name)}${p.id === s.selfId ? ` (${esc(dt('ha.node.this', 'this phone'))})` : ''}</option>`)];
-    return `<div class="card pad"><div class="row"><div class="grow"><b>${esc(a.name)}</b>
-      <div class="hint">${esc(on ? `${role(h)} · ${detail(h)}` : dt('ha.role.local', 'Runs on this phone only'))}</div></div>
-      <button class="btn sm ${on ? 'danger' : ''}" data-act="toggleHa" data-id="${esc(a.id)}" data-on="${on ? '0' : '1'}">${esc(on ? dt('ha.stop', 'Stop HA') : dt('ha.make', 'Make HA'))}</button></div>
-      ${on ? `<label class="hint ha-primary">${esc(dt('ha.primary.label', 'Runs on'))}
-        <select data-change="haPrimary" data-id="${esc(a.id)}" aria-label="${esc(dt('ha.primary.label', 'Runs on'))}">${options.join('')}</select></label>` : ''}</div>`;
-  }).join('') || `<div class="hint">${esc(dt('ha.empty', 'No apps installed on this phone.'))}</div>`;
+    const ownerLabel = h?.owner ? `${esc(h.owner === s.selfId ? dt('ha.node.this', 'this phone') : h.owner)}` : dt('ha.role.off', 'No phone online right now');
+    const quorumOk = h?.quorum !== false;
+    const canPromote = on && quorumOk && (h?.role !== 'primary');
+    return `<div class="card pad ha-app">
+      <div class="row" style="align-items:flex-start;gap:10px">
+        <div class="grow">
+          <div style="display:flex;align-items:baseline;gap:8px"><b>${esc(a.name)}</b>
+            <span class="badge ${on ? 'running' : 'backoff'}">${on ? dt('ha.app.enabled', 'HA on') : dt('ha.app.disabled', 'HA off')}</span>
+            ${!quorumOk ? `<span class="badge backoff">${dt('ha.app.noQuorum', 'No majority')}</span>` : ''}</div>
+          <div class="hint ellipsis">${esc(on ? `${role(h)} · ${detail(h)} · ${dt('ha.app.owner', 'Owner')} ${ownerLabel}` : dt('ha.role.local', 'Runs on this phone only'))}</div>
+        </div>
+        <div class="row actions" style="gap:6px">
+          <button class="btn sm ${on ? 'danger' : 'primary'}" data-act="toggleHa" data-id="${esc(a.id)}" data-on="${on ? '0' : '1'}">${esc(on ? dt('ha.stop', 'Stop HA') : dt('ha.make', 'Make HA'))}</button>
+          ${on ? `<button class="btn sm" data-act="haSync" data-id="${esc(a.id)}">${icon('sync')} ${dt('ha.app.syncNow', 'Sync now')}</button>` : ''}
+          ${on && canPromote ? `<button class="btn sm primary" data-act="haFailover" data-id="${esc(a.id)}">${icon('cluster')} ${dt('ha.app.failOver', 'Fail over')}</button>` : ''}
+          ${on ? `<button class="btn ghost sm" data-act="haMigrate" data-id="${esc(a.id)}">${icon('external')} ${dt('ha.app.migrate', 'Migrate')}</button>` : ''}
+        </div>
+      </div>
+      ${on ? `<div class="row" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">
+        <label class="hint ha-primary">${esc(dt('ha.primary.label', 'Runs on'))}
+          <select data-change="haPrimary" data-id="${esc(a.id)}" aria-label="${esc(dt('ha.primary.label', 'Runs on'))}">${options.join('')}</select>
+        </label>
+        <div class="hint mono">${esc(dt('ha.app.termLabel', 'Term ${term}')).replace('${term}', h?.term ?? 0)} · ${esc(dt('ha.app.healthyLabel', '${healthy} of ${needed} answering')).replace('${healthy}', h?.healthy ?? 0).replace('${needed}', h?.needed ?? 0)}</div>
+      </div>` : ''}</div>`;
+  };
+  $('#clHaApps').innerHTML = apps.map(appCard).join('') || `<div class="card empty" style="grid-column:1/-1">${icon('cluster')}
+    <div>${esc(dt('ha.app.empty', 'No apps installed on this phone yet.'))}</div>
+    <div style="margin-top:12px"><button class="btn primary" data-act="modulesPage">${icon('plus')}Go to modules</button></div></div>`;
 }
 
 function selfPhone() {
@@ -4969,6 +5040,19 @@ const ACT = {
     const seconds = Math.max(15, Math.min(300, Number(b.value) || 45));
     try { await api('ha', {method: 'POST', body: {failAfter: seconds}}); toast(dt('ha.failAfter.saved', 'Failover timing saved')); renderHa(); } catch (e) { toast(e.message, true); }
   },
+  async haSync(b) {
+    try { await api('ha', {method: 'POST', body: {id: b.dataset.id, sync: 1}}); toast(dt('ha.app.syncSent', 'Sync sent to the other phones')); renderHa(); } catch (e) { toast(e.message, true); }
+  },
+  async haFailover(b) {
+    if (!await ask({title: dt('ha.app.failOverTitle', 'Fail over now?'), text: dt('ha.app.failOverText', 'Stops the app on the primary and starts it on this phone. There will be a short outage.'), confirm: dt('ha.app.failOverConfirm', 'Fail over'), danger: true})) return;
+    try { await api('ha', {method: 'POST', body: {id: b.dataset.id, failover: 1}}); toast(dt('ha.app.failOverDone', 'Fail over done')); renderHa(); } catch (e) { toast(e.message, true); }
+  },
+  async haMigrate(b) {
+    const from = b.dataset.from || dt('ha.app.anotherPhone', 'another phone');
+    if (!await ask({title: dt('ha.app.migrateTitle', 'Migrate app?'), text: `${dt('ha.app.migrateText', 'Moves')} ${esc(b.dataset.name || '')} ${dt('ha.app.migrateTo', 'to this phone')}.`, confirm: dt('ha.app.migrateConfirm', 'Migrate'), danger: true})) return;
+    try { await api(`modules/${encodeURIComponent(b.dataset.id)}/move`, {method: 'POST', body: {from: b.dataset.from || '', library: true, removeSource: false}}); toast(dt('ha.app.migrateDone', 'Migrated')); renderHa(); renderCluster(); } catch (e) { toast(e.message, true); }
+  },
+  modulesPage: () => { location.hash = '#modules'; },
   async haSingle(b) {
     const on = b.dataset.on === '1';
     if (on && !await ask({title: dt('ha.single.askTitle', 'Stop the extra copies?'),
