@@ -1120,6 +1120,17 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             if (!file.isFile) return Response.error(404, "No such capture")
             return files.download(r, file)
         }
+        if (r.method == "DELETE" && seg.size == 2 && seg[0] == "files") {
+            val name = seg[1]
+            if (!Regex("[0-9]+-[0-9a-f-]+\\.(jpg|mp4|wav)").matches(name)) return Response.error(404, "No such capture")
+            val file = java.io.File(dir, name)
+            if (!file.isFile) return Response.error(404, "No such capture")
+            if (file.delete()) {
+                Jobs.line("Deleted camera capture $name")
+                return Response.json(JSONObject().put("deleted", name))
+            }
+            return Response.error(500, "Could not delete $name")
+        }
         if (r.method == "GET" && seg == listOf("live", "frame")) {
             val live = service ?: return Response.error(409, "Enable IPCam access in the phone app")
             val (seq, jpeg) = live.nextFrame(r.query["after"]?.toLongOrNull() ?: -1) ?: return Response(204, byteArrayOf())

@@ -33,6 +33,7 @@
   'phone.battery.notExempt': 'Android may stop the server to save battery, especially with the screen off.',
   'phone.battery.allow': 'Allow background running', 'phone.battery.posted': 'Posted a notification on the phone',
   'phone.battery.hint': 'On vivo, MIUI, ColorOS and similar skins also allow autostart and background activity for Phone Server. Each button posts a notification on the phone; tap it to open that screen.',
+  'camera.delete.title': 'Delete capture', 'camera.delete.text': 'Delete', 'camera.delete.undo': '? This cannot be undone.', 'camera.delete.confirm': 'Delete', 'camera.delete.done': 'Deleted',
       'phone.sub': 'Choose how this phone balances battery and speed, open or stop its apps, and grant the optional access that unlocks more.',
       'phone.power': 'Battery & performance', 'phone.apps': 'Apps on this phone', 'phone.optional': 'Optional access',
       'phone.loading': 'Loading power profiles…', 'phone.appsLoading': 'Reading installed apps…',
@@ -203,6 +204,7 @@
   'phone.battery.notExempt': 'قد يوقف أندرويد الخادم لتوفير البطارية، خاصة عند إطفاء الشاشة.',
   'phone.battery.allow': 'السماح بالعمل في الخلفية', 'phone.battery.posted': 'أُرسل إشعار على الهاتف',
   'phone.battery.hint': 'على vivo وMIUI وColorOS والواجهات المشابهة، اسمح أيضاً بالتشغيل التلقائي والنشاط في الخلفية لـPhone Server. كل زر يرسل إشعاراً على الهاتف؛ اضغطه لفتح تلك الشاشة.',
+  'camera.delete.title': 'حذف اللقطة', 'camera.delete.text': 'احذف', 'camera.delete.undo': '؟ لا يمكن التراجع.', 'camera.delete.confirm': 'احذف', 'camera.delete.done': 'حُذف',
       'cat.media': 'الوسائط', 'cat.home': 'المنزل والأتمتة', 'cat.files': 'الملفات والملاحظات والصور',
       'cat.dev': 'التطوير والمراقبة', 'cat.security': 'الأمان وكلمات المرور', 'cat.mail': 'البريد',
       'cat.system': 'النظام', 'cat.network': 'الشبكة', 'cat.ai': 'الذكاء الاصطناعي', 'cat.other': 'تطبيقات أخرى',
@@ -373,6 +375,7 @@
   'phone.battery.notExempt': 'O Android pode parar o servidor para economizar bateria, principalmente com a tela desligada.',
   'phone.battery.allow': 'Permitir execução em segundo plano', 'phone.battery.posted': 'Notificação enviada no celular',
   'phone.battery.hint': 'Em vivo, MIUI, ColorOS e skins semelhantes, permita também a inicialização automática e a atividade em segundo plano do Phone Server. Cada botão envia uma notificação no celular; toque nela para abrir a tela.',
+  'camera.delete.title': 'Excluir captura', 'camera.delete.text': 'Excluir', 'camera.delete.undo': '? Isto não pode ser desfeito.', 'camera.delete.confirm': 'Excluir', 'camera.delete.done': 'Excluído',
       'nav.jump': 'Ir para…', 'nav.customize': 'Personalizar', 'nav.logout': 'Sair', 'nav.update': 'Atualização disponível',
       // Navigation group headings
       'nav.group.apps': 'Apps', 'nav.group.storage': 'Armazenamento', 'nav.group.network': 'Rede',

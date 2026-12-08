@@ -204,6 +204,12 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
     const c = p.camera, action = s.join('/');
     if (method === 'GET' && !action) return send(res, F.cameraState(p));
     if (method === 'GET' && s[0] === 'files') { const f = need(c.files.find(x => x.name === s[1]), 'No such capture'); return download(req, res, url, f.name, fileData(f), fileType(f.name)); }
+    if (method === 'DELETE' && s[0] === 'files') {
+      const i = c.files.findIndex(x => x.name === s[1]);
+      if (i === -1) fail(404, 'No such capture');
+      c.files.splice(i, 1);
+      return send(res, {deleted: s[1]});
+    }
     if (method === 'GET' && action === 'audio') {
       const sequence = Math.floor((Date.now() - c.mic.startedAt) / 100), after = +(url.searchParams.get('after') || sequence);
       return send(res, {running: c.mic.running, rate: 16000, sequence, chunks: c.mic.running ? Array.from({length: Math.min(4, Math.max(0, sequence - after))}, (_, i) => ({sequence: sequence - i, pcm: F.pcm(1600, (sequence - i) * 1600).toString('base64')})).reverse() : []});

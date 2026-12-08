@@ -4895,6 +4895,11 @@ const ACT = {
   liveClose: () => closeLive(),
   previewCapture: b => previewCapture(b.dataset.name, b.dataset.base),
   closePreview: () => $('#preview').close(),
+  async deleteCapture(b) {
+    const name = b.dataset.name;
+    if (!await ask({title: dt('camera.delete.title', 'Delete capture'), text: `${dt('camera.delete.text', 'Delete')} ${esc(name)} ${dt('camera.delete.undo', '? This cannot be undone.')}`, confirm: dt('camera.delete.confirm', 'Delete'), danger: true})) return;
+    try { await api(`camera/files/${encodeURIComponent(name)}`, {method: 'DELETE'}); toast(dt('camera.delete.done', 'Deleted')); await renderCamera(); } catch (e) { toast(e.message, true); }
+  },
   dismissCapture: () => setHTML($('#captureNotice'), ''),
   updCheck: () => renderUpdate(true),
   async updInstall() {
@@ -9658,9 +9663,11 @@ function captureRow(f, base) {
   const kind = captureKind(f.name);
   const thumb = kind === 'Photo' ? `<img class="thumb" src="${captureUrl(f.name, true, base)}" alt="" loading="lazy">`
     : `<span class="thumb">${icon(kind === 'Video' ? 'video' : 'audio')}</span>`;
+  const del = `<button class="btn sm danger" data-act="deleteCapture" data-name="${esc(f.name)}">${icon('trash')}<span class="lbl">Delete</span></button>`;
   return `<div class="capture">${thumb}
     <div class="grow"><div class="ellipsis" style="font-weight:550">${kind} · ${esc(captureTime(f.name))}${f.phone ? ` · ${esc(f.phone)}` : ''}</div><div class="hint ellipsis">${bytes(f.bytes)} · ${esc(f.name)}</div></div>
     <button class="btn sm" data-act="previewCapture" data-name="${esc(f.name)}"${base ? ` data-base="${esc(base)}"` : ''}>${icon('eye')}<span class="lbl">Preview</span></button>
+    ${del}
     <a class="btn ghost sm icon" href="${captureUrl(f.name, false, base)}" download title="Download" aria-label="Download">${icon('download')}</a></div>`;
 }
 function previewCapture(name, base) {
