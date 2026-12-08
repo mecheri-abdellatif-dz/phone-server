@@ -114,7 +114,8 @@
     <string name="home_no_output">لا مخرجات بعد.</string>
     <string name="home_recent_output">المخرجات الأخيرة</string>
     <string name="home_restarting">إعادة تشغيل %1$s…</string>
-    <string name="home_camera_permission">اسمح بالكاميرا والميكروفون لاستخدام الكاميرا من لوحة التحكم</string>
+    <string name="home_camera_permission">اسمح بالكاميرا لاستخدام كاميرا الهاتف من لوحة التحكم</string>
+    <string name="home_camera_mic_later">الكاميرا تعمل الآن. اسمح بالميكروفون من إعدادات أندرويد لسماع الصوت وتسجيله.</string>
     <string name="home_camera_error">تعذّر تشغيل الكاميرا: %1$s</string>
     <string name="home_standby_description">شاشة الاستعداد. اضغط للعودة إلى Phone Server.</string>
     <string name="home_server_online">الخادم متصل · %1$d قيد التشغيل</string>

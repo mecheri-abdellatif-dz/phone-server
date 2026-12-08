@@ -242,9 +242,32 @@ class Config(ctx: Context) {
         haStopped = set
     }
 
-    fun setHa(app: String, on: Boolean) = prefs.edit().apply {
-        val set = haApps.toMutableSet(); if (on) set.add(app) else set.remove(app); putString("ha_apps", set.joinToString(","))
-    }.apply()
+    fun setHa(app: String, on: Boolean) {
+        prefs.edit().apply {
+            val set = haApps.toMutableSet(); if (on) set.add(app) else set.remove(app); putString("ha_apps", set.joinToString(","))
+        }.apply()
+        // A phone chosen for an app that is no longer highly available would come back stale.
+        if (!on && app in haPrimary) setHaPrimary(app, null)
+    }
+
+    /**
+     * The phone the user chose to run each HA app. Stored as `app=nodeId` pairs. An app with no
+     * entry falls back to the smallest online node id, so existing clusters keep working.
+     */
+    var haPrimary: Map<String, String>
+        get() = prefs.getString("ha_primary", "").orEmpty().split(',').mapNotNull { pair ->
+            val i = pair.indexOf('=')
+            if (i <= 0) null else pair.substring(0, i).trim() to pair.substring(i + 1).trim()
+        }.filter { it.first.isNotEmpty() && it.second.isNotEmpty() }.toMap()
+        set(v) = prefs.edit().putString("ha_primary",
+            v.filterKeys { it.isNotEmpty() }.filterValues { it.isNotEmpty() }
+                .entries.joinToString(",") { "${it.key}=${it.value}" }).apply()
+
+    fun setHaPrimary(app: String, node: String?) {
+        val map = haPrimary.toMutableMap()
+        if (node.isNullOrBlank()) map.remove(app) else map[app] = node.trim()
+        haPrimary = map
+    }
 
     /** Whether AdGuard Home is installed and enabled. */
     val isAdguardEnabled: Boolean

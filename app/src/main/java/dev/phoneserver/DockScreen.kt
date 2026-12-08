@@ -590,6 +590,8 @@ class IconButton(ctx: Context, private val kind: Int, private val colors: DockCo
 object DockData {
     private var tailscaleAt = 0L
     private var tailscale: Pair<String, Int>? = null
+    private var clusterAt = 0L
+    private var clusterSeen: Triple<Int, Int, String?>? = null // peers, online incl. self, leader name
 
     fun host(ctx: Context): String = (Cluster.instance?.name ?: Build.MODEL).lowercase(Locale.ROOT).replace(Regex("[^a-z0-9-]+"), "-").trim('-').ifEmpty { "homedroid" }
 
@@ -604,6 +606,21 @@ object DockData {
             tailscale = runCatching { Tailscale(Paths(ctx), cfg).status().let { it.optString("state") to it.optInt("peersOnline") } }.getOrNull()
         }
         val alarm = ctx.getSystemService(AlarmManager::class.java)?.nextAlarmClock?.triggerTime
+        val cluster = Cluster.instance
+        val clusterActive = cluster != null && ServerService.running
+        if (clusterActive && now - clusterAt > 30_000) {
+            clusterAt = now
+            clusterSeen = runCatching {
+                val members = cluster!!.membersJson()
+                val online = ArrayList<Pair<String, String>>()
+                online.add(cluster.state.id to cluster.state.name)
+                for (i in 0 until members.length()) {
+                    val m = members.getJSONObject(i)
+                    if (m.optBoolean("online")) online.add(m.optString("id") to m.optString("name"))
+                }
+                Triple(members.length(), online.size, online.minByOrNull { it.first }?.second)
+            }.getOrNull()
+        }
         val cal = Calendar.getInstance()
         val locale = Locale.getDefault()
         var alarmLabel: String? = null; var alarmDetail: String? = null
@@ -636,6 +653,10 @@ object DockData {
             tailscaleEnabled = cfg.tailscaleEnabled,
             tailscaleState = if (!ServerService.running) "Stopped" else tailscale?.first,
             tailscalePeersOnline = tailscale?.second ?: 0,
+            clusterActive = clusterActive,
+            clusterPeers = if (clusterActive) clusterSeen?.first ?: 0 else 0,
+            clusterOnline = if (clusterActive) clusterSeen?.second ?: 1 else 0,
+            clusterLeader = if (clusterActive) clusterSeen?.third ?: cluster?.state?.name else null,
             alarmLabel = alarmLabel, alarmDetail = alarmDetail,
             dateValue = DateFormat.format(DateFormat.getBestDateTimePattern(locale, "EEEd"), cal).toString(),
             dateDetail = DateFormat.format(DateFormat.getBestDateTimePattern(locale, "MMMMyyyy"), cal).toString(),

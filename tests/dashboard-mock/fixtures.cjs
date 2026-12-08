@@ -11,7 +11,7 @@ const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 
 const ASSETS = path.resolve(__dirname, '../../app/src/main/assets');
-const VERSION = '0.9.4';
+const VERSION = '1.0.15';
 const now = () => Date.now();
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -68,7 +68,7 @@ function fileRoots(variant) {
   ], 1);
   const phone = d('', [
     d('DCIM', [d('Camera', [f('IMG_20261102_091233.jpg', 3_410_022, 22), f('IMG_20261102_091240.jpg', 3_201_877, 22), f('VID_20261103_180501.mp4', 88_220_311, 21)], 21)], 21),
-    d('Download', [f('invoice-october.pdf', 182_211, 25), f('homedroid-0.9.3.apk', 18_440_312, 33)], 25),
+    d('Download', [f('invoice-october.pdf', 182_211, 25), f('phone-server-1.0.14.apk', 58_440_312, 33)], 25),
     d('Documents', [f('lease.pdf', 2_404_112, 200), f('recipes.txt', 6_002, 90)], 90),
     d('Music', [], 300),
   ], 1);
@@ -169,12 +169,12 @@ function createPhone({id, name, model, ips, variant = 'self', online = true, and
       },
     },
     update: {state: 'idle', error: null, done: 0, total: 0, checkedAt: Math.floor(now() / 1000) - 1200,
-      latest: {version: '0.9.5', published: '2026-11-20T10:12:00Z', apk: 'homedroid-0.9.5-arm64-v8a.apk', size: 18_912_331,
-        notes: 'Faster file browser\nCluster: copy folders between phones\nAI: Gemma 4 E2B in the catalog\nFixes for Tailscale Funnel'},
+      latest: {version: '1.0.15', published: '2026-12-08T10:12:00Z', apk: 'phone-server-1.0.15-arm64-v8a.apk', size: 58_912_331,
+        notes: 'Reliable restart after a reboot\nPer-app HA with automatic failover\nPhone app control, open or stop any app\nClearer firewall with presets and simulation'},
       releases: [
-        {version: '0.9.5', published: '2026-11-20T10:12:00Z', apk: 'homedroid-0.9.5-arm64-v8a.apk', size: 18_912_331, prerelease: false, notes: 'Faster file browser'},
-        {version: '0.9.4', published: '2026-11-02T09:00:00Z', apk: 'homedroid-0.9.4-arm64-v8a.apk', size: 18_800_000, prerelease: false, notes: 'Previous release'},
-        {version: '0.9.3', published: '2026-10-15T09:00:00Z', apk: 'homedroid-0.9.3-arm64-v8a.apk', size: 18_700_000, prerelease: true, notes: 'Older release'},
+        {version: '1.0.15', published: '2026-12-08T10:12:00Z', apk: 'phone-server-1.0.15-arm64-v8a.apk', size: 58_912_331, prerelease: false, notes: 'Reboot recovery, per-app HA, phone app control'},
+        {version: '1.0.14', published: '2026-12-07T09:00:00Z', apk: 'phone-server-1.0.14-arm64-v8a.apk', size: 58_800_000, prerelease: false, notes: 'Previous release'},
+        {version: '1.0.13', published: '2026-12-01T09:00:00Z', apk: 'phone-server-1.0.13-arm64-v8a.apk', size: 58_700_000, prerelease: false, notes: 'Older release'},
       ]},
     version: VERSION,
     ai: {
@@ -185,7 +185,7 @@ function createPhone({id, name, model, ips, variant = 'self', online = true, and
       localModel: self ? 'qwen2.5-1.5b-instruct-q4_k_m.gguf' : null,
       files: self ? [{file: 'qwen2.5-1.5b-instruct-q4_k_m.gguf', bytes: 1117320736}] : [],
       contextSize: 4096, threads: 0, fallback: self ? 'openai/gpt-4o-mini' : '',
-      modelsDir: '/data/user/0/dev.homedroid/files/ai/models',
+      modelsDir: '/data/user/0/dev.phoneserver/files/ai/models',
       download: null, benchmarking: false,
       providers: self ? [{id: 'openai', type: 'openai', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', hasKey: true, models: ['gpt-4o-mini', 'gpt-4.1', 'o4-mini']},
         {id: 'ollama-desktop', type: 'compatible', name: 'Ollama desktop', baseUrl: 'http://192.168.1.23:11434/v1', hasKey: false, models: ['llama3.1:8b', 'qwen2.5-coder:14b']}] : [],
@@ -338,10 +338,10 @@ function modules(p) {
     const o = {id: def.id, name: def.name, description: def.description, port: def.port, openable: def.openable !== false, size: def.size || '', kind: 'app',
       category: def.category || 'other', installed: a.installed, enabled: a.enabled, hasConnection: a.installed && !!def.connection, storageLabel: def.storage?.label ?? null, storageDir: a.storageDir, sharedWith: shared};
     if (a.installed) o.update = a.update || {status: 'unknown', installedVersion: null, availableVersion: null, error: null, checkedAt: Math.floor(now() / 1000)};
-    if (a.installed && a.enabled && def.id === 'qbittorrent') o.notice = 'Web UI login: admin / Xk3pQ9mZ2 (temporary; set your own under Tools → Options → Web UI)';
-    if (a.installed && a.enabled && def.id === 'adguard') o.notice = 'Web UI login: admin / hd7Tq2Lw · DNS on port 1053; open the setup guide to point your devices at it';
-    if (a.installed && a.enabled && def.id === 'syncthing') o.notice = "Web UI login: admin / st9Km4Px · show this phone's device ID under Actions → Show ID to pair your other devices";
-    if (a.installed && a.enabled && def.id === 'vaultwarden') o.notice = 'HTTPS required (Cloudflare Tunnel or Tailscale). See Web dashboard → Modules → Vaultwarden → Setup guide; admin token: /var/lib/vaultwarden/.admin-token';
+    if (a.installed && a.enabled && def.id === 'qbittorrent') o.notice = 'Use Connection details for the Web UI login · set your own password under Tools → Options → Web UI';
+    if (a.installed && a.enabled && def.id === 'adguard') o.notice = 'Use Connection details for the Web UI login · DNS on port 1053 (Tailscale devices reach it on 53, each device shown as its own client)';
+    if (a.installed && a.enabled && def.id === 'syncthing') o.notice = "Use Connection details for the Web UI login · show the device ID under Actions → Show ID to pair devices";
+    if (a.installed && a.enabled && def.id === 'vaultwarden') o.notice = 'HTTPS required (Cloudflare Tunnel or Tailscale) · use Connection details for the admin token · open Setup guide';
     o.services = serviceNames(def);
     const ds = o.services.map(n => daemon(p, n));
     if (ds.some(x => !x)) return {...o, state: 'stopped'};
@@ -423,7 +423,7 @@ function aiJson(p) {
     localModel: a.localModel, localState, localError: localState === 'loading' ? 'Loading model' : null,
     contextSize: a.contextSize, threads: a.threads, effectiveThreads: a.threads || 4, fallback: a.fallback,
     modelsDir: a.modelsDir, modelsFree: free,
-    modelsDirs: [{path: null, label: 'Inside the app'}, {path: '/storage/7A1B-22F0/Android/data/dev.homedroid/files/models', label: 'SD card'}],
+    modelsDirs: [{path: null, label: 'Inside the app'}, {path: '/storage/7A1B-22F0/Android/data/dev.phoneserver/files/models', label: 'SD card'}],
     files: a.files, catalog: cat, download: a.download, providers: a.providers, models: aiModels(p),
   };
 }
@@ -474,7 +474,7 @@ function cameraState(p) {
 
 function updateJson(p) {
   const u = p.update;
-  return {version: p.version, versionCode: 94, latest: u.latest, releases: u.releases || [], available: !!u.latest && u.latest.version !== p.version && newer(u.latest.version, p.version),
+  return {version: p.version, versionCode: 10015, latest: u.latest, releases: u.releases || [], available: !!u.latest && u.latest.version !== p.version && newer(u.latest.version, p.version),
     checkError: null, checkedAt: u.checkedAt, state: u.state, ready: u.state === 'ready', error: u.error, done: u.done, total: u.total, allowed: true, silent: false};
 }
 const newer = (a, b) => { const x = a.split('-')[0].split('.').map(Number), y = b.split('-')[0].split('.').map(Number); const n = Math.max(x.length, y.length); for (let i = 0; i < n; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };

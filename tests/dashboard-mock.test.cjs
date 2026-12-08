@@ -154,7 +154,7 @@ test('Mosquitto keeps its connection credentials out of polled status', async t 
   const connection = await f.request(route);
   assert.equal(connection.status, 200);
   assert.equal(connection.headers.get('cache-control'), 'no-store');
-  assert.deepEqual(connection.data, {port: 18830, username: 'homedroid', password: 'mock-default-password'});
+  assert.deepEqual(connection.data, {port: 18830, username: 'homedroid', password: 'mock-default-password', label: 'Default password'});
 });
 test('the DoH self-test reports a working resolver', async t => {
   const f = await fixture(t);
@@ -187,14 +187,14 @@ test('module update shares the install progress job and rejects overlapping work
 test('app updater lists every release and installs a chosen older one', async t => {
   const f = await fixture(t);
   const view = (await f.request('update')).data;
-  assert.equal(view.version, '0.9.4');
-  assert.deepEqual(view.releases.map(r => r.version), ['0.9.5', '0.9.4', '0.9.3']);
-  assert.equal(view.latest.version, '0.9.5');
-  assert.equal(view.available, true);
-  assert.equal((await f.request('update/install?version=0.9.3', 'POST')).status, 200);
-  assert.equal((await f.request('update/install?version=0.9.3', 'POST')).status, 409);
+  assert.equal(view.version, '1.0.15');
+  assert.deepEqual(view.releases.map(r => r.version), ['1.0.15', '1.0.14', '1.0.13']);
+  assert.equal(view.latest.version, '1.0.15');
+  assert.equal(view.available, false);
+  assert.equal((await f.request('update/install?version=1.0.13', 'POST')).status, 200);
+  assert.equal((await f.request('update/install?version=1.0.13', 'POST')).status, 409);
   await sleep(60);
-  assert.equal((await f.request('status')).data.version, '0.9.3');
+  assert.equal((await f.request('status')).data.version, '1.0.13');
   assert.equal((await f.request('update')).data.available, true);
   assert.equal((await f.request('update/install?version=1.2.3', 'POST')).status, 404);
 });
@@ -208,7 +208,7 @@ test('a download-only update waits until it is installed', async t => {
   await sleep(50);
   const done = (await f.request('update')).data;
   assert.equal(done.ready, false);
-  assert.equal(done.version, '0.9.5');
+  assert.equal(done.version, '1.0.15');
 });
 test('update preferences round-trip with recommended defaults', async t => {
   const f = await fixture(t);
@@ -330,7 +330,7 @@ test('mock includes Vaultwarden and supports installing, running, notice and log
   assert.equal(after.installed, true);
   assert.ok(['starting', 'running'].includes(after.state));
   assert.match(after.notice, /HTTPS required/);
-  assert.match(after.notice, /\/var\/lib\/vaultwarden\/\.admin-token/);
+  assert.match(after.notice, /Connection details/);
   assert.doesNotMatch(after.notice, /VwDemoToken/);
   const logs = await f.request('services/vaultwarden/logs');
   assert.equal(logs.status, 200);
@@ -381,6 +381,11 @@ test('mock covers power profiles, app use, Shizuku grants and backup progress', 
   assert.equal(usage.status, 200);
   assert.ok(usage.data.apps.some(a => a.package === 'dev.phoneserver'));
   assert.equal((await f.request('power/usage', 'POST')).status, 200);
+  const phoneApps = await f.request('phone/apps');
+  assert.equal(phoneApps.status, 200);
+  assert.deepEqual(phoneApps.data.apps.map(a => a.name), ['Chrome', 'Phone Server', 'Photos', 'Settings']);
+  assert.ok(phoneApps.data.apps.every(a => 'ms' in a), 'every app carries screen time so Recently used can filter');
+  assert.equal((await f.request('power/app', 'POST', {package: 'com.android.chrome', action: 'launch'})).status, 200);
 
   assert.equal((await f.request('shizuku/open', 'POST')).status, 200);
   const shizuku = await f.request('shizuku/grant', 'POST');

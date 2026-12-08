@@ -151,7 +151,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 else Response.error(404, "That request expired; ask again from the other phone")
             seg.size == 3 && seg[0] == "members" && seg[2] == "remove" ->
                 if (cluster.remove(seg[1])) Response.ok() else Response.error(404, "No such phone in the cluster")
-            seg == listOf("leave") -> { cluster.leave(); Response.ok() }
+            seg == listOf("leave") -> Response.json(cluster.leave())
             seg == listOf("name") -> {
                 val name = Peer.cleanName(body.optString("name"))
                 if (name.isEmpty()) return Response.error(400, "Enter a name")
@@ -261,6 +261,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             r.method == "GET" && seg == listOf("power") -> Response.json(Power.status(ctx))
             r.method == "POST" && seg == listOf("power", "apply") -> Response.json(Power.apply(ctx, r.json().optString("profile")))
             r.method == "GET" && seg == listOf("power", "apps") -> Response.json(Power.apps(ctx))
+            r.method == "GET" && seg == listOf("phone", "apps") -> Response.json(Power.installedApps(ctx))
             r.method == "POST" && seg == listOf("power", "usage") -> Response.json(JSONObject().put("ok", true).put("message", Power.askUsageAccess(ctx)))
             r.method == "POST" && seg == listOf("power", "app") ->
                 r.json().let { b -> Power.act(ctx, b.optString("package"), b.optString("action"))?.let { Response.error(409, it) } ?: Response.ok() }
@@ -339,15 +340,26 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             r.method == "GET" && seg == listOf("ha") -> Response.json(Ha(ctx, cfg, apps).status())
             r.method == "POST" && seg == listOf("ha") -> {
                 val body = r.json()
-                if (body.has("singleActive")) cfg.haSingleActive = body.getBoolean("singleActive")
+                if (body.has("singleActive")) {
+                    cfg.haSingleActive = body.getBoolean("singleActive")
+                    if (r.peer == null) broadcastHa(JSONObject().put("singleActive", cfg.haSingleActive))
+                }
                 val id = body.optString("id")
                 if (id.isEmpty()) Response.json(Ha(ctx, cfg, apps).status())
                 else if (apps.catalog.none { it.id == id }) Response.error(404, "no module $id")
-                else {
+                else if (body.has("primary")) {
+                    // One phone owns each HA app; every member stores the same choice.
+                    cfg.setHaPrimary(id, body.optString("primary").ifEmpty { null })
+                    if (r.peer == null) broadcastHa(JSONObject().put("id", id)
+                        .put("primary", cfg.haPrimary[id] ?: ""))
+                    runCatching { Ha(ctx, cfg, apps).watch() }
+                    Response.json(Ha(ctx, cfg, apps).status())
+                } else {
                     val on = body.optBoolean("on")
                     cfg.setHa(id, on)
                     // Turning HA off must not leave an app stopped because this phone was a follower.
                     if (!on && id in cfg.haStopped) { cfg.setDisabled(id, false); cfg.markHaStopped(id, false) }
+                    if (r.peer == null) broadcastHa(JSONObject().put("id", id).put("on", on))
                     if (!cfg.haSingleActive) Ha(ctx, cfg, apps).watch()
                     Response.json(Ha(ctx, cfg, apps).status())
                 }
@@ -475,23 +487,41 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 .put("storageLabel", a.storageLabel ?: JSONObject.NULL)
                 .put("storageDir", cfg.storageDir(a) ?: JSONObject.NULL)
                 .put("sharedWith", jsonArray(apps.sharing(a).map { it.name }))
+                .apply {
+                    if (a.i18n.isNotEmpty()) put("i18n", JSONObject(a.i18n.mapValues { JSONObject(it.value) }))
+                }
             if (installed) {
                 AppUpdates.statusFor(ctx, apps, alpine, a)?.let { o.put("update", it.toJson()) }
             }
             a.serviceNames.mapNotNull(::daemon).lastOrNull()?.let { d ->
                 a.noticePattern?.let { p ->
                     d.log.tail(400).asReversed().firstNotNullOfOrNull { l -> p.find(l) }?.let { m ->
-                        o.put("notice", a.noticeText.orEmpty().replace("$1", m.groupValues.getOrElse(1) { "" }))
+                        o.put("notice", SensitiveDataCore.redactLog(a.noticeText.orEmpty().replace("$1", m.groupValues.getOrElse(1) { "" })))
                     }
                 }
             }
             o.put("services", jsonArray(a.serviceNames))
             appState(o, a)
         })
+        val cameraAllowed = cameraPermission()
+        val microphoneAllowed = microphonePermission()
         core.put(JSONObject().put("id", "camera").put("name", "IPCam")
             .put("description", "Remote photos, video, flash, microphone and speaker announcements. Enable access in the phone app.")
             .put("port", 0).put("kind", "core").put("installed", true).put("enabled", cfg.cameraEnabled)
-            .put("state", if (CameraService.instance != null) "ready" else "needs phone setup"))
+            .put("cameraPermission", cameraAllowed).put("microphonePermission", microphoneAllowed)
+            .put("state", when {
+                !cfg.cameraEnabled -> "stopped"
+                !cameraAllowed -> "error"
+                CameraService.instance == null -> "stopped"
+                else -> "ready"
+            })
+            .apply {
+                when {
+                    !cameraAllowed -> put("notice", "Camera permission is missing. On the phone open Settings → Apps → Phone Server → Permissions and allow Camera.")
+                    cfg.cameraEnabled && CameraService.instance == null ->
+                        put("notice", "IPCam is on but the camera service is not armed. Turn IPCam off and on here, or open Phone Server on the phone.")
+                }
+            })
         core.put(JSONObject().put("id", "ai").put("name", "AI")
             .put("description", "Chat and an OpenAI-compatible API for your other apps, with models on this phone or cloud services you connect.")
             .put("port", AiCore.PORT).put("kind", "core").put("installed", true).put("enabled", ai.cfg.enabled)
@@ -529,7 +559,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     private fun logs(name: String): Response {
         if (name == "solver") return Response.json(JSONObject().put("name", name).put("lines", jsonArray(solver.log.tail(200))))
         val d = daemon(name) ?: return Response.error(404, "$name is not running")
-        return Response.json(JSONObject().put("name", name).put("lines", jsonArray(d.log.tail(200))))
+        return Response.json(JSONObject().put("name", name).put("lines", jsonArray(d.log.tail(200).map(SensitiveDataCore::redactLog))))
     }
 
     // --- actions ------------------------------------------------------------------------
@@ -581,7 +611,8 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             ?: return Response.error(404, "No module connection details")
         val connection = checkNotNull(app.connection)
         val password = connection.password(alpine.root) ?: return Response.error(404, "Default credentials are unavailable")
-        return Response.json(JSONObject().put("port", app.port).put("username", connection.username).put("password", password),
+        return Response.json(JSONObject().put("port", app.port).put("username", connection.resolveUsername(alpine.root))
+            .put("password", password).put("label", connection.label),
             headers = mapOf("Cache-Control" to "no-store"))
     }
 
@@ -592,9 +623,23 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         }
         if (id == "camera") {
             if (action !in setOf("enable", "disable")) return Response.error(400, "IPCam can only be enabled or disabled")
-            cfg.cameraEnabled = action == "enable"
-            if (!cfg.cameraEnabled) CameraService.stop(ctx)
-            return Response.ok()
+            if (action == "disable") {
+                cfg.cameraEnabled = false
+                CameraService.stop(ctx)
+                return Response.ok()
+            }
+            if (!cameraPermission()) return Response.error(409,
+                "Camera permission is missing. Allow Camera for Phone Server in Android Settings → Apps → Phone Server → Permissions.")
+            cfg.cameraEnabled = true
+            // The dashboard runs inside the foreground server, so it may arm the camera service.
+            // Before 1.0.15 enabling only wrote the flag and nothing ever started the camera.
+            return try {
+                CameraService.arm(ctx)
+                Response.ok()
+            } catch (e: Exception) {
+                cfg.cameraEnabled = false
+                Response.error(409, "The camera service could not start: ${e.message ?: e.javaClass.simpleName}")
+            }
         }
         if (id == "wol") {
             if (action !in setOf("enable", "disable")) return Response.error(400, "Wake on LAN can only be turned on or off")
@@ -958,7 +1003,10 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             }
         }
         if (body.has("autostart") && body.opt("autostart") !is Boolean) return Response.error(400, "Invalid startup preference")
-        if (body.has("autostart")) cfg.autostart = body.getBoolean("autostart")
+        if (body.has("autostart")) {
+            cfg.autostart = body.getBoolean("autostart")
+            if (cfg.autostart) BootWatchdog.schedule(ctx) else BootWatchdog.cancel(ctx)
+        }
         if (body.has("appsDns")) {
             val dns = DnsConfig.parseCustom(body.optString("appsDns"))
                 ?: return Response.error(400, "Enter up to three IP addresses, like 1.1.1.1, 9.9.9.9")
@@ -991,6 +1039,21 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         false
     }
 
+    /** Sends an HA choice to every paired phone without blocking the dashboard request. */
+    private fun broadcastHa(body: JSONObject) {
+        val peers = cluster.state.peers()
+        if (peers.isEmpty()) return
+        Thread({
+            for (p in peers) runCatching { cluster.peerJson(p, "POST", "/api/ha", body) }
+        }, "ha-sync").apply { isDaemon = true }.start()
+    }
+
+    private fun cameraPermission() =
+        ctx.checkSelfPermission(android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    private fun microphonePermission() =
+        ctx.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
     private fun cameraRoute(r: Request, seg: List<String>): Response {
         if (!cfg.cameraEnabled) return Response.error(409, "Enable the IPCam module first")
         val service = CameraService.instance
@@ -999,6 +1062,11 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             val state = service?.request("status")?.let {
                 if (it.status == 200) JSONObject(String(it.body)) else null
             } ?: JSONObject().put("armed", false)
+            state.put("cameraPermission", cameraPermission())
+            state.put("microphonePermission", microphonePermission())
+            if (service == null) state.put("reason", if (!cameraPermission())
+                "Camera permission is missing. Allow Camera for Phone Server in Android Settings → Apps → Phone Server → Permissions."
+            else "IPCam is on but the camera service is not armed. Turn IPCam off and on, or open Phone Server on the phone.")
             state.put("cameras", jsonArray(CameraService.cameras(ctx)))
             val preferences = CameraPreferences(ctx)
             state.put("storage", JSONObject().put("quotaMb", preferences.quotaMb)

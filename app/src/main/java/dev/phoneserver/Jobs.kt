@@ -36,7 +36,7 @@ object Jobs {
         if (was) notifyActive(false)
     }
 
-    fun line(s: String) = log.add(s)
+    fun line(s: String) = log.add(SensitiveDataCore.redactLog(s))
 
     private fun notifyActive(active: Boolean) {
         runCatching { onActiveChanged?.invoke(active) }

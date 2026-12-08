@@ -111,8 +111,11 @@ class CameraService : Service() {
         microphone = Microphone(directory(this), store)
         thread.start()
         handler = Handler(thread.looper)
-        if (!Config(this).cameraEnabled || checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED ||
-            checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+        // The camera itself only needs CAMERA. Microphone access is checked when the microphone is
+        // actually used, so a phone that allows the camera but not the microphone still gets photos,
+        // video (without sound) and announcements instead of a service that silently stops.
+        if (!Config(this).cameraEnabled || checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            Jobs.line("IPCam is not armed: ${if (!Config(this).cameraEnabled) "the module is off" else "the Camera permission is missing"}")
             stopSelf()
             return
         }
@@ -205,6 +208,9 @@ class CameraService : Service() {
                         check(speech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ipcam-announce") == TextToSpeech.SUCCESS) { "Announcement failed" }
                     }
                     "microphone/start" -> {
+                        check(checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                            "Microphone permission is not granted. Allow it for Phone Server in Android Settings → Apps, then try again."
+                        }
                         microphone.start(body.optBoolean("record"))
                         notifyState("IPCam microphone active")
                     }

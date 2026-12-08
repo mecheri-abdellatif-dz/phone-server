@@ -101,6 +101,16 @@ test('the sidebar language picker and signature are initialized after login', ()
   assert.match(html, /initLanguageSelector\?\.\(\)/);
   assert.match(html, /translatePage\?\.\(\)/);
 });
+test('every literal translated key used by the dashboard exists in English', () => {
+  const i18n = fs.readFileSync('app/src/main/assets/dashboard-i18n.js', 'utf8');
+  const en = i18n.slice(i18n.indexOf("en: {"), i18n.indexOf("ar: {"));
+  const known = new Set([...en.matchAll(/'([^']+)':/g)].map(m => m[1]));
+  const used = new Set();
+  for (const m of html.matchAll(/data-i18n(?:-html)?="([^"]+)"/g)) used.add(m[1]);
+  for (const m of html.matchAll(/\b(?:dt|tx)\('([^']+)'/g)) used.add(m[1]);
+  const missing = [...used].filter(key => !key.endsWith('.') && !known.has(key));
+  assert.deepEqual(missing, [], 'these keys would render as their own name');
+});
 test('the update card offers the full update settings form', () => {
   assert.match(script, /id="updatePrefsForm"/);
   assert.match(script, /api\('update\/prefs'/);
@@ -289,6 +299,7 @@ test('renderModules triggers ?check=1 once per selected phone and retries after 
     icon: n => `<i-${n}/>`,
     badge: String,
     appUrl: p => `http://host:${p}`,
+    dt: (k, f) => f,
     GUIDES: {},
     tailscaleInfo: () => '',
     setHTML(el, html) { el.html = html; },
@@ -484,9 +495,36 @@ test('Vaultwarden setup guide renders all steps and module card shows Setup guid
   modCtx.exports.setModules({job: {running: false}, core: [], apps: [vwApp, jfApp]});
   const card = modCtx.exports.modCard(vwApp);
   assert.match(card, /data-act="guide" data-id="vaultwarden"/);
-  assert.match(card, /Setup guide/);
+  assert.match(card, />Guide</);
   assert.doesNotMatch(card, />.*Open</);
   assert.match(modCtx.exports.modCard(jfApp), />.*Open</);
+});
+
+test('module descriptions follow the selected dashboard language', () => {
+  const slice = script.slice(script.indexOf('// ---- Modules'), script.indexOf('const findMod ='));
+  const make = lang => {
+    const ctx = vm.createContext({
+      esc: s => String(s ?? ''), icon: n => `<i-${n}/>`, badge: st => `<badge>${st}</badge>`,
+      appUrl: p => `http://host:${p}`, GUIDES: {}, tailscaleInfo: () => '', setHTML() {}, renderJob() {},
+      $: () => ({}), api: async () => ({}), node: null,
+      window: {DashboardI18n: {currentLang: () => lang}},
+    });
+    vm.runInContext(slice + '\nthis.exports = {modCard, setModules: m => { modules = m; }};', ctx);
+    ctx.exports.setModules({job: {running: false}, core: [], apps: []});
+    return ctx.exports;
+  };
+  const app = {
+    id: 'jellyfin', name: 'Jellyfin', description: 'English description', port: 8096,
+    kind: 'app', installed: true, enabled: true, state: 'running', update: {status: 'current'},
+    i18n: {ar: {description: 'وصف عربي'}},
+  };
+  const arabic = make('ar').modCard(app);
+  assert.match(arabic, /وصف عربي/);
+  assert.doesNotMatch(arabic, /English description/);
+  assert.match(arabic, /Jellyfin/, 'product names stay in Latin');
+  // A language without a translation falls back to the catalog English, never to a blank card.
+  assert.match(make('pt-BR').modCard(app), /English description/);
+  assert.match(make('ar').modCard({...app, i18n: undefined}), /English description/);
 });
 
 test('modules are grouped by category and filtered/sorted by the category bar', () => {
@@ -495,6 +533,7 @@ test('modules are grouped by category and filtered/sorted by the category bar', 
   const el = id => els[id] ||= {value: '', textContent: '', html: '', classList: {hidden: false, toggle(token, force) { this.hidden = force === undefined ? !this.hidden : force; }}};
   const ctx = vm.createContext({
     esc: s => String(s ?? ''), icon: n => `<i-${n}/>`, badge: s => s, appUrl: p => p,
+    dt: (k, f) => f,
     GUIDES: {}, tailscaleInfo: () => '', renderJob() {},
     setHTML: (node, html) => { node.html = html; },
     $: sel => el(sel),

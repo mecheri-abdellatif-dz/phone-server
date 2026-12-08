@@ -82,6 +82,8 @@ class MainActivity : MobileActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         cfg = Config(this)
+        // Keep the persisted repair job in step with the setting, even if the phone never rebooted.
+        if (cfg.autostart) BootWatchdog.schedule(this) else BootWatchdog.cancel(this)
         Paths(this).ensure()
         val page = design.page(MainActivity::class.java, getString(R.string.nav_overview), maxWidth = 1040)
         page.addView(buildHero())
@@ -294,27 +296,34 @@ class MainActivity : MobileActivity() {
 
     private fun toggleCamera() {
         if (CameraService.instance != null) CameraService.stop(this)
-        else {
-            val permissions = arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
-            if (permissions.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) armCamera()
-            else requestPermissions(permissions, 2)
-        }
+        else if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) armCamera()
+        else requestPermissions(arrayOf(Manifest.permission.CAMERA), 2)
         ui.postDelayed(::refresh, 400)
     }
 
     private fun armCamera() {
         cfg.cameraEnabled = true
-        try { CameraService.arm(this) } catch (e: Exception) { design.snackbar(getString(R.string.home_camera_error, e.message.orEmpty()), long = true) }
+        try {
+            CameraService.arm(this)
+            // The camera works without the microphone; ask for it separately so a denied
+            // microphone never blocks photos, the live view or announcements.
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+                requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 3)
+        } catch (e: Exception) { design.snackbar(getString(R.string.home_camera_error, e.message.orEmpty()), long = true) }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 2) {
-            if (grantResults.size == 2 && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) armCamera()
-            else design.snackbar(getString(R.string.home_camera_permission), getString(R.string.common_settings), long = true) {
-                startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName")))
+        when (requestCode) {
+            2 -> {
+                if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) armCamera()
+                else design.snackbar(getString(R.string.home_camera_permission), getString(R.string.common_settings), long = true) {
+                    startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:$packageName")))
+                }
+                refresh()
             }
-            refresh()
+            3 -> if (grantResults.firstOrNull() != PackageManager.PERMISSION_GRANTED)
+                design.snackbar(getString(R.string.home_camera_mic_later), long = true)
         }
     }
 

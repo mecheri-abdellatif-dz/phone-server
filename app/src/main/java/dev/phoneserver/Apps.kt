@@ -54,7 +54,7 @@ class AppDef(
     val storageLabel: String?,
     /** Apps with the same value share one data folder, e.g. Jellyfin and qBittorrent. */
     val storageShared: String?,
-    /** A log line worth surfacing (like a generated password): regex plus text with $1. */
+    /** A log line worth surfacing as a non-secret notice: regex plus text with $1. */
     val noticePattern: Regex?,
     val noticeText: String?,
     /** Container images to pull, by key, for [services]. */
@@ -70,6 +70,11 @@ class AppDef(
     val connection: ModuleConnection? = null,
     /** Catalog category used to group and filter modules ("media", "files", "dev", ...). */
     val category: String = "other",
+    /**
+     * Translations of the user-facing text by dashboard locale, e.g.
+     * `{"ar": {"description": "…"}}`. Product names stay untranslated.
+     */
+    val i18n: Map<String, Map<String, String>> = emptyMap(),
 ) {
     /** Supervisor names of this app's processes. */
     val serviceNames get() = if (services.isEmpty()) listOf(id) else services.map { "$id-${it.name}" }
@@ -163,9 +168,15 @@ class Apps(ctx: Context, private val paths: Paths) {
                     update = updateSpec(o.optJSONObject("update"), images),
                     openable = o.optBoolean("openable", true),
                     connection = o.optJSONObject("connection")?.let { connection ->
-                        ModuleConnection(connection.getString("username"), connection.getString("passwordFile"))
+                        ModuleConnection(connection.optString("username"), connection.getString("passwordFile"),
+                            connection.optString("label", "Default password"), connection.optString("usernameFile").ifEmpty { null })
                     },
                     category = o.optString("category", "other"),
+                    i18n = o.optJSONObject("i18n")?.let { t ->
+                        t.keys().asSequence().associateWith { lang ->
+                            t.optJSONObject(lang)?.let { v -> v.keys().asSequence().associateWith { key -> v.optString(key) } }.orEmpty()
+                        }
+                    }.orEmpty(),
                 )
             }
         }

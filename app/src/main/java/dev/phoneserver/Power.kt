@@ -127,21 +127,15 @@ object Power {
         if (!usageAccess(ctx)) return JSONObject().put("access", false).put("apps", JSONArray())
         val end = System.currentTimeMillis()
         val start = end - hours.coerceIn(1, 72) * 3_600_000L
-        val usm = ctx.getSystemService(UsageStatsManager::class.java)
-        val stats = runCatching { usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, start, end) }.getOrNull().orEmpty()
-        val byPkg = HashMap<String, Long>()
-        val last = HashMap<String, Long>()
-        stats.forEach { s ->
-            if (s.totalTimeInForeground <= 0) return@forEach
-            byPkg[s.packageName] = (byPkg[s.packageName] ?: 0L) + s.totalTimeInForeground
-            last[s.packageName] = maxOf(last[s.packageName] ?: 0L, s.lastTimeUsed)
-        }
+        val times = usageTimes(ctx, hours)
         val pm = ctx.packageManager
         val rows = ArrayList<JSONObject>()
-        byPkg.entries.sortedByDescending { it.value }.forEach { (pkg, ms) ->
-            if (ms < 60_000) return@forEach
+        for ((pkg, value) in times.entries.sortedByDescending { it.value.first }) {
+            val ms = value.first
+            val last = value.second
+            if (ms < 60_000) continue
             val launchable = runCatching { pm.getLaunchIntentForPackage(pkg) }.getOrNull() != null
-            if (!launchable && pkg != ctx.packageName) return@forEach
+            if (!launchable && pkg != ctx.packageName) continue
             val label = runCatching {
                 pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
             }.getOrDefault(pkg)
@@ -151,12 +145,55 @@ object Power {
                     .put("name", label)
                     .put("ms", ms)
                     .put("time", PowerCore.duration(ms))
-                    .put("last", (last[pkg] ?: 0L) / 1000)
+                    .put("last", last / 1000)
                     .put("system", pkg == ctx.packageName || (pm.getApplicationInfo(pkg, 0).flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0)
             )
-            if (rows.size >= 40) return@forEach
+            if (rows.size >= 40) break
         }
         return JSONObject().put("access", true).put("apps", JSONArray(rows)).put("hours", hours).put("since", start / 1000)
+    }
+
+    private fun usageTimes(ctx: Context, hours: Int): Map<String, Pair<Long, Long>> {
+        if (!usageAccess(ctx)) return emptyMap()
+        val end = System.currentTimeMillis()
+        val start = end - hours.coerceIn(1, 72) * 3_600_000L
+        val usm = ctx.getSystemService(UsageStatsManager::class.java)
+        val stats = runCatching { usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, start, end) }.getOrNull().orEmpty()
+        val byPkg = HashMap<String, Long>()
+        val last = HashMap<String, Long>()
+        stats.forEach { s ->
+            if (s.totalTimeInForeground <= 0) return@forEach
+            byPkg[s.packageName] = (byPkg[s.packageName] ?: 0L) + s.totalTimeInForeground
+            last[s.packageName] = maxOf(last[s.packageName] ?: 0L, s.lastTimeUsed)
+        }
+        return byPkg.mapValues { (pkg, ms) -> ms to (last[pkg] ?: 0L) }
+    }
+
+    /**
+     * Every app with a launcher icon, so Phone control can open, limit or stop an app that has
+     * not used the battery yet. Screen time comes from Usage access when it is allowed.
+     */
+    fun installedApps(ctx: Context): JSONObject {
+        val pm = ctx.packageManager
+        val access = usageAccess(ctx)
+        val times = usageTimes(ctx, 24)
+        val rows = LinkedHashMap<String, JSONObject>()
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        runCatching { pm.queryIntentActivities(intent, 0) }.getOrDefault(emptyList()).forEach { ri ->
+            val pkg = ri.activityInfo.packageName
+            if (rows.containsKey(pkg)) return@forEach
+            val ms = times[pkg]?.first ?: 0L
+            rows[pkg] = JSONObject()
+                .put("package", pkg)
+                .put("name", runCatching { ri.loadLabel(pm).toString() }.getOrDefault(pkg))
+                .put("system", (ri.activityInfo.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0)
+                .put("ms", ms)
+                .put("time", if (ms > 0) PowerCore.duration(ms) else JSONObject.NULL)
+        }
+        return JSONObject()
+            .put("access", access)
+            .put("apps", PowerCore.filterApps(JSONArray(rows.values.toList()), ""))
+            .put("count", rows.size)
     }
 
     /**
@@ -167,6 +204,21 @@ object Power {
         if (!PowerCore.validPackage(pkg)) return "Not a valid package name"
         if (pkg == ctx.packageName && action == "stop") return "Phone Server can't stop itself"
         return when (action) {
+            "launch" -> {
+                val viaShell = ShizukuBridge.run(PowerCore.launchCommand(pkg))
+                if (viaShell == null) null
+                else {
+                    // Without Shizuku, our own background start may be refused on Android 10+.
+                    val intent = runCatching { ctx.packageManager.getLaunchIntentForPackage(pkg) }.getOrNull()
+                    if (intent == null) "This app has no launcher screen"
+                    else try {
+                        ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        null
+                    } catch (e: Exception) {
+                        "Android blocked opening it in the background. Grant Shizuku for reliable launching."
+                    }
+                }
+            }
             "stop" -> {
                 val sh = ShizukuBridge.run("am force-stop '$pkg'")
                 if (sh == null) null

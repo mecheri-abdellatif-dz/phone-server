@@ -243,12 +243,27 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         return true
     }
 
-    /** Leaves the cluster: the others forget this phone, and it forgets them. */
-    fun leave() {
+    /**
+     * Leaves the cluster: the others forget this phone, and it forgets them. The removal calls run
+     * before the local state is cleared, so a server restart straight after (HA restoring a stopped
+     * app, for example) cannot interrupt them and leave stale members on the other phones.
+     */
+    fun leave(): JSONObject {
         val body = JSONObject().put("id", state.id)
         val peers = state.peers()
+        var told = 0
+        val failed = ArrayList<String>()
+        for (p in peers) {
+            val ok = p.candidates().any { host ->
+                runCatching {
+                    PeerHttp.json(identity, host, p.port, p.fingerprint, "POST", "/cluster/remove", body,
+                        timeoutMs = 1500, readTimeoutMs = 2500).first == 200
+                }.getOrDefault(false)
+            }
+            if (ok) told++ else failed.add(p.name)
+        }
         state.clear()
-        for (p in peers) pool.execute { call(p) { PeerHttp.json(identity, p.address, p.port, p.fingerprint, "POST", "/cluster/remove", body) } }
+        return JSONObject().put("left", true).put("told", told).put("failed", JSONArray(failed))
     }
 
     /** A JSON call to member [p]'s API, made by this phone. */

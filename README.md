@@ -17,22 +17,36 @@
 ![Android 10+](https://img.shields.io/badge/Android-10%2B-3ddc84)
 ![No root](https://img.shields.io/badge/root-not%20needed-00e5ff)
 
-**[Website](https://mecheri-abdellatif-dz.github.io/phone-server/) · [Video guides](https://mecheri-abdellatif-dz.github.io/phone-server/guides/) · [Download 1.0.14](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.14) · [Desktop companion](#phone-server-desktop-downloads) · [Send feedback](https://github.com/mecheri-abdellatif-dz/phone-server/issues/new/choose)**
+**[Website](https://mecheri-abdellatif-dz.github.io/phone-server/) · [Video guides](https://mecheri-abdellatif-dz.github.io/phone-server/guides/) · [Download 1.0.15](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.15) · [Desktop companion](#phone-server-desktop-downloads) · [Send feedback](https://github.com/mecheri-abdellatif-dz/phone-server/issues/new/choose)**
 
 That phone in your drawer still has a CPU, a camera, Wi-Fi and storage. It can do more than
 hold a charge badly. **Phone Server turns an old Android phone into a self-hosted home server**:
 Jellyfin, a NAS for USB drives and microSD cards, photo backup, web apps, local AI and home
 automation. Install one APK, start the server, open the web dashboard. **No root or Termux.**
 
-In **0.9.6 beta**, it also earns its place on the desk: a standby clock, a MacroPads button
-deck and a wireless webcam through Phone Server Desktop. Free software, built by Sudipta Goswami.
+It also earns its place on the desk: a standby clock, a MacroPads button
+deck and a wireless webcam through Phone Server Desktop. Free software, created by Sudipta Goswami and maintained by Mecheri Abdellatif.
 
-<img src="docs/screenshots/dashboard-overview-dark.png" width="1000" alt="Phone Server 0.9.6 web dashboard: an old Android phone home server, Forest theme, server health and live vitals">
+<img src="docs/screenshots/dashboard-overview-dark.png" width="1000" alt="Phone Server 1.0.15 web dashboard: an old Android phone home server, Forest theme, server health and live vitals">
 
 *Phone screenshots are from an emulator. Dashboard screenshots use the actual dashboard with
-mock API data, not hardware benchmarks. Last updated: 7 December 2026.*
+mock API data, not hardware benchmarks. Last updated: 8 December 2026.*
 
 ## What’s new
+
+**1.0.15** makes the phone dependable and easier to run. The server comes back after a reboot,
+quick-boot or update and a 15-minute watchdog restarts it if the system stops it. **Phone
+control** now lists every launchable app in one place with Open, Limit, Stop and Info, plus
+24-hour screen time after you allow Usage access. **HA** keeps each app on the phone you chose,
+moves it to another online member when that phone stops answering for 90 seconds, and moves it
+back when the chosen phone returns; leaving a cluster now tells every member first.
+
+**1.0.15** also cleans up the screens. Installed modules sit in Updates, Running and Stopped
+groups with update state in every group, Start/Pause and the guide share one row, and module
+descriptions follow the dashboard language including Arabic. The firewall explains each scope,
+offers safe allow-only presets, lists module exposure and simulates a verdict before you save,
+while stating what an unrooted Android app cannot filter. Dashboard and phone screenshots,
+author credit and the website were aligned with the current app.
 
 **1.0.14** adds the pieces that were left open. An optional **device administrator** can lock the
 phone, erase it or reset its lock-screen password from **Phone control** or MCP, with a typed
@@ -92,12 +106,12 @@ feature — what it does, when to use it and how to check it — read the
 
 ## Download
 
-Phone Server is **1.0.14**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
+Phone Server is **1.0.15**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
 and local llama.cpp need 64-bit. The APK is about 52 MB; apps and AI models download separately.
 
 | Phone | APK |
 |---|---|
-| Most phones, 64-bit ARM | [phone-server-1.0.14-arm64-v8a.apk](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.14/phone-server-1.0.14-arm64-v8a.apk) |
+| Most phones, 64-bit ARM | [phone-server-1.0.15-arm64-v8a.apk](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.15/phone-server-1.0.15-arm64-v8a.apk) |
 
 Older 32-bit ARM and x86_64 builds are published by the release workflow when they are needed;
 see [all releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
@@ -105,10 +119,10 @@ see [all releases](https://github.com/mecheri-abdellatif-dz/phone-server/release
 Open the APK on the phone and allow installation from your browser or file manager, or run:
 
 ```sh
-adb install phone-server-1.0.14-arm64-v8a.apk
+adb install phone-server-1.0.15-arm64-v8a.apk
 ```
 
-Check APK downloads against [SHA256SUMS](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.14/SHA256SUMS).
+Check APK downloads against [SHA256SUMS](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.15/SHA256SUMS).
 Signed releases install over earlier signed releases and keep your apps and data.
 **Updating Phone Server:** dashboard → Settings → Updates. Android may ask for confirmation
 on the phone. **Updating installed server apps:** use their Update button in Apps or Modules.
@@ -644,7 +658,7 @@ emulator throughput is not evidence of real Wi-Fi performance.
 
 ## Credits and license
 
-Built by **Sudipta Goswami** and contributors. Phone Server and Phone Server Desktop are free software
+Created by **Sudipta Goswami**; maintained and extended by **Mecheri Abdellatif** and contributors. Phone Server and Phone Server Desktop are free software
 under the [GNU General Public License v3.0](LICENSE). Bundled components keep their own
 licenses; see [THIRD_PARTY.md](THIRD_PARTY.md). The earlier media walkthrough uses Blender
 Foundation open movies (*Sintel*, *Big Buck Bunny*, *Elephants Dream*, *Tears of Steel*),

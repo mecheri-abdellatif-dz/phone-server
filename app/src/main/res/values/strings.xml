@@ -114,7 +114,8 @@
     <string name="home_no_output">No output yet.</string>
     <string name="home_recent_output">Recent output</string>
     <string name="home_restarting">Restarting %1$s…</string>
-    <string name="home_camera_permission">Allow camera and microphone to use the camera from the control panel</string>
+    <string name="home_camera_permission">Allow Camera to use this phone\'s camera from the control panel</string>
+    <string name="home_camera_mic_later">The camera is on. Allow Microphone in Android settings to hear sound and record it.</string>
     <string name="home_camera_error">Camera couldn\'t start: %1$s</string>
     <string name="home_standby_description">Standby screen. Tap to return to Phone Server.</string>
     <string name="home_server_online">Server online · %1$d running</string>

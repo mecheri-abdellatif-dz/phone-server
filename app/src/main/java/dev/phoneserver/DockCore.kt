@@ -189,7 +189,7 @@ object DockCore {
         SERVER("server", "Server"), BATTERY("battery", "Battery"), CPU("cpu", "CPU"), RAM("ram", "Memory"),
         STORAGE("storage", "Storage"), NETWORK("network", "Network"), UPTIME("uptime", "Uptime"),
         ADDRESS("address", "Dashboard"), TAILSCALE("tailscale", "Tailscale"), ALARM("alarm", "Next alarm"),
-        DATE("date", "Date");
+        CLUSTER("cluster", "Cluster"), DATE("date", "Date");
 
         companion object { fun of(id: String) = entries.firstOrNull { it.id == id } }
     }
@@ -250,6 +250,11 @@ object DockCore {
         val tailscaleEnabled: Boolean = false,
         val tailscaleState: String? = null,
         val tailscalePeersOnline: Int = 0,
+        val clusterActive: Boolean = false,
+        val clusterPeers: Int = 0,
+        /** Phones answering right now, including this one. */
+        val clusterOnline: Int = 0,
+        val clusterLeader: String? = null,
         val alarmLabel: String? = null,
         val alarmDetail: String? = null,
         val dateValue: String = "",
@@ -301,6 +306,21 @@ object DockCore {
             s.tailscaleState == "NeedsLogin" || s.tailscaleState == "NeedsMachineAuth" -> TileText("TAILSCALE", "Sign in", "Approve this phone", Tone.WARN)
             s.tailscaleState == null -> TileText("TAILSCALE", "—", "Checking…", Tone.NEUTRAL)
             else -> TileText("TAILSCALE", s.tailscaleState.ifEmpty { "Stopped" }, if (s.serverRunning) "Starting" else "Server stopped", Tone.NEUTRAL)
+        }
+        Tile.CLUSTER -> when {
+            !s.clusterActive -> TileText("CLUSTER", "Off", if (s.serverRunning) "No phones paired" else "Server stopped", Tone.NEUTRAL)
+            s.clusterPeers == 0 -> TileText("CLUSTER", "This phone", "No other phones paired", Tone.NEUTRAL)
+            else -> {
+                val total = s.clusterPeers + 1
+                val online = s.clusterOnline.coerceIn(0, total)
+                val tone = when {
+                    online == total -> Tone.OK
+                    online > 1 -> Tone.WARN
+                    else -> Tone.BAD
+                }
+                TileText("CLUSTER", "$online/$total", s.clusterLeader?.let { "Lead: $it" } ?: "No phone online",
+                    tone, online.toFloat() / total)
+            }
         }
         Tile.ALARM -> if (s.alarmLabel == null) TileText("NEXT ALARM", "None", "No alarm set", Tone.NEUTRAL)
             else TileText("NEXT ALARM", s.alarmLabel, s.alarmDetail.orEmpty(), Tone.NEUTRAL)

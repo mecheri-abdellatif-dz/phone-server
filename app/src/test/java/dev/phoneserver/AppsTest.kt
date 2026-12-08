@@ -97,8 +97,32 @@ class AppsTest {
         assertFalse(vw.run.any { ".admin-token" in it })
     }
 
-    @Test fun omitsUpdateFallsBackToOciOrManual() {
+    @Test fun everyCatalogAppHasAnArabicDescriptionAndKeepsItsProductName() {
+        val file = listOf(File("src/main/assets/apps.json"), File("app/src/main/assets/apps.json")).first(File::isFile)
+        val catalog = Apps.parse(file.readText())
+        for (app in catalog) {
+            val ar = app.i18n["ar"] ?: emptyMap()
+            assertTrue("${app.id} has an Arabic description", ar["description"]?.isNotBlank() == true)
+            // Upstream product names stay in Latin: only the description is translated.
+            assertNull(app.id, ar["name"])
+        }
+    }
+
+    @Test fun parsesTranslationBlocksAndIgnoresUnknownLocales() {
         val json = """
+            [
+              {"id": "custom", "name": "Custom", "description": "d", "port": 8000,
+               "install": "true", "run": [],
+               "i18n": {"ar": {"description": "وصف عربي"}, "xx": {"description": "other"}}}
+            ]
+        """.trimIndent()
+        val app = Apps.parse(json).single()
+        assertEquals("وصف عربي", app.i18n["ar"]!!["description"])
+        assertEquals("other", app.i18n["xx"]!!["description"])
+        assertEquals("d", app.description)
+    }
+
+    @Test fun omitsUpdateFallsBackToOciOrManual() {        val json = """
             [
               {
                 "id": "custom-oci", "name": "OCI App", "description": "d", "port": 8000,

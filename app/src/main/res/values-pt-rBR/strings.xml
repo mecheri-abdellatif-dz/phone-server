@@ -108,7 +108,8 @@
     <string name="home_no_output">Ainda sem saída.</string>
     <string name="home_recent_output">Saída recente</string>
     <string name="home_restarting">Reiniciando %1$s…</string>
-    <string name="home_camera_permission">Permita câmera e microfone para usar a câmera pelo painel de controle</string>
+    <string name="home_camera_permission">Permita Câmera para usar a câmera deste celular pelo painel de controle</string>
+    <string name="home_camera_mic_later">A câmera está ligada. Permita Microfone nas configurações do Android para ouvir e gravar som.</string>
     <string name="home_camera_error">Não foi possível iniciar a câmera: %1$s</string>
     <string name="home_standby_description">Tela de espera. Toque para voltar ao Phone Server.</string>
     <string name="home_server_online">Servidor online · %1$d em execução</string>

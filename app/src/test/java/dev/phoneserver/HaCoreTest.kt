@@ -44,4 +44,39 @@ class HaCoreTest {
         assertEquals(HaCore.Action.NONE, HaCore.action(false, false, true, false, stoppedByHa = false))
         assertEquals(HaCore.Action.NONE, HaCore.action(false, true, true, false, stoppedByHa = true))
     }
+
+    @Test fun aChosenPrimaryKeepsTheAppWhileItIsOnline() {
+        val online = listOf("a", "b", "c")
+        // The user picked the second or third phone; that one owns the app, not the smallest id.
+        assertEquals("b", HaCore.owner(online, "b"))
+        assertEquals("c", HaCore.owner(online, "c"))
+        assertTrue(HaCore.isOwner(online, "b", "b"))
+        assertFalse(HaCore.isOwner(online, "b", "a"))
+        // Each app can pick a different phone.
+        assertEquals("a", HaCore.owner(online, null))
+        assertEquals("c", HaCore.owner(online, "c"))
+    }
+
+    @Test fun aMissingPrimaryFallsBackToTheSmallestOnlineId() {
+        assertEquals("a", HaCore.owner(listOf("b", "a"), null))
+        assertEquals("a", HaCore.owner(listOf("b", "a"), ""))
+        assertEquals("a", HaCore.owner(listOf("b", "a"), "gone"))
+        assertEquals("b", HaCore.owner(listOf("b"), "c"))
+    }
+
+    @Test fun failoverMovesTheAppWhenThePrimaryDropsOffline() {
+        // Primary "b" leaves the online set: the smallest remaining id owns it.
+        assertEquals("a", HaCore.owner(listOf("a", "c"), "b"))
+        // The primary comes back and takes the app again.
+        assertEquals("b", HaCore.owner(listOf("a", "b", "c"), "b"))
+        // Nobody online means no owner at all.
+        assertNull(HaCore.owner(emptyList(), "b"))
+        assertFalse(HaCore.isOwner(emptyList(), "b", "b"))
+        assertFalse(HaCore.isOwner(listOf("a"), "b", ""))
+    }
+
+    @Test fun duplicateAndBlankIdsAreCollapsed() {
+        assertEquals("a", HaCore.owner(listOf("b", "b", " ", "a", "a"), null))
+        assertEquals("b", HaCore.owner(listOf("b", " b "), "b"))
+    }
 }

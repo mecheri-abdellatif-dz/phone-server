@@ -302,6 +302,8 @@ class Peer(
     val fingerprint: String,
     @Volatile var address: String,
     @Volatile var port: Int,
+    /** Last time this phone answered us, in wall-clock milliseconds; 0 means never. */
+    @Volatile var lastSeen: Long = 0,
 ) {
     // Every address this phone has been seen at, including [address]. Kept so a phone that
     // moves between Wi-Fi and Tailscale can still be reached at the address that works now.
@@ -323,7 +325,7 @@ class Peer(
     }
 
     fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("model", model)
-        .put("fingerprint", fingerprint).put("address", address).put("port", port)
+        .put("fingerprint", fingerprint).put("address", address).put("port", port).put("lastSeen", lastSeen)
         .put("addresses", JSONArray().apply { candidates().forEach { put(it) } })
 
     companion object {
@@ -333,7 +335,8 @@ class Peer(
             if (!ID.matches(id) || !FP.matches(fp)) return null
             val peer = Peer(id, cleanName(o.optString("name")).ifEmpty { "Phone" }, cleanName(o.optString("model")), fp,
                 o.optString("address").takeIf { validHost(it) && !isLocal(it) } ?: "",
-                o.optInt("port", ClusterState.PORT).takeIf { it in 1..65535 } ?: ClusterState.PORT)
+                o.optInt("port", ClusterState.PORT).takeIf { it in 1..65535 } ?: ClusterState.PORT,
+                o.optLong("lastSeen", 0).coerceAtLeast(0))
             val list = o.optJSONArray("addresses") ?: o.optJSONArray("ips")
             for (i in 0 until (list?.length() ?: 0)) peer.addAddress(list!!.optString(i))
             return peer
@@ -486,6 +489,12 @@ class ClusterState(
      */
     @Synchronized fun seen(p: Peer, address: String, info: JSONObject? = null, port: Int? = null) {
         var changed = false
+        // Keep the in-memory timestamp exact, but only rewrite state.json about once a minute.
+        // The first observation of a peer does not save on its own: pairing already persisted it,
+        // and a repeated local address must stay a no-op.
+        val now = clock()
+        if (p.lastSeen > 0 && now - p.lastSeen > 60_000) { p.lastSeen = now; changed = true }
+        else if (now > p.lastSeen) p.lastSeen = now
         if (port != null && port in 1..65535 && port != p.port) { p.port = port; changed = true }
         if (Peer.validHost(address) && !Peer.isLocal(address)) {
             if (p.addAddress(address)) changed = true

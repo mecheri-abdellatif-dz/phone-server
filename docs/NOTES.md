@@ -8,7 +8,7 @@ the reports behind them and for anything that is not a feature.
 ## Rules
 
 - Add an entry for **every** report, even when it is small or turns out not to be a bug.
-- One `###` section per report inside the release heading (`## 1.0.14`), newest release first.
+- One `###` section per report inside the release heading (`## 1.0.15`), newest release first.
 - Every entry has a **Report**, a **Cause**, a **Fix** and a **Status** line.
 - Status is one of: `Open`, `Fixed — needs device check`, `Fixed — verified`.
 - Keep the reporter's words (Arabic or English) in **Report**; do not paraphrase a complaint away.
@@ -16,6 +16,85 @@ the reports behind them and for anything that is not a feature.
   what was not.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
+
+## 1.0.15 — 8 December 2026
+
+### The server does not come back correctly after a reboot
+
+- **Report:** «التطبيق بعد ان يتم اعتدة تشغيل الهاتف لا يعمل يجب ايجاد حل جذري بحيث يشتغل اليا مادام لديه صلاحيات المدير».
+- **Cause:** only `BOOT_COMPLETED` and `MY_PACKAGE_REPLACED` were handled, the receiver read settings before the phone was unlocked, and nothing restarted the server if Android or an OEM battery manager stopped it later.
+- **Fix:** `BootCore` now decides every boot action (`BOOT_COMPLETED`, `LOCKED_BOOT_COMPLETED`, `USER_UNLOCKED`, `MY_PACKAGE_REPLACED`, the two OEM quick-boot broadcasts) and waits for unlock before touching credential-encrypted storage. A direct-boot-aware `BootReceiver` starts the service in a try/catch and always schedules `BootJobService`, a persisted 15-minute JobScheduler watchdog that starts the server again only when autostart is still on and it is not already running. The watchdog follows the setting from `MainActivity`, the dashboard and Android Settings.
+- **Status:** Fixed - needs device check: `BootCoreTest` covers the boot matrix and the APK compiles, but only a real reboot on the phone proves the receiver and OEM battery policy.
+
+### IPCam does not work despite camera permission
+
+- **Report:** «ايضا هناك خلل في خدمة الكاميرا رغم انه يملك صلاحيات الوصول الى الكاميرا الى انها لا تعمل».
+- **Cause:** `CameraService.onCreate` required both `CAMERA` and `RECORD_AUDIO`, so a phone that allowed only the camera silently stopped the service. The dashboard showed `needs phone setup` for every unavailable state, and enabling IPCam from the web only wrote a flag without ever starting the service.
+- **Fix:** the camera now needs only `CAMERA`; the microphone permission is checked when the microphone is actually used and returns an actionable error. `POST /api/modules/camera/enable` arms the service (or reports the real exception), `/api/modules` and `/api/camera` return `cameraPermission`, `microphonePermission` and the specific `reason`, and the dashboard shows that reason. The Android camera toggle requests `CAMERA` first and asks for `RECORD_AUDIO` separately, so a denied microphone never blocks photos or video.
+- **Status:** Fixed - needs device check: JVM and dashboard tests pass, but the camera itself needs a physical phone.
+
+### Leaving a cluster and keepalive are unreliable
+
+- **Report:** «ايضا خلل الخروج من الكلستر» and «eepalive ( ايضا هناك خلل».
+- **Cause:** `leave()` cleared local state first and only then fired fire-and-forget removal calls, so a restart could cancel them and leave stale members on the other phones; peer liveness had no per-peer timestamp, so anything that stopped answering still looked like a valid HA node.
+- **Fix:** leave now tells every phone through its known addresses before clearing local state and returns `told`/`failed` so the dashboard can report an unreachable member. Every peer keeps a `lastSeen` timestamp refreshed by the existing status probes (persisted at most once a minute), and HA only counts a phone as online for 90 seconds after its last answer. HA also probes the members on its 30-second watch, so a silent phone drops out without waiting for a dashboard visit.
+- **Status:** Fixed - needs device check: `HaCoreTest`, `ClusterTest` and the Node suites pass, but leave/keepalive need two real phones.
+
+### HA needs real per-app primary and automatic failover
+
+- **Report:** «لا توجد طريقة فعلية تضمن و ضع ادوات ما تحت HA … اذا توقف العمل على الهاتف الرئيسي … ينتقل العمل اليا دون تدخل الى الهاتف الفرعي».
+- **Cause:** the HA set followed only the cluster leader; it had no per-app primary/follower assignment, no health grace and no way to choose which phone serves which app.
+- **Fix:** each HA app now has an optional primary phone stored on every member (`ha_primary`, synced through `/api/ha`). `HaCore.owner` keeps the app on the chosen primary while it answers, and falls back to the smallest online id when it does not; the primary reclaims the app when it returns. `/api/ha` reports `primary`, `owner` and `role`, and the cluster page lets the user pick the phone per app. With single-active on, followers still stop their copy and restore it on failover.
+- **Status:** Fixed - needs device check: the ownership, failover and restore rules are unit-tested and the dashboard is covered, but the two-phone failover remains the acceptance test.
+
+### Module credentials are missing or exposed in polled status
+
+- **Report:** «بعض الخدمات و التي توفر صفحة الدخول لم يتم ادراج لها بيانات الدخول و ايضا تم اظهار بيانات الدخول لمعظم الموديل بطريقة خطيرة».
+- **Cause:** several install scripts print generated passwords into daemon logs; `Dashboard.modules()` turns those log lines into a `notice` returned by the five-second `/api/modules` poll. Only a subset has the separate, no-store connection endpoint. Verified live: the AdGuard card returned its generated admin password in `notice`.
+- **Fix:** 1.0.15 removes secrets from notices and routine logs (`SensitiveDataCore.redactLog` guards job logs, module notices and dashboard logs), adds one explicit no-store `/api/modules/<id>/connection` action with a label and a resolved username for AdGuard, Stalwart, Syncthing, Ntfy, Radicale, MinIO, Grafana, Mosquitto, Vaultwarden, qBittorrent and aria2, and clears the revealed secret when its dialog closes.
+- **Status:** Fixed - needs device check: JVM and Node regression tests pass; confirming the real generated passwords needs a phone with those modules installed.
+
+### Guides and module tools need one consistent, controllable design
+
+- **Report:** «بالنسبة لل guid غير متناسق و غير موحد» and «بالنسبة للادوات لم يتم تسهيل طريقة عملها و لم يتم توفير زر توقيفها (او توقيف مؤقت)».
+- **Cause:** guides and card actions grew independently; primary state, start/stop, open, connection and destructive actions have no shared order or vocabulary.
+- **Fix:** one guide structure and one card action hierarchy: every module card shares Start/Pause (`modRunBtn`) and a single `modGuideBtn`, Start/Pause survives restarts, and installed cards are grouped Updates/Running/Stopped with update state kept in every group.
+- **Status:** Fixed - needs device check: render/action tests pass; starting and pausing a real module needs the phone.
+
+### Sidebar, Android update navigation and dock status are wrong
+
+- **Report:** «في القائمة الجانبية ل control panel خلل بحيث لا تظهر الايقونة بشكل واضح و هناك خلل في الاسفل تماما»; «عند الضغط على زر update في قائمة setting في الواجهة الاولى للتطبيق يؤخذك الى مكان غير مناسب»; «في dock … لا يتم عرض حالة ال cluster و لا حالة العواتف الاخرى».
+- **Cause:** under investigation in sidebar CSS/icons, Android settings navigation and the dock's cluster data source.
+- **Fix:** sidebar icons and the sticky footer no longer double the border, the nav scrolls under a fixed footer and the collapse button uses a rotated chevron; Android Settings → Updates now opens the Updates page; the dock cluster tile reports peer reachability and leader state through a 30 s cached `membersJson()`.
+- **Status:** Fixed - needs device check: dashboard render tests pass; the sidebar/dock appearance and the Android navigation need the phone.
+
+### GitHub identity, screenshots and language reporting need review
+
+- **Report:** «ايضا في GitHub يوجد تحديث لغة راجعه . ايضا في صفحة ال GitHub غير متوافقة مع تطبيقي صور لا تنتمي الى تطبيقي. يجب مراجعة repo كاملة خاصة الصور و مطابقته مع التطبيق الحالي و التعريف و المحتويات».
+- **Cause:** inherited upstream screenshots and metadata have not all been audited against the Phone Server product; language classification also needs an explicit generated/vendor policy.
+- **Fix:** dashboard/phone screenshots were recaptured from the current mock and identity was aligned (Phone Server naming, author credit to Mecheri Abdellatif with upstream Sudipta Goswami, Desktop eyebrow, JSON-LD author, stale 0.9.6 copy); `.gitattributes` marks docs/site as documentation and vendor/native trees as vendored so GitHub reports the Kotlin app truthfully.
+- **Status:** Fixed - needs publishing: automated checks and captures pass; the site and images need the release push to appear on GitHub.
+
+### Phone-application control is incomplete and screens are disorganised
+
+- **Report:** «لم يتم توفير ميزة الاصتحكم في تطبيقات الهاتف عبر phone server. بنية غير منظمة و تكرار و ترتيب سيء».
+- **Cause:** app usage, power and Shizuku actions exist, but launch/control/permission guidance and screen organisation are split across surfaces.
+- **Fix:** one Phone control surface now lists every launchable app with Open/Limit/Stop/Info, search and All/Recently-used chips, and keeps power profiles and optional access cards beside it; duplicate guide/usage buttons were removed from the power card.
+- **Status:** Fixed - needs device check: `filterApps`/`launchCommand` and the dashboard render/action tests pass; launching via Shizuku and usage access need the phone.
+
+### Modules need status groups, updates and Arabic
+
+- **Report:** «ترتيب و تنظيم modules غير منطقي و تقسيمهم حسب الحالة غير موحود و تضمين التحديث غير متوفر. و كذءلك ترجمتهم الى اللغة العربية غير متوفرة».
+- **Cause:** installed-first/category ordering does not provide one consistent running/stopped/update state model; module descriptions and connection copy are mostly English.
+- **Fix:** installed modules are grouped Updates/Running/Stopped with update state in every group, guides and Start/Pause share one control, and all 25 `apps.json` entries carry `i18n.ar.description`; the dashboard renders module text in the selected language with English fallback.
+- **Status:** Fixed - needs device check: dashboard, mock, catalogue-parity and `AppsTest` suites pass; the Arabic metadata needs an on-device visual pass.
+
+### Firewall is unclear and does not cover enough
+
+- **Report:** «خدمة firwall تعاني جدا غير واضحة و غير شاملة و غير كافية يجب تحديث مبهر لها».
+- **Cause:** only dashboard and Caddy web scopes exist; the page does not explain coverage, defaults or exposure of direct module ports, and has no safe presets.
+- **Fix:** coverage cards explain each scope, presets add allow rules only (deny still wins), module ports are listed with their exposure, a live verdict warns about unsaved changes, and `/api/firewall/simulate` shows the result before saving; the page states that unrooted Android cannot filter arbitrary sockets.
+- **Status:** Fixed - needs device check: `FirewallCore` JVM tests pass; real reachability needs the phone.
 
 ## 1.0.14 — 7 December 2026
 

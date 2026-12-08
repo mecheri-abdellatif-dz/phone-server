@@ -73,7 +73,7 @@ function dbFiles() {
     {root: 'alpine', rootLabel: 'Alpine (app settings and databases)', path: 'home/homeassistant/.config/home-assistant_v2.db', name: 'home-assistant_v2.db', size: 184 * 1048576, walSize: 4 * 1048576, modified: now - 40000, wal: true, app: 'Home Assistant', inUse: true, key: 'ha'},
     {root: 'alpine', rootLabel: 'Alpine (app settings and databases)', path: 'var/lib/jellyfin/data/library.db', name: 'library.db', size: 96 * 1048576, walSize: 0, modified: now - 3600000, wal: false, app: 'Jellyfin', inUse: true, key: 'jf'},
     {root: 'alpine', rootLabel: 'Alpine (app settings and databases)', path: 'srv/my-blog/data/app.sqlite', name: 'app.sqlite', size: 2.4 * 1048576, walSize: 32768, modified: now - 86400000, wal: true, app: 'my-blog', inUse: false, key: 'blog'},
-    {root: 'homedroid', rootLabel: 'Homedroid documents', path: 'docs.sqlite', name: 'docs.sqlite', size: 28672, walSize: 0, modified: now - 7200000, wal: false, app: null, inUse: false, key: 'docs'},
+    {root: 'homedroid', rootLabel: 'Phone Server documents', path: 'docs.sqlite', name: 'docs.sqlite', size: 28672, walSize: 0, modified: now - 7200000, wal: false, app: null, inUse: false, key: 'docs'},
   ];
 }
 const sqlOf = t => `CREATE TABLE ${t.name} (${t.cols.map(c => `${c.name} ${c.type}${c.pk ? ' PRIMARY KEY' : ''}${c.notnull ? ' NOT NULL' : ''}`).join(', ')}${t.fks.map(([f, to]) => `, FOREIGN KEY (${f}) REFERENCES ${to}`).join('')})`;
@@ -482,8 +482,8 @@ function macroRoute(x, H, route, method, b, res, send, raw, url, ctx = {}) {
     if (['page', 'profile', 'back'].includes(k.action.kind)) return send(res, {ok: true, navigation: k.action});
     if (k.action.kind === 'http') { if (/REPLACE_ME/.test(k.action.url)) fail(409, 'HTTP 404'); return send(res, {ok: true}); }
     const target = k.computer || k.action.computer, list = target ? dk.computers.filter(c => c.id === target) : dk.computers.filter(c => c.online);
-    if (!list.length || list.some(c => !c.online)) fail(409, 'Computer is offline; open Homedroid Desktop');
-    if (k.action.kind === 'command') fail(409, 'Commands are turned off in Homedroid Desktop (Allow commands)');
+    if (!list.length || list.some(c => !c.online)) fail(409, 'Computer is offline; open Phone Server Desktop');
+    if (k.action.kind === 'command') fail(409, 'Commands are turned off in Phone Server Desktop (Allow commands)');
     return send(res, {ok: true});
   }
   if (route === 'desktop/pair' && method === 'POST') {
@@ -836,6 +836,11 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
     return false;
   }
   if (area === 'phone') {
+    if (rest[0] === 'apps' && method === 'GET') return send(res, {access: true, count: 4, apps: [
+      {name: 'Chrome', package: 'com.android.chrome', ms: 4320000, time: '1 h 12 min', system: false},
+      {name: 'Phone Server', package: 'dev.phoneserver', ms: 1080000, time: '18 min', system: false},
+      {name: 'Photos', package: 'com.google.android.apps.photos', ms: 0, time: null, system: false},
+      {name: 'Settings', package: 'com.android.settings', ms: 0, time: null, system: true}]});
     if (rest[0] === 'admin') {
       if (method === 'GET') return send(res, {active: true, owner: false, canLock: true, canWipe: true, canResetPassword: true,
         wipeConfirmation: 'ERASE', ownerNote: 'Device owner needs a factory-reset phone: adb shell dpm set-device-owner dev.phoneserver/.PhoneAdminReceiver'});

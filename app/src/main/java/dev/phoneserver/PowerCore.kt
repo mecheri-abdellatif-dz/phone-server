@@ -88,5 +88,33 @@ object PowerCore {
         val m = min % 60
         return if (m == 0L) "$h h" else "$h h $m min"
     }
+
+    /** Launches a package by its launcher category, so no activity name has to be guessed. */
+    fun launchCommand(pkg: String): String = "monkey -p '$pkg' -c android.intent.category.LAUNCHER 1"
+
+    /**
+     * Search and ordering for the Phone control app list. Empty query keeps everything; matching
+     * ignores case and reads both the label and the package name. Pure for JVM tests.
+     */
+    fun filterApps(apps: org.json.JSONArray, query: String, usedOnly: Boolean = false): org.json.JSONArray {
+        val q = query.trim().lowercase()
+        val rows = ArrayList<org.json.JSONObject>()
+        for (i in 0 until apps.length()) {
+            val a = apps.optJSONObject(i) ?: continue
+            if (usedOnly && a.optLong("ms", 0) <= 0) continue
+            if (q.isNotEmpty() &&
+                !a.optString("name").lowercase().contains(q) &&
+                !a.optString("package").lowercase().contains(q)
+            ) continue
+            rows.add(a)
+        }
+        rows.sortWith(
+            if (usedOnly) compareByDescending<org.json.JSONObject> { it.optLong("ms", 0) }
+                .thenBy { it.optString("name").lowercase() }
+            else compareBy<org.json.JSONObject> { it.optString("name").lowercase() }
+                .thenBy { it.optString("package") }
+        )
+        return org.json.JSONArray(rows)
+    }
 }
 

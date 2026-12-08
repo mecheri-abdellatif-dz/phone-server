@@ -97,7 +97,10 @@ class SettingsActivity : MobileActivity() {
 
         // Server
         val server = design.group(page, getString(R.string.settings_server))
-        autostart = design.switchRow(Icon.Power, getString(R.string.settings_start_on_boot), getString(R.string.settings_start_on_boot_body), cfg.autostart) { cfg.autostart = it }
+        autostart = design.switchRow(Icon.Power, getString(R.string.settings_start_on_boot), getString(R.string.settings_start_on_boot_body), cfg.autostart) {
+            cfg.autostart = it
+            if (it) BootWatchdog.schedule(this) else BootWatchdog.cancel(this)
+        }
         server.item(autostart.view)
 
         // Services & connections
