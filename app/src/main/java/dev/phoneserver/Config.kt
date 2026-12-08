@@ -269,6 +269,86 @@ class Config(ctx: Context) {
         haPrimary = map
     }
 
+    /**
+     * The lease term this phone holds for each HA app, stored as `app=term` pairs. A promotion
+     * moves it forward, and an older term is refused, so a phone that was cut off cannot take an
+     * app back just because it booted first.
+     */
+    var haTerms: Map<String, Long>
+        get() = prefs.getString("ha_terms", "").orEmpty().split(',').mapNotNull { pair ->
+            val i = pair.indexOf('=')
+            val term = if (i <= 0) null else pair.substring(i + 1).trim().toLongOrNull()
+            if (i <= 0 || term == null) null else pair.substring(0, i).trim() to term
+        }.filter { it.first.isNotEmpty() && it.second >= 0 }.toMap()
+        set(v) = prefs.edit().putString("ha_terms",
+            v.filterKeys { it.isNotEmpty() }.entries.joinToString(",") { "${it.key}=${it.value}" }).apply()
+
+    fun haTerm(app: String): Long = haTerms[app] ?: 0L
+
+    fun setHaTerm(app: String, term: Long) {
+        if (term < 0) return
+        val map = haTerms.toMutableMap()
+        map[app] = term
+        haTerms = map
+    }
+
+    /** The owner this phone last saw for each HA app, stored as `app=nodeId` pairs. */
+    var haOwners: Map<String, String>
+        get() = prefs.getString("ha_owners", "").orEmpty().split(',').mapNotNull { pair ->
+            val i = pair.indexOf('=')
+            if (i <= 0) null else pair.substring(0, i).trim() to pair.substring(i + 1).trim()
+        }.filter { it.first.isNotEmpty() && it.second.isNotEmpty() }.toMap()
+        set(v) = prefs.edit().putString("ha_owners",
+            v.filterKeys { it.isNotEmpty() }.filterValues { it.isNotEmpty() }
+                .entries.joinToString(",") { "${it.key}=${it.value}" }).apply()
+
+    fun haOwner(app: String): String? = haOwners[app]?.takeIf { it.isNotBlank() }
+
+    fun setHaOwner(app: String, node: String?) {
+        val map = haOwners.toMutableMap()
+        if (node.isNullOrBlank()) map.remove(app) else map[app] = node.trim()
+        haOwners = map
+    }
+
+    /**
+     * The term another member last reported for an app, as `app@node=term`. Used to decide whether
+     * a returning primary has caught up before it may take the app back.
+     */
+    private var haPeerTerms: Map<String, Long>
+        get() = prefs.getString("ha_peer_terms", "").orEmpty().split(',').mapNotNull { pair ->
+            val eq = pair.indexOf('=')
+            val at = pair.indexOf('@')
+            if (eq <= 0 || at <= 0 || eq <= at) return@mapNotNull null
+            val term = pair.substring(eq + 1).trim().toLongOrNull() ?: return@mapNotNull null
+            val app = pair.substring(0, at).trim()
+            val node = pair.substring(at + 1, eq).trim()
+            if (app.isEmpty() || node.isEmpty()) null else "$app@$node" to term
+        }.toMap()
+        set(v) = prefs.edit().putString("ha_peer_terms",
+            v.entries.joinToString(",") { "${it.key}=${it.value}" }).apply()
+
+    fun haPeerTerm(app: String, node: String): Long = haPeerTerms["$app@$node"] ?: 0L
+
+    fun setHaPeerTerm(app: String, node: String, term: Long) {
+        if (app.isBlank() || node.isBlank() || term < 0) return
+        val map = haPeerTerms.toMutableMap()
+        map["$app@$node"] = term
+        haPeerTerms = map
+    }
+
+    /** Seconds without an answer before an HA member counts as down (15-300, default 45). */
+    var haFailAfter: Int
+        get() = prefs.getInt("ha_fail_after", 45).coerceIn(15, 300)
+        set(v) = prefs.edit().putInt("ha_fail_after", v.coerceIn(15, 300)).apply()
+
+    /**
+     * How a promotion is allowed to happen: `auto` needs a real majority (three phones or more),
+     * `manual` always waits for the user, and `witness` accepts an external witness grant.
+     */
+    var haFailover: String
+        get() = prefs.getString("ha_failover", "auto").orEmpty().ifEmpty { "auto" }
+        set(v) = prefs.edit().putString("ha_failover", if (v in setOf("auto", "manual", "witness")) v else "auto").apply()
+
     /** Whether AdGuard Home is installed and enabled. */
     val isAdguardEnabled: Boolean
         get() = !isDisabled("adguard") && prefs.getBoolean("adguard_enabled", false)

@@ -817,12 +817,28 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
     const inCluster = online.length > 1;
     // HA is a cluster-wide preference: the union survives a leader going offline.
     const ids = [...new Set([c.self, ...c.members].flatMap(p => [...((p.config && p.config.haApps) || [])]))];
+    const known = 1 + c.members.length;
+    const needed = Math.floor(known / 2) + 1;
+    const mode = x.haFailover === 'manual' || x.haFailover === 'witness'
+      ? x.haFailover : (known >= 3 ? 'auto' : 'manual');
     const apps = ids.map(id => {
       const phone = [c.self, ...c.members].find(p => p.apps.some(a => a.def.id === id && a.installed));
-      return {id, name: phone?.apps.find(a => a.def.id === id)?.def.name || id, installed: !!phone, enabled: true};
+      return {id, name: phone?.apps.find(a => a.def.id === id)?.def.name || id, installed: !!phone, enabled: true,
+        primary: null, owner: leader, ownerOnline: !!leader, role: leader === c.self.id ? 'primary' : 'follower',
+        term: 1, quorum: true, healthy: online.length, needed, reason: ''};
     });
-    if (method === 'GET') return send(res, {inCluster, members: online.length, selfId: c.self.id, leader, isLeader: leader === c.self.id, singleActive: !!x.haSingleActive, apps});
+    if (method === 'GET') return send(res, {inCluster, members: online.length, known, quorum: needed, mode,
+      failAfter: Number(x.haFailAfter) || 45, selfId: c.self.id, leader, isLeader: leader === c.self.id,
+      singleActive: !!x.haSingleActive, apps});
     if (method === 'POST') {
+      if ('failover' in b) {
+        x.haFailover = String(b.failover || 'auto');
+        return send(res, {ok: true, mode: x.haFailover});
+      }
+      if ('failAfter' in b) {
+        x.haFailAfter = Math.max(15, Math.min(300, Number(b.failAfter) || 45));
+        return send(res, {ok: true, failAfter: x.haFailAfter});
+      }
       if ('singleActive' in b) {
         x.haSingleActive = b.singleActive === true || b.singleActive === 'true';
         return send(res, {ok: true, singleActive: x.haSingleActive});

@@ -115,6 +115,7 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         val peer = state.byFingerprint(fp) ?: return Response.error(403, "This phone isn't in the cluster")
         state.seen(peer, r.remote)
         return when {
+            r.method == "POST" && r.path == "/cluster/heartbeat" -> heartbeat(r, peer)
             r.method == "POST" && r.path == "/cluster/members" -> {
                 val added = state.addMembers(r.json().optJSONArray("members"))
                 if (added.isNotEmpty()) Jobs.line("Cluster: ${peer.name} added ${added.joinToString { it.name }}")
@@ -160,8 +161,28 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         return Response.json(o)
     }
 
-    // --- pairing, from the dashboard ----------------------------------------------------
+    /**
+     * A member's heartbeat: proof that it is alive, plus the lease terms it holds. Recording the
+     * terms here is what stops a phone that was split off from taking an app back with an older
+     * term when it returns.
+     */
+    private fun heartbeat(r: Request, peer: Peer): Response {
+        val cfg = Config(ctx)
+        val apps = cfg.haApps
+        val terms = r.json().optJSONObject("terms")
+        if (terms != null) {
+            for (id in apps) {
+                val term = terms.optLong(id, 0)
+                cfg.setHaPeerTerm(id, peer.id, term)
+                if (term > cfg.haTerm(id)) cfg.setHaTerm(id, term)
+            }
+        }
+        return Response.json(JSONObject().put("id", state.id).put("terms", JSONObject().apply {
+            for (id in apps) put(id, cfg.haTerm(id))
+        }))
+    }
 
+    // --- pairing, from the dashboard ----------------------------------------------------
     /** Asks the phone at [host] to join; the user then approves it there. */
     fun pair(host: String, port: Int): Response {
         if (!Peer.validHost(host) || port !in 1..65535) return Response.error(400, "Enter the other phone's address, like 192.168.1.20")

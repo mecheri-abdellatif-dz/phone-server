@@ -340,6 +340,14 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             r.method == "GET" && seg == listOf("ha") -> Response.json(Ha(ctx, cfg, apps).status())
             r.method == "POST" && seg == listOf("ha") -> {
                 val body = r.json()
+                if (body.has("failover")) {
+                    cfg.haFailover = body.optString("failover")
+                    if (r.peer == null) broadcastHa(JSONObject().put("failover", cfg.haFailover))
+                }
+                if (body.has("failAfter")) {
+                    cfg.haFailAfter = body.optInt("failAfter", cfg.haFailAfter)
+                    if (r.peer == null) broadcastHa(JSONObject().put("failAfter", cfg.haFailAfter))
+                }
                 if (body.has("singleActive")) {
                     cfg.haSingleActive = body.getBoolean("singleActive")
                     if (r.peer == null) broadcastHa(JSONObject().put("singleActive", cfg.haSingleActive))

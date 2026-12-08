@@ -5,86 +5,161 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Highly-available apps across the cluster. Each app has a chosen primary phone; while it is
- * online it runs the app. When it stops answering for [GRACE_MS] the smallest online node takes
- * over, and the primary takes the app back when it returns. With single-active on, followers stop
- * their copy so only one phone serves it.
+ * Highly-available apps across the cluster.
  *
- * The decision is deterministic on every phone because they all see the same online ids and the
- * same saved primary. The timestamp is refreshed by the cluster's own status probes, so a phone
- * that is merely slow is not replaced immediately.
+ * Each app has a chosen primary phone. While the primary answers and the cluster has a majority,
+ * the primary owns the app. When it stops answering, [HaLeaseCore] promotes the smallest healthy
+ * phone and moves the app's term forward, so the old owner cannot keep acting after it comes back.
+ * A returning primary takes the app back only once it reports the current term, which is what the
+ * heartbeat exchange below establishes before any decision is taken.
+ *
+ * Two phones never form a majority, so `auto` mode falls back to manual there: the UI says so
+ * instead of promising a failover it cannot guarantee.
  */
 class Ha(private val ctx: Context, private val cfg: Config, private val apps: Apps) {
     private fun cluster() = Cluster.instance
 
-    /** How long a primary may be unreachable before another phone takes over. */
-    private val graceMs = 90_000L
+    /** How long a member may stay silent before it counts as down. */
+    private val failAfterMs: Long get() = cfg.haFailAfter * 1000L
 
-    /**
-     * This phone plus every member heard from recently. [probe] asks each member for its status,
-     * which also refreshes [Peer.lastSeen]; the HA watch does that, while status reads stay cheap.
-     */
-    private fun onlineIds(probe: Boolean = false): List<String> {
-        val c = cluster() ?: return emptyList()
+    private fun memberList(probe: Boolean): Pair<String, List<HaLeaseCore.Member>>? {
+        val c = cluster() ?: return null
         if (probe) runCatching { c.membersJson() }
         val now = System.currentTimeMillis()
-        val ids = ArrayList<String>()
-        ids.add(c.state.id)
+        val out = ArrayList<HaLeaseCore.Member>()
+        out.add(HaLeaseCore.Member(c.state.id, true))
         for (p in c.state.peers()) {
-            if (p.lastSeen > 0 && now - p.lastSeen <= graceMs) ids.add(p.id)
+            out.add(HaLeaseCore.Member(p.id, p.lastSeen > 0 && now - p.lastSeen <= failAfterMs))
         }
-        return ids
+        return c.state.id to out
+    }
+
+    private fun mode(members: Int): HaLeaseCore.Mode = when {
+        cfg.haFailover == "manual" -> HaLeaseCore.Mode.MANUAL
+        cfg.haFailover == "witness" -> HaLeaseCore.Mode.WITNESS
+        members >= 3 -> HaLeaseCore.Mode.AUTOMATIC
+        else -> HaLeaseCore.Mode.MANUAL
+    }
+
+    private fun modeName(mode: HaLeaseCore.Mode): String = when (mode) {
+        HaLeaseCore.Mode.MANUAL -> "manual"
+        HaLeaseCore.Mode.WITNESS -> "witness"
+        HaLeaseCore.Mode.AUTOMATIC -> "auto"
+    }
+
+    /**
+     * Exchanges lease terms with every member before deciding anything. A phone that was down
+     * learns the newest term here, and every member records what the others hold so a promotion
+     * is never based on a stale view.
+     */
+    private fun exchangeTerms(c: Cluster) {
+        val mine = JSONObject().apply { for (id in cfg.haApps) put(id, cfg.haTerm(id)) }
+        val body = JSONObject().put("id", c.state.id).put("terms", mine)
+        for (p in c.state.peers()) {
+            runCatching {
+                val (status, reply) = c.peerJson(p, "POST", "/cluster/heartbeat", body, readTimeoutMs = 4000)
+                if (status != 200) return@runCatching
+                val theirs = reply.optJSONObject("terms") ?: return@runCatching
+                for (id in cfg.haApps) {
+                    val term = theirs.optLong(id, 0)
+                    cfg.setHaPeerTerm(id, p.id, term)
+                    // Fencing: adopt the newest term anybody reports, never go backwards.
+                    if (term > cfg.haTerm(id)) cfg.setHaTerm(id, term)
+                }
+            }
+        }
+    }
+
+    /** Whether a returning primary already has the current term for [id]. */
+    private fun primaryReady(id: String): Boolean {
+        val primary = cfg.haPrimary[id] ?: return true
+        return cfg.haPeerTerm(id, primary) >= cfg.haTerm(id)
+    }
+
+    private fun decision(
+        id: String,
+        members: List<HaLeaseCore.Member>,
+        mode: HaLeaseCore.Mode,
+        single: Boolean,
+        selfId: String
+    ): HaLeaseCore.Decision {
+        if (single) return HaLeaseCore.Decision(selfId.ifEmpty { null }, cfg.haTerm(id), "primary", "single phone", 1, 1)
+        return HaLeaseCore.decide(
+            HaLeaseCore.Input(
+                selfId = selfId,
+                primary = cfg.haPrimary[id],
+                members = members,
+                heldTerm = cfg.haTerm(id),
+                mode = mode,
+                currentOwner = cfg.haOwner(id),
+                primaryReady = primaryReady(id),
+            )
+        )
     }
 
     fun status(): JSONObject {
         val c = cluster()
-        val ids = onlineIds()
-        val selfId = c?.state?.id.orEmpty()
-        val ownerIds = ids.toSet()
+        val snap = memberList(probe = false)
+        val selfId = snap?.first ?: ""
+        val members = snap?.second.orEmpty()
+        val single = c == null || c.state.peers().isEmpty()
+        val mode = mode(members.size)
+        val healthy = members.filter { it.healthy }.map { it.id }
         return JSONObject()
-            .put("inCluster", c != null && c.state.peers().isNotEmpty())
-            .put("members", ids.size)
+            .put("inCluster", !single)
+            .put("members", healthy.size)
+            .put("known", members.size)
+            .put("quorum", HaLeaseCore.quorum(members.size))
+            .put("mode", modeName(mode))
+            .put("failAfter", cfg.haFailAfter)
             .put("selfId", selfId)
-            .put("leader", HaCore.leader(ids) ?: JSONObject.NULL)
-            .put("isLeader", HaCore.isLeader(ids, selfId))
+            .put("leader", HaCore.leader(healthy) ?: JSONObject.NULL)
+            .put("isLeader", HaCore.isLeader(healthy, selfId))
             .put("singleActive", cfg.haSingleActive)
             .put("apps", JSONArray().apply {
                 for (id in cfg.haApps.sorted()) {
                     val app = apps.catalog.firstOrNull { it.id == id }
-                    val primary = cfg.haPrimary[id]
-                    val owner = HaCore.owner(ids, primary)
+                    val d = decision(id, members, mode, single, selfId)
                     put(JSONObject().put("id", id).put("name", app?.name ?: id)
                         .put("installed", app != null && apps.isInstalled(app))
                         .put("enabled", !cfg.isDisabled(id))
-                        .put("primary", primary ?: JSONObject.NULL)
-                        .put("owner", owner ?: JSONObject.NULL)
-                        .put("ownerOnline", owner != null && owner in ownerIds)
-                        .put("role", when {
-                            owner == null -> "off"
-                            owner == selfId -> "primary"
-                            else -> "follower"
-                        }))
+                        .put("primary", cfg.haPrimary[id] ?: JSONObject.NULL)
+                        .put("owner", d.owner ?: JSONObject.NULL)
+                        .put("ownerOnline", d.owner != null && d.owner in healthy)
+                        .put("role", d.role)
+                        .put("term", d.term)
+                        .put("quorum", d.quorum)
+                        .put("reason", d.reason)
+                        .put("healthy", d.healthy)
+                        .put("needed", d.needed))
                 }
             })
     }
 
-    /** Runs on the server's scheduler: promotes HA apps on the owner and, when asked, stops followers. */
+    /** Runs on the server's scheduler: heartbeats, then promotes or stops this phone's copies. */
     fun watch() {
         val ha = cfg.haApps
         if (ha.isEmpty()) return
         val c = cluster() ?: return restoreStopped(ha)
         // No other phone has ever been paired: a single phone keeps running everything.
         if (c.state.peers().isEmpty()) return restoreStopped(ha)
-        val ids = onlineIds(probe = true)
-        if (ids.isEmpty()) return restoreStopped(ha)
+
+        exchangeTerms(c)
+        val (selfId, members) = memberList(probe = true) ?: return
+        val mode = mode(members.size)
         val stopped = cfg.haStopped.toMutableSet()
         var changed = false
+
         for (id in ha) {
             val app = apps.catalog.firstOrNull { it.id == id } ?: continue
+            val d = decision(id, members, mode, single = false, selfId = selfId)
+            if (d.term > cfg.haTerm(id)) cfg.setHaTerm(id, d.term)
+            if (cfg.haOwner(id) != d.owner) cfg.setHaOwner(id, d.owner)
+
+            val isOwner = d.owner == selfId
             val installed = apps.isInstalled(app)
             val enabled = !cfg.isDisabled(id)
-            val owner = HaCore.isOwner(ids, cfg.haPrimary[id], c.state.id)
-            when (HaCore.action(owner, cfg.haSingleActive, installed, enabled, id in stopped)) {
+            when (HaCore.action(isOwner, cfg.haSingleActive, installed, enabled, id in stopped)) {
                 HaCore.Action.START -> {
                     if (!enabled) cfg.setDisabled(id, false)
                     if (stopped.remove(id)) cfg.haStopped = stopped

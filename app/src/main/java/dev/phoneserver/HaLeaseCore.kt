@@ -37,7 +37,14 @@ object HaLeaseCore {
         val heldTerm: Long,
         val mode: Mode = Mode.AUTOMATIC,
         /** The last term the witness granted for this app; 0 when there is no witness. */
-        val witnessTerm: Long = 0L
+        val witnessTerm: Long = 0L,
+        /** The owner this phone last stored; a change is what moves the term forward. */
+        val currentOwner: String? = null,
+        /**
+         * Whether the primary is allowed to take the app back. A phone that just came back is not
+         * ready until it has the current term and a verified copy of the data.
+         */
+        val primaryReady: Boolean = true
     )
 
     data class Decision(
@@ -111,16 +118,48 @@ object HaLeaseCore {
                 "no majority: ${healthy.size} of $needed phone(s) answer", healthy.size, needed)
         }
 
+        val candidate = if (primaryHealthy) primary else healthy.minOrNull()
+        if (candidate == null) {
+            return Decision(null, input.heldTerm, "none", "no healthy phone", healthy.size, needed)
+        }
+
+        // A returning primary only takes the app back once it has the current term and its copy is
+        // verified, so the cluster never serves older data on the phone that was down.
+        if (candidate == primary && !input.primaryReady) {
+            val keeper = listOfNotNull(input.currentOwner)
+                .firstOrNull { it in healthy && it != primary }
+                ?: healthy.filter { it != primary }.minOrNull()
+                ?: return Decision(null, input.heldTerm, "none",
+                    "primary is catching up, nobody else can serve", healthy.size, needed)
+            val role = if (keeper == self) "promoted" else "follower"
+            return Decision(keeper, input.heldTerm, role,
+                "primary is catching up, $keeper keeps the app", healthy.size, needed)
+        }
+
         if (primaryHealthy) {
             val role = if (primary == self) "primary" else "follower"
-            return Decision(primary, input.heldTerm, role, "primary phone answers", healthy.size, needed)
+            return Decision(primary, moving(input, primary, primary), role,
+                if (input.currentOwner == primary) "primary phone answers" else "primary is back, $primary takes over",
+                healthy.size, needed)
         }
 
         val owner = healthy.minOrNull()
             ?: return Decision(null, input.heldTerm, "none", "no healthy phone", healthy.size, needed)
-        val term = if (input.witnessTerm > input.heldTerm) input.witnessTerm else input.heldTerm + 1
+        val term = moving(input, owner, primary)
         val role = if (owner == self) "promoted" else "follower"
         val reason = if (reachable) "primary is down, $owner takes over" else "witness granted term $term"
         return Decision(owner, term, role, reason, healthy.size, needed)
+    }
+
+    /**
+     * The term a new owner takes: unchanged while the same phone keeps the app, one higher when
+     * ownership moves, or the witness's term when it granted a newer one. Seeing the chosen
+     * primary for the first time is not a handover, so it does not bump the term.
+     */
+    private fun moving(input: Input, owner: String, primary: String): Long = when {
+        owner == input.currentOwner -> input.heldTerm
+        input.currentOwner == null && owner == primary -> input.heldTerm
+        input.witnessTerm > input.heldTerm -> input.witnessTerm
+        else -> input.heldTerm + 1
     }
 }

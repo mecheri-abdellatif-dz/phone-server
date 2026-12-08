@@ -150,4 +150,48 @@ class HaLeaseCoreTest {
         assertEquals(1, d.term)
         assertTrue(d.quorum)
     }
+
+    @Test fun theTermMovesOnlyWhenOwnershipMoves() {
+        val first = HaLeaseCore.decide(HaLeaseCore.Input("a", "b", members("a" to true, "b" to true, "c" to true), 4))
+        assertEquals(4, first.term)
+        val repeated = HaLeaseCore.decide(HaLeaseCore.Input("a", "b", members("a" to true, "b" to true, "c" to true), 4,
+            currentOwner = "b"))
+        assertEquals(4, repeated.term)
+        val takeover = HaLeaseCore.decide(HaLeaseCore.Input("a", "b", members("a" to true, "b" to false, "c" to true), 4,
+            currentOwner = "b"))
+        assertEquals(5, takeover.term)
+        assertEquals("a", takeover.owner)
+        val handover = HaLeaseCore.decide(HaLeaseCore.Input("a", "b", members("a" to true, "b" to true, "c" to true), 5,
+            currentOwner = "a"))
+        assertEquals("b", handover.owner)
+        assertEquals(6, handover.term)
+    }
+
+    @Test fun aReturningPrimaryWaitsUntilItIsReady() {
+        val catchingUp = HaLeaseCore.decide(HaLeaseCore.Input(
+            "a", "b", members("a" to true, "b" to true, "c" to true), 6,
+            currentOwner = "a", primaryReady = false
+        ))
+        assertEquals("a", catchingUp.owner)
+        assertEquals(6, catchingUp.term)
+        assertEquals("promoted", catchingUp.role)
+        assertTrue(catchingUp.reason.contains("catching up"))
+
+        val ready = HaLeaseCore.decide(HaLeaseCore.Input(
+            "a", "b", members("a" to true, "b" to true, "c" to true), 6,
+            currentOwner = "a", primaryReady = true
+        ))
+        assertEquals("b", ready.owner)
+        assertEquals(7, ready.term)
+    }
+
+    @Test fun aPromotedOwnerKeepsTheSameTermWhileItServes() {
+        val promoted = HaLeaseCore.decide(HaLeaseCore.Input("a", "b", members("a" to true, "b" to false, "c" to true), 6,
+            currentOwner = "b"))
+        assertEquals("a", promoted.owner)
+        assertEquals(7, promoted.term)
+        val again = HaLeaseCore.decide(HaLeaseCore.Input("a", "b", members("a" to true, "b" to false, "c" to true), 7,
+            currentOwner = "a"))
+        assertEquals(7, again.term)
+    }
 }

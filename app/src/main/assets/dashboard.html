@@ -4388,25 +4388,40 @@ async function renderHa() {
   try { s = await api('ha'); } catch { box.classList.add('hidden'); return; }
   box.classList.toggle('hidden', !s.inCluster);
   if (!s.inCluster) return;
-  $('#clHaStatus').textContent = `${s.members} ${dt('ha.status.online', 'phones online')} · ${dt('ha.status.body', 'Each highly-available app runs on its primary phone and moves to the next online phone if that one goes offline.')}`;
-  $('#clHaSingle').innerHTML = `<div class="conn-row" style="border-bottom:0;padding-bottom:0">
+  const modeLabel = s.mode === 'manual' ? dt('ha.mode.manual', 'Manual (two phones)')
+    : s.mode === 'witness' ? dt('ha.mode.witness', 'Witness')
+    : dt('ha.mode.auto', 'Automatic (three or more phones)');
+  $('#clHaStatus').textContent = `${s.members}/${s.known || s.members} ${dt('ha.status.online', 'phones online')} · ${modeLabel} · ${dt('ha.quorum.label', 'majority')} ${s.quorum}`;
+  $('#clHaSingle').innerHTML = `<div class="conn-row">
     <div class="grow"><b>${esc(dt('ha.single.title', 'Only one active copy'))}</b><div class="hint">${s.singleActive
       ? esc(dt('ha.single.on', 'On: follower phones stop their copy, so only the leader serves the app. A brief outage happens during failover.'))
       : esc(dt('ha.single.off', 'Off: a follower keeps its copy running and the leader is promoted after a failover. Nothing is stopped.'))}</div></div>
-    <button class="btn sm ${s.singleActive ? 'danger' : ''}" data-act="haSingle" data-on="${s.singleActive ? '0' : '1'}">${esc(s.singleActive ? dt('ha.single.disable', 'Turn off') : dt('ha.single.enable', 'Turn on'))}</button></div>`;
+    <button class="btn sm ${s.singleActive ? 'danger' : ''}" data-act="haSingle" data-on="${s.singleActive ? '0' : '1'}">${esc(s.singleActive ? dt('ha.single.disable', 'Turn off') : dt('ha.single.enable', 'Turn on'))}</button></div>
+  <div class="conn-row" style="border-bottom:0;padding-bottom:0">
+    <div class="grow"><b>${esc(dt('ha.mode.label', 'Failover'))}</b><div class="hint">${esc(dt('ha.mode.hint', 'Automatic failover needs a majority: three phones or more. With two phones a promotion waits for you.'))}</div></div>
+    <select data-change="haMode" aria-label="${esc(dt('ha.mode.label', 'Failover'))}">
+      <option value="auto" ${s.mode !== 'manual' ? 'selected' : ''}>${esc(dt('ha.mode.auto', 'Automatic (three or more phones)'))}</option>
+      <option value="manual" ${s.mode === 'manual' ? 'selected' : ''}>${esc(dt('ha.mode.manual', 'Manual (two phones)'))}</option>
+    </select>
+    <label class="hint">${esc(dt('ha.failAfter.label', 'Fail after (seconds)'))}
+      <input type="number" min="15" max="300" step="15" value="${Number(s.failAfter) || 45}" data-change="haFailAfter" aria-label="${esc(dt('ha.failAfter.label', 'Fail after (seconds)'))}"></label></div>`;
   let apps = [];
   try { apps = (await api('modules')).apps.filter(a => a.installed); } catch (_) {}
   const ha = new Map((s.apps || []).map(a => [a.id, a]));
   const phones = [selfPhone(), ...((cluster?.members) || [])];
   const role = a => a.role === 'primary' ? dt('ha.role.primary', 'Primary on this phone')
+    : a.role === 'promoted' ? dt('ha.promoted', 'Took over while the primary was offline')
     : a.role === 'follower' ? dt('ha.role.follower', 'Follower: takes over if the primary is offline')
     : dt('ha.role.off', 'No phone online right now');
+  const detail = a => [`${dt('ha.term', 'term')} ${a.term ?? 0}`,
+    a.quorum === false ? `${dt('ha.waiting', 'Waiting for a majority')}: ${a.healthy ?? 0}/${a.needed ?? 0}` : '']
+    .filter(Boolean).join(' · ');
   $('#clHaApps').innerHTML = apps.map(a => {
     const h = ha.get(a.id), on = !!h;
     const options = [`<option value="">${esc(dt('ha.primary.auto', 'Automatic (first online phone)'))}</option>`,
       ...phones.map(p => `<option value="${esc(p.id || '')}" ${h?.primary === p.id ? 'selected' : ''}>${esc(p.name)}${p.id === s.selfId ? ` (${esc(dt('ha.node.this', 'this phone'))})` : ''}</option>`)];
     return `<div class="card pad"><div class="row"><div class="grow"><b>${esc(a.name)}</b>
-      <div class="hint">${esc(on ? role(h) : dt('ha.role.local', 'Runs on this phone only'))}</div></div>
+      <div class="hint">${esc(on ? `${role(h)} · ${detail(h)}` : dt('ha.role.local', 'Runs on this phone only'))}</div></div>
       <button class="btn sm ${on ? 'danger' : ''}" data-act="toggleHa" data-id="${esc(a.id)}" data-on="${on ? '0' : '1'}">${esc(on ? dt('ha.stop', 'Stop HA') : dt('ha.make', 'Make HA'))}</button></div>
       ${on ? `<label class="hint ha-primary">${esc(dt('ha.primary.label', 'Runs on'))}
         <select data-change="haPrimary" data-id="${esc(a.id)}" aria-label="${esc(dt('ha.primary.label', 'Runs on'))}">${options.join('')}</select></label>` : ''}</div>`;
@@ -4924,6 +4939,13 @@ const ACT = {
       await api('ha', {method: 'POST', body: {id: b.dataset.id, primary: b.value}});
       toast(dt('ha.primary.toast', 'Primary phone saved')); renderHa();
     } catch (e) { toast(e.message, true); }
+  },
+  async haMode(b) {
+    try { await api('ha', {method: 'POST', body: {failover: b.value}}); toast(dt('ha.mode.saved', 'Failover mode saved')); renderHa(); } catch (e) { toast(e.message, true); }
+  },
+  async haFailAfter(b) {
+    const seconds = Math.max(15, Math.min(300, Number(b.value) || 45));
+    try { await api('ha', {method: 'POST', body: {failAfter: seconds}}); toast(dt('ha.failAfter.saved', 'Failover timing saved')); renderHa(); } catch (e) { toast(e.message, true); }
   },
   async haSingle(b) {
     const on = b.dataset.on === '1';
