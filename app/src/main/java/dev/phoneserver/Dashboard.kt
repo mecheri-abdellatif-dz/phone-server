@@ -358,8 +358,11 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 else if (body.has("primary")) {
                     // One phone owns each HA app; every member stores the same choice.
                     cfg.setHaPrimary(id, body.optString("primary").ifEmpty { null })
+                    // A move or a promotion carries a newer term; adopting it fences the old owner.
+                    val term = body.optLong("term", 0)
+                    if (term > cfg.haTerm(id)) cfg.setHaTerm(id, term)
                     if (r.peer == null) broadcastHa(JSONObject().put("id", id)
-                        .put("primary", cfg.haPrimary[id] ?: ""))
+                        .put("primary", cfg.haPrimary[id] ?: "").put("term", term))
                     runCatching { Ha(ctx, cfg, apps).watch() }
                     Response.json(Ha(ctx, cfg, apps).status())
                 } else {

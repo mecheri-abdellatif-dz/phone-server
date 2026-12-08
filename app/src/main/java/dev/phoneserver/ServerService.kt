@@ -602,6 +602,21 @@ class ServerService : Service() {
             cfg.setDisabled(app.id, false)
             restartNow()
             Jobs.line("${app.name} now runs on this phone")
+            // A move is a deliberate handover: this phone becomes the HA primary and the term moves
+            // forward, so the phone we copied from cannot take the app back on its next watch.
+            if (app.id in cfg.haApps) {
+                val selfId = cluster?.state?.id.orEmpty()
+                if (selfId.isNotEmpty()) {
+                    cfg.setHaPrimary(app.id, selfId)
+                    cfg.setHaTerm(app.id, cfg.haTerm(app.id) + 1)
+                    cfg.setHaOwner(app.id, selfId)
+                    val note = org.json.JSONObject().put("id", app.id).put("primary", selfId).put("term", cfg.haTerm(app.id))
+                    for (p in cluster?.state?.peers().orEmpty()) {
+                        runCatching { cluster?.peerJson(p, "POST", "/api/ha", note, readTimeoutMs = 8000) }
+                    }
+                    Jobs.line("${app.name} is highly available here now")
+                }
+            }
             if (removeSource) {
                 // Never empty a library another app on that phone still uses.
                 val deleteLibrary = library && (size.optJSONArray("sharedWith")?.length() ?: 0) == 0
