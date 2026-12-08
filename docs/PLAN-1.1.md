@@ -6,9 +6,12 @@ code, not a wish list: every section names the files, APIs and tests that change
 - **Product name:** Phone Server. **Maintainer:** Mecheri Abdellatif. **Original author:** Sudipta
   Goswami. One spelling and one credit everywhere (Android, dashboard, site, README, notifications,
   About, APK metadata).
-- **Two releases:** **1.1 “Clarity”** (navigation, Direct Share, phone control, AI/MCP, Dock,
-  design system, guides) and **1.2 “Continuity”** (real HA, replication, hot migration). Shipping
-  both in one release would delay the HA work and make rollback harder.
+- **One release:** **1.1** ships navigation and the design system, Direct Share 2.0, the Phone
+  Control Center, real HA with replication and hot migration, AI/MCP with OmniRoute, Dock 2.0 and
+  the unified guides. Chosen by the maintainer on 8 December 2026; the phases in §10 keep the work
+  reviewable even though it all ships once.
+- **Topology:** three phones, automatic failover with a real quorum. Two-phone clusters stay
+  manual or use the optional witness; the UI never claims automatic failover it cannot guarantee.
 
 ---
 
@@ -233,7 +236,7 @@ shown disabled with the reason, never silently ignored.
 
 ---
 
-## 6. Real HA, replication and hot migration (1.2)
+## 6. Real HA, replication and hot migration (1.1)
 
 > **Honesty first:** two phones alone cannot guarantee split-brain-free automatic failover. The
 > product must offer a witness (a third phone or a small external endpoint) or require manual
@@ -382,7 +385,7 @@ burn-in and wake check.
 
 ---
 
-## 9. Unified guides and onboarding (1.1–1.3)
+## 9. Unified guides and onboarding (1.1)
 
 ### 9.1 One schema
 
@@ -422,7 +425,10 @@ site pages generated from the same content so they cannot drift.
 
 ## 10. Work breakdown and acceptance
 
-### Release 1.1 “Clarity” (target: 4–6 weeks)
+All phases ship in one **1.1** release. Phase A lands first because Phase B's HA screens use the new
+shell and tokens; each phase is a reviewable series of commits with its own tests.
+
+### Phase A — interface, control, share, AI (ships in 1.1)
 
 | Work | Files | Acceptance |
 | --- | --- | --- |
@@ -434,7 +440,7 @@ site pages generated from the same content so they cannot drift.
 | Dock 2.0 | `DockCore.kt`, `DockScreen.kt`, `DockFaces.kt`, `DockSettings.kt` | Tile library, layouts, preview, no dock network calls |
 | Guides framework + onboarding | new `GuideCore.kt`, assets, dashboard/Android renderers | Schema tests, progress, first-run wizard, 3 languages |
 
-### Release 1.2 “Continuity” (target: 4–6 weeks)
+### Phase B — HA engine (ships in the same 1.1)
 
 | Work | Files | Acceptance |
 | --- | --- | --- |
@@ -445,7 +451,7 @@ site pages generated from the same content so they cannot drift.
 | HA UI + guides + MCP tools | `dashboard.html`, `apps.json`, `Mcp` | Per-app policy, sync/migrate/test, timeline, docs |
 | Two-phone/three-node acceptance | device + Node harness | Documented RTO/RPO; no split-brain in partition tests |
 
-### Release 1.3 (polish)
+### Phase C — polish (still 1.1)
 
 Full Arabic site/guides, accessibility audit, performance regression suite, store-ready metadata,
 and any remaining device checks.
@@ -482,23 +488,24 @@ No claim of “verified” without a device run; the Notes ledger records exactl
 
 ---
 
-## 13. Decisions needed from the maintainer
+## 13. Decisions (8 December 2026)
 
-1. **HA topology:** 2 phones (manual/witness) or 3 phones (automatic quorum)? Is a witness
-   endpoint acceptable?
-2. **HA apps:** which must migrate data first (Home Assistant, Immich, Gitea, Vaultwarden,
-   databases)? Which are media-only?
-3. **Direct Share fallback:** is a one-time HTTP upload link acceptable when P2P fails, or must
-   transfers stay strictly peer-to-peer?
-4. **Phone control depth:** is Shizuku available on the target phone? Is Device Owner possible on
-   a spare/reset phone for silent actions?
-5. **Release split:** ship 1.1 (UI/control/share/AI) first and 1.2 (HA), or hold everything for one
-   release?
-6. **OmniRoute:** self-hosted URL or hosted API? Do you have the endpoint/key to preset it?
-7. **Design direction:** which reference feels right (e.g. Linear/Notion calm, or denser
-   operations console)? Preferred accent colour.
+Accepted by the maintainer:
 
-Until these are answered, the defaults in this plan are: 3-node automatic HA with witness
-fallback, manual for 2 nodes; Direct Share with explicit fallback link; Shizuku-assisted phone
-control with honest limits; two releases; OmniRoute as an optional provider; calm professional
-light/dark with a blue-green accent.
+| # | Decision | Consequence in the plan |
+| --- | --- | --- |
+| 1 | **Three phones, automatic HA** | Quorum is real: a promotion needs `floor(n/2)+1` healthy members. Two-node clusters fall back to manual or witness and say so in the UI. |
+| 2 | **One release (1.1)** | Every phase in §10 ships together; Phase A lands first and Phase B builds on the new shell. No separate 1.2 tag. |
+| 3 | **Explicit one-time link fallback** | When ICE fails after 15 s, the transfer offers a clearly labelled one-time upload/download link that expires, and the file is deleted when the room closes. Never a silent upload. |
+| 4 | **Calm default plus compact density** | Professional Light, Dark, OLED, Midnight, Forest and Paper themes on one token set, with a Comfortable default and a Compact switch on the same 4/8 px grid. |
+| 5 | **OmniRoute as a preset only** | The card ships the OpenAI-compatible preset with `/v1/models` discovery and a health check; the user enters the base URL and key. No endpoint or key is bundled. |
+
+Still needed before those specific screens are finished:
+
+1. **HA apps:** which must migrate data first (Home Assistant, Immich, Gitea, Vaultwarden,
+   databases) and which only need a media path. Default until answered: Home Assistant = database
+   snapshot, Gitea/Vaultwarden = config + data, Jellyfin/Immich = media path.
+2. **Phone control depth:** whether Shizuku is granted on the main phone, and whether a spare phone
+   can be reset for Device Owner. Default: Shizuku-assisted with an honest fallback; Device Owner
+   stays optional.
+3. **Third phone:** which device joins as the third member and whether it stays on power.
