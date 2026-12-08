@@ -57,6 +57,48 @@ is checked; the 1.0.15 ledger below stays as it is.
 - **Fix:** planned as PLAN-1.1 §7 — provider presets including OmniRoute with `/v1/models` discovery and health, an ordered `local → provider → router` chain with per-task overrides, a usage/cost/latency view and a resumable model download manager; for MCP a read/write/destructive permission matrix per token and client, a tool test console with redacted output, per-client limits and copy-ready configs for Claude Desktop, Cursor, VS Code and opencode.
 - **Status:** Open - tracked as a roadmap item; OmniRoute is not implemented yet.
 
+### The server stops when the screen turns off on vivo
+
+- **Report:** «the app phone server stoped when screen off in vivo !!!»
+- **Cause:** vivo's Funtouch OS suspends background apps aggressively; a foreground service alone is not enough without the OEM's autostart/background-activity allowance, and a `JobScheduler` watchdog can be deferred for a long time in Doze.
+- **Fix:** planned for 1.1 — request the battery-optimisation exemption from the Phone control page with an explanation, open the exact vivo/OEM autostart and background-activity screens when they exist, and back the watchdog with an alarm that still fires in Doze, without holding a permanent wake lock.
+- **Status:** Open - reproduced only by the maintainer's report so far; it needs the vivo phone to verify.
+
+### The icon did not change
+
+- **Report:** «and icon not changed» and later «build better icon and set MA in it mecheri abdellatif».
+- **Cause:** the first PNG render drew in a 256-unit space on a canvas sized for the target, so the phone was clipped and off-centre; the launcher vector and favicon still carried the old Homedroid house.
+- **Fix:** the renderer now always draws in the 256-unit space and resizes at the end. The new mark is the maintainer's **MA** monogram inside the phone that serves, in a blue-to-teal gradient on a dark rounded square: `app/src/main/assets/favicon.svg`, `res/drawable/ic_launcher_fg.xml`, `launcher_bg`, and the four `site/img` PNGs from `tools/marketing/render-icon.py`.
+- **Status:** Fixed - needs device check: the PNGs are regenerated and visually checked; the launcher icon changes only when the new APK is installed.
+
+### Phone Server Desktop was forgotten, and needs offline downloads
+
+- **Report:** «do you know that you forget about phone server desktop» and «must ofre desktop intalation unclude in phone server "offline download" for each version».
+- **Cause:** the 1.1 work has been phone- and dashboard-only; the desktop app has its own version and release assets, and neither the dashboard nor the site offers the installer for each published version as an explicit offline download.
+- **Fix:** planned for 1.1 — the dashboard gets a Desktop card that names the user's platform and links the matching offline installer with its SHA-256, the site lists the desktop assets for every release, and the desktop windows are included in the recaptured screenshots.
+- **Status:** Open - tracked as a roadmap item.
+
+### HA must stay per app, with a professional cluster dashboard
+
+- **Report:** «for ha only selected models or apps to be HA not all of them» and «add a better interface for HA controle and a best dashbord that contain more info real time network tools ... profesionel dashbord for HA cluster».
+- **Cause:** HA is opt-in per app already, but the panel does not say what each app replicates or how healthy the members are, and there is no live view of heartbeats, leases and failovers.
+- **Fix:** planned for 1.1 — per-app replication policy and failover settings, member cards with heartbeat age, RTT, version and health, quorum/witness state, per-app owner/term/sync/RPO, a lease and failover timeline, Sync/Migrate/Fail over/Rollback actions, and the network tools beside them.
+- **Status:** Open - the lease and heartbeat work from this release is the base; the dashboard is still to build.
+
+### IPCam needs media deletion and a better gallery
+
+- **Report:** «add solution or button to delet vedios and photo in ipcam "and make a better galerry».
+- **Cause:** the camera page records but gives no way to remove a clip or a photo, and the list is not a gallery.
+- **Fix:** planned for 1.1 — thumbnails, preview, multi-select and confirmed delete for one or many items, with free-space information and an empty state, plus the API to delete safely inside the camera directory only.
+- **Status:** Open - tracked as a roadmap item.
+
+### Every service needs a name, and AdGuard DHCP must really work
+
+- **Report:** «إضافة أسماء نطاقات شامل لجميع الخدمات و المكونات بطريقة تسمح بالوصول بسهولة باستخدام الشبكات المحلية او tailscale . و Adguard home و أن امكن توفير حل دمج خدمة DHCP او تفعيلها في Adguard home المهم خدمة تعمل».
+- **Cause:** names exist only for the tailnet devices and named LAN devices that the 15-minute AdGuard sync publishes; individual modules have no stable hostname of their own, and nothing in the dashboard manages AdGuard's DHCP server. On unrooted Android, binding the DHCP port 67 is the hard constraint.
+- **Fix:** planned for 1.1 — generate and publish a stable name per installed module and service, one Addresses page that lists them with copy and reachability, and DHCP settings in the dashboard with an explicit privileged-port check plus the router-DHCP alternative when the phone cannot bind 67.
+- **Status:** Open - tracked as roadmap items; DHCP is only called working once a client gets a lease.
+
 ## 1.0.15 — 8 December 2026
 
 ### The server does not come back correctly after a reboot

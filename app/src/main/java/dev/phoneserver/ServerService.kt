@@ -158,6 +158,9 @@ class ServerService : Service() {
         DockLauncher.register(this)
         Jobs.onActiveChanged = { ServerPower.setJobActive(it) }
         ServerPower.start(this)
+        // Re-arm the keepalive on every start: the alarm is one-shot, and an OEM that kills the
+        // process would otherwise disarm the only thing that brings the server back.
+        if (Config(this).autostart) runCatching { BootWatchdog.schedule(this) }
         worker.execute(::launch)
         dashboard = Dashboard(this).also {
             try {

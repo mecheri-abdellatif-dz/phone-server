@@ -262,6 +262,21 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             r.method == "POST" && seg == listOf("power", "apply") -> Response.json(Power.apply(ctx, r.json().optString("profile")))
             r.method == "GET" && seg == listOf("power", "apps") -> Response.json(Power.apps(ctx))
             r.method == "GET" && seg == listOf("phone", "apps") -> Response.json(Power.installedApps(ctx))
+            r.method == "GET" && seg == listOf("phone", "battery") -> Response.json(JSONObject()
+                .put("exempt", Power.batteryExempt(ctx))
+                .put("manufacturer", android.os.Build.MANUFACTURER)
+                .put("model", android.os.Build.MODEL)
+                .put("autostart", cfg.autostart)
+                .put("screens", Power.oemScreens(ctx)))
+            r.method == "POST" && seg == listOf("phone", "battery") -> {
+                val body = r.json()
+                val message = when (body.optString("action")) {
+                    "exempt" -> Power.askBatteryExemption(ctx)
+                    "open" -> Power.openOemScreen(ctx, body.optString("id"))
+                    else -> "Unknown action"
+                }
+                Response.json(JSONObject().put("message", message))
+            }
             r.method == "POST" && seg == listOf("power", "usage") -> Response.json(JSONObject().put("ok", true).put("message", Power.askUsageAccess(ctx)))
             r.method == "POST" && seg == listOf("power", "app") ->
                 r.json().let { b -> Power.act(ctx, b.optString("package"), b.optString("action"))?.let { Response.error(409, it) } ?: Response.ok() }

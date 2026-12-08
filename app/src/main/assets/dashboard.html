@@ -1444,6 +1444,8 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       </div>
       <h2 data-i18n="phone.power">Battery &amp; performance</h2>
       <div class="card pad ipcam-stack" id="powerBox"><div class="hint" data-i18n="phone.loading">Loading power profiles…</div></div>
+      <h2 data-i18n="phone.keepalive">Keep the server running</h2>
+      <div class="card pad ipcam-stack" id="batteryBox"><div class="hint" data-i18n="phone.batteryLoading">Checking background restrictions…</div></div>
       <h2 data-i18n="phone.apps">Apps on this phone</h2>
       <div class="card pad ipcam-stack" id="appCtlBox"><div class="hint" data-i18n="phone.appsLoading">Reading installed apps…</div></div>
       <h2 data-i18n="phone.optional">Optional access</h2>
@@ -4939,6 +4941,12 @@ const ACT = {
       await api('ha', {method: 'POST', body: {id: b.dataset.id, primary: b.value}});
       toast(dt('ha.primary.toast', 'Primary phone saved')); renderHa();
     } catch (e) { toast(e.message, true); }
+  },
+  async batteryExempt() {
+    try { const r = await api('phone/battery', {method: 'POST', body: {action: 'exempt'}}); toast(r.message || dt('phone.battery.posted', 'Posted a notification on the phone')); renderBattery(); } catch (e) { toast(e.message, true); }
+  },
+  async batteryOpen(b) {
+    try { const r = await api('phone/battery', {method: 'POST', body: {action: 'open', id: b.dataset.id}}); toast(r.message || dt('phone.battery.posted', 'Posted a notification on the phone')); } catch (e) { toast(e.message, true); }
   },
   async haMode(b) {
     try { await api('ha', {method: 'POST', body: {failover: b.value}}); toast(dt('ha.mode.saved', 'Failover mode saved')); renderHa(); } catch (e) { toast(e.message, true); }
@@ -8701,6 +8709,19 @@ async function renderConnections(known) {
 }
 
 /** Phone control → Battery: the four profiles and the server's real lock state. */
+/** Keeps the server alive with the screen off: Android's exemption plus the OEM's own switches. */
+async function renderBattery() {
+  const box = $('#batteryBox'); if (!box) return;
+  let s;
+  try { s = await api('phone/battery'); } catch (e) { box.innerHTML = `<div class="hint">${esc(e.message)}</div>`; return; }
+  box.innerHTML = `<div class="conn-row"><div class="grow"><b>${esc(dt('phone.battery.title', 'Background running'))}</b>
+    <div class="hint">${esc(s.exempt ? dt('phone.battery.exempt', 'Android will not optimise this app away.')
+      : dt('phone.battery.notExempt', 'Android may stop the server to save battery, especially with the screen off.'))}</div></div>
+    <button class="btn sm ${s.exempt ? '' : 'primary'}" data-act="batteryExempt">${esc(dt('phone.battery.allow', 'Allow background running'))}</button></div>
+  <div class="hint">${esc(dt('phone.battery.hint', 'On vivo, MIUI, ColorOS and similar skins also allow autostart and background activity for Phone Server. Each button posts a notification on the phone; tap it to open that screen.'))}</div>
+  <div class="row wrap">${(s.screens || []).map(sc => `<button class="btn sm" data-act="batteryOpen" data-id="${esc(sc.id)}">${esc(sc.label)}</button>`).join('')}</div>`;
+}
+
 async function renderPower() {
   const box = $('#powerBox');
   if (!box) return;
@@ -8991,7 +9012,7 @@ async function adminAction(action, s) {
 
 /** Phone control: power, installed apps and the optional access in one category. */
 async function renderPhone() {
-  await Promise.all([renderPower(), renderAppControl(), renderAdmin(), renderShizuku()]);
+  await Promise.all([renderPower(), renderAppControl(), renderAdmin(), renderShizuku(), renderBattery()]);
 }
 
 // Each Settings tab loads only what it shows: opening Appearance never checks for updates.

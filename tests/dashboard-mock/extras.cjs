@@ -852,6 +852,16 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
     return false;
   }
   if (area === 'phone') {
+    if (rest[0] === 'battery') {
+      if (method === 'GET') return send(res, {exempt: false, manufacturer: 'vivo', model: 'V2230', autostart: true,
+        screens: [{id: 'vivo-startup', label: 'vivo: background start-up'},
+          {id: 'battery-list', label: 'Android battery optimisation'}, {id: 'app-details', label: 'App info'}]});
+      if (method === 'POST') {
+        if (b.action === 'exempt') return send(res, {message: 'Posted a notification on the phone: allow Phone Server to ignore battery optimisation.'});
+        if (b.action === 'open') return send(res, {message: `Posted a notification on the phone: open ${b.id}`});
+        fail(400, 'Unknown action');
+      }
+    }
     if (rest[0] === 'apps' && method === 'GET') return send(res, {access: true, count: 4, apps: [
       {name: 'Chrome', package: 'com.android.chrome', ms: 4320000, time: '1 h 12 min', system: false},
       {name: 'Phone Server', package: 'dev.phoneserver', ms: 1080000, time: '18 min', system: false},
