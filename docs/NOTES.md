@@ -33,9 +33,15 @@ the reports behind them and for anything that is not a feature.
   catalog, and the new dashboard copy in English, Arabic and Portuguese. Each guard has a JVM
   test (`PhoneAdminCoreTest`, `McpCoreTest`, `HaCoreTest`, `AppsTest`) and the dashboard keys are
   parity-checked in `tests/dashboard-redesign.test.cjs`.
-- **Status:** Fixed — needs device check: the APK installs over 1.0.13, the administrator card
-  reports the real state, and tokens can be created and revoked, but activating the administrator
-  (system dialog), its three actions and the two-phone HA failover still need the phones.
+- **Status:** Fixed — needs device check: the release APK and administrator activation are verified,
+  and a project token was created, used and revoked on the phone. The three administrator actions
+  and the two-phone HA failover still need the phones.
+- **Device check (8 Dec 2026, 1.0.14):** `/api/update` reports version `1.0.14`, code `10014`,
+  state `idle`, latest `1.0.14`; `/api/status` reports `running: true`. `/api/phone/admin` reports
+  `active: true`, `owner: false`, with lock, wipe and password reset available. A temporary token
+  for `phone-server` listed exactly the seven project tools; `get_status` was refused as
+  `Unknown tool`, and revoke left the token list empty. HA reports no cluster, so failover remains
+  untested.
 
 ### Dashboard HTML was double-encoded while editing
 
@@ -78,6 +84,9 @@ the reports behind them and for anything that is not a feature.
   (Android 14). On battery, screen on, **Balanced**, `power_status.server` returned `held: false`,
   `wakeLock: false`, `wifiLock: false`, `charging: false`; CPU load fell to 0.0% and CPU temperature
   from 66.4 °C to 56.8 °C. Charging, a running job, **Ultimate** and the 24-hour trace remain.
+- **Device check (8 Dec 2026, 1.0.14):** on battery at 70%, screen on, **Balanced**, no job or
+  backup, `/api/power` again returned `server.held: false`, `wakeLock: false`, `wifiLock: false`,
+  `wifiMode: "full"`, with reason `screen on, on battery`. The 24-hour `batterystats` trace remains.
 
 ### Keep a notebook of faults and notes
 
