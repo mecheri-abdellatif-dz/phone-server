@@ -3,6 +3,7 @@
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
 
@@ -244,6 +245,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             seg.firstOrNull() == "domains" -> domains.handle(r, seg.drop(1))
             seg.firstOrNull() == "firewall" -> firewall.handle(r, seg.drop(1))
             seg.firstOrNull() == "ui" && seg.getOrNull(1) == "prefs" -> uiPrefs.handle(r, seg.drop(2))
+            seg.firstOrNull() == "vault" -> vaultRoute(r, seg.drop(1))
             r.method == "GET" && seg == listOf("status") -> Response.json(status())
             // Everything the overview shows, in one request instead of four.
             r.method == "GET" && seg == listOf("overview") -> Response.json(
@@ -1196,6 +1198,34 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 ?: Response.error(409, "Enable IPCam camera and microphone access in the phone app first")
         }
         return Response.error(404, "No such IPCam endpoint")
+    }
+
+    private fun vaultRoute(r: Request, seg: List<String>): Response = when {
+        r.method == "GET" && seg.isEmpty() -> Response.json(JSONObject().put("entries", JSONArray(vault.entries())))
+        r.method == "GET" && seg == listOf("count") -> Response.json(JSONObject().put("count", vault.count))
+        r.method == "POST" && seg == listOf("entries") -> {
+            val body = r.json()
+            val id = body.optString("id").takeIf { it.isNotBlank() } ?: return Response.error(400, "Missing id")
+            val module = body.optString("module")
+            val label = body.optString("label")
+            val username = body.optString("username")
+            val password = body.optString("password").takeIf { it.isNotBlank() } ?: return Response.error(400, "Missing password")
+            vault.set(id, module, label, username, password)
+            Response.json(JSONObject().put("saved", true))
+        }
+        r.method == "DELETE" && seg.size == 1 && seg[0] == "entries" -> {
+            val body = r.json()
+            val id = body.optString("id").takeIf { it.isNotBlank() } ?: return Response.error(400, "Missing id")
+            vault.delete(id)
+            Response.json(JSONObject().put("deleted", true))
+        }
+        r.method == "POST" && seg == listOf("reveal") -> {
+            val body = r.json()
+            val id = body.optString("id").takeIf { it.isNotBlank() } ?: return Response.error(400, "Missing id")
+            val password = vault.reveal(id) ?: return Response.error(404, "Entry not found")
+            Response.json(JSONObject().put("password", password))
+        }
+        else -> Response.error(404, "No such vault endpoint")
     }
 
     private fun createDeploy(r: Request): Response {
