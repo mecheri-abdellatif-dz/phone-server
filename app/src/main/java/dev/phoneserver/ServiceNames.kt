@@ -10,12 +10,18 @@ import java.io.File
  * never something a status poll does, because it talks to AdGuard Home over HTTP.
  */
 object ServiceNames {
-    fun services(ctx: Context, apps: Apps, cfg: Config): List<ServiceNamesCore.Service> {
+    fun services(ctx: Context, apps: Apps, cfg: Config, deploys: Deploys): List<ServiceNamesCore.Service> {
         val out = ArrayList<ServiceNamesCore.Service>()
         out += ServiceNamesCore.builtins(cfg.dashboardPort)
         for (app in apps.catalog) {
             if (!apps.isInstalled(app) || app.port !in 1..65535) continue
             out += ServiceNamesCore.service(app.id, app.name, app.port)
+        }
+        // Add deployments
+        for (d in deploys.all()) {
+            if (d.port in 1..65535) {
+                out += ServiceNamesCore.service(d.id, d.name, d.port)
+            }
         }
         return out.distinctBy { it.host }
     }
@@ -35,15 +41,15 @@ object ServiceNames {
     fun adguardReady(paths: Paths): Boolean =
         File(paths.root, "alpine/var/lib/adguardhome/.initial-password").isFile
 
-    fun publish(ctx: Context, paths: Paths, apps: Apps, cfg: Config): Int {
+    fun publish(ctx: Context, paths: Paths, apps: Apps, cfg: Config, deploys: Deploys): Int {
         val ips = addresses(ctx, paths, cfg)
         if (ips.isEmpty()) return 0
-        return AdGuardClients.publish(paths, services(ctx, apps, cfg).associate { it.host to ips })
+        return AdGuardClients.publish(paths, services(ctx, apps, cfg, deploys).associate { it.host to ips })
     }
 
-    fun json(ctx: Context, paths: Paths, apps: Apps, cfg: Config): JSONObject = JSONObject()
+    fun json(ctx: Context, paths: Paths, apps: Apps, cfg: Config, deploys: Deploys): JSONObject = JSONObject()
         .put("zone", ServiceNamesCore.ZONE)
         .put("adguard", adguardReady(paths))
         .put("addresses", JSONArray(addresses(ctx, paths, cfg)))
-        .put("services", JSONArray().apply { services(ctx, apps, cfg).forEach { put(it.json()) } })
+        .put("services", JSONArray().apply { services(ctx, apps, cfg, deploys).forEach { put(it.json()) } })
 }
