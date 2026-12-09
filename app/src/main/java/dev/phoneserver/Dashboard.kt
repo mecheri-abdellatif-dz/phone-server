@@ -41,6 +41,8 @@ class Dashboard(private val ctx: Context) {
     private val ddns = Ddns(ctx)
     private val uiPrefs = UiPrefs(java.io.File(paths.root, "ui-prefs.json"))
 private val directShare = DirectShare(lanNetworks = ::shareNetworks)
+    private val vault = CredentialVault(ctx)
+    private val sharesApi by lazy { SharesApi(ctx, cluster, ::apiBase, ::authorized) }
     // DNS-over-HTTPS bound to loopback only: Tailscale Serve is the only way in, with its
     // .ts.net certificate terminating TLS in front of it.
     private val doh = Http(Doh.PORT, threads = 4, bindAddress = java.net.InetAddress.getLoopbackAddress(), handler = Doh::route)
@@ -94,6 +96,9 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         if (!firewall.allows(r)) return Response.error(403, "This address is blocked by the dashboard firewall")
         if (r.path == DirectShare.API || r.path.startsWith("${DirectShare.API}/")) {
             return directShare.handle(r) { authorized(r) }
+        }
+        if (r.path.startsWith("/api/shares/")) {
+            return sharesApi.handle(r)
         }
         if (r.method == "GET") when (r.path) {
             "/share", "/share/" -> return Response(200, sharePage, "text/html; charset=utf-8", DirectShare.PAGE_HEADERS)
@@ -206,8 +211,8 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     }
 
     private val pageRaw by lazy { ctx.assets.open("dashboard.html").use { it.readBytes() } }
-    private val sharePage by lazy { ctx.assets.open("direct-share.html").use { it.readBytes() } }
-    private val shareScript by lazy { ctx.assets.open("direct-share.js").use { it.readBytes() } }
+    private val sharePage by lazy { ctx.assets.open("shares.html").use { it.readBytes() } }
+    private val shareScript by lazy { ctx.assets.open("shares.js").use { it.readBytes() } }
     private val pageGzip by lazy {
         java.io.ByteArrayOutputStream().also { out -> java.util.zip.GZIPOutputStream(out).use { it.write(pageRaw) } }.toByteArray()
     }
@@ -459,6 +464,12 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
 
     private fun passwordMatches(given: String) = cfg.dashboardPassword.let { pw ->
         pw.isNotEmpty() && MessageDigest.isEqual(given.toByteArray(), pw.toByteArray())
+    }
+
+    private fun apiBase(r: Request): String {
+        val scheme = if (r.headers["x-forwarded-proto"]?.startsWith("https") == true) "https" else "http"
+        val host = r.headers["host"] ?: "localhost:8800"
+        return "$scheme://$host"
     }
 
     // --- views --------------------------------------------------------------------------
