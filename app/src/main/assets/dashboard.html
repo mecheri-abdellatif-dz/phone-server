@@ -4387,6 +4387,8 @@ function memberCard(m) {
       <div><b>${gb(s.storageFreeMb)} GB</b><span>storage free</span></div>
       <div><b>${ago(s.uptime)}</b><span>up</span></div></div>` : `<div class="notice">${icon('alert')}<span>${esc(m.error || 'Not answering')}</span></div>`;
   const mismatch = s && s.version !== cluster.self.version;
+  const rttDisplay = h.rtt ? `${h.rtt} ms` : '—';
+  const lastSeenDisplay = h.since || '—';
   return `<div class="card mod member ${h.state === 'down' ? 'opacity-50' : ''}">
     <div class="mod-head"><div class="avatar" style="background:${h.state === 'online' ? '#137035' : h.state === 'suspect' ? '#a84b08' : '#6b7280'}">${icon('cluster')}</div>
       <div class="grow"><div class="title ellipsis">${esc(m.name)}</div>
@@ -4394,6 +4396,7 @@ function memberCard(m) {
       <button class="btn ghost sm danger" data-act="removeNode" data-id="${esc(m.id)}" data-name="${esc(m.name)}">${icon('trash')}</button></div>
     <div class="hint">${esc(m.model)} · <span class="mono">${esc(m.address || 'address unknown')}</span>${s ? ` · Phone Server ${esc(s.version)}` : ''}</div>
     <div class="hint mono">${h.since}</div>
+    <div class="hint mono">RTT: ${rttDisplay} · Last seen: ${lastSeenDisplay}</div>
     ${stats}
     ${mismatch ? `<div class="notice">${icon('alert')}<span>Runs a different version than this phone (${esc(cluster.self.version)}). Update both to keep everything working.</span></div>` : ''}
     <div class="mod-foot">
@@ -4469,7 +4472,18 @@ async function renderHa() {
       <option value="manual" ${s.mode === 'manual' ? 'selected' : ''}>${esc(dt('ha.mode.manual', 'Manual (two phones)'))}</option>
     </select>
     <label class="hint">${esc(dt('ha.failAfter.label', 'Fail after (seconds)'))}
-      <input type="number" min="15" max="300" step="15" value="${Number(s.failAfter) || 45}" data-change="haFailAfter" aria-label="${esc(dt('ha.failAfter.label', 'Fail after (seconds)'))}"></label></div>`;
+      <input type="number" min="15" max="300" step="15" value="${Number(s.failAfter) || 45}" data-change="haFailAfter" aria-label="${esc(dt('ha.failAfter.label', 'Fail after (seconds)'))}"></label>
+    <label class="hint">${esc(dt('ha.witness.label', 'Witness'))}
+      <select data-change="haWitness" aria-label="${esc(dt('ha.witness.label', 'Witness'))}">
+        <option value="none" ${s.witness === 'none' ? 'selected' : ''}>${esc(dt('ha.witness.none', 'None'))}</option>
+        <option value="static" ${s.witness === 'static' ? 'selected' : ''}>${esc(dt('ha.witness.static', 'Static (configured phone)'))}</option>
+        <option value="dynamic" ${s.witness === 'dynamic' ? 'selected' : ''}>${esc(dt('ha.witness.dynamic', 'Dynamic (any online phone)'))}</option>
+      </select>
+      ${s.witness === 'static' ? `<label class="hint" style="margin-top:8px">${esc(dt('ha.witness.staticPhone', 'Static witness phone'))}
+        <select data-change="haWitnessPhone" aria-label="${esc(dt('ha.witness.staticPhone', 'Static witness phone'))}">
+          <option value="">${esc(dt('ha.witness.selectPhone', 'Select a phone'))}</option>
+          ${phones.filter(p => p.id !== s.selfId).map(p => `<option value="${esc(p.id)}" ${s.witnessPhone === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
+        </select></label>` : ''}</div>`;
   let apps = [];
   try { apps = (await api('modules')).apps.filter(a => a.installed); } catch (_) {}
   const ha = new Map((s.apps || []).map(a => [a.id, a]));
@@ -5071,6 +5085,12 @@ const ACT = {
   async haFailAfter(b) {
     const seconds = Math.max(15, Math.min(300, Number(b.value) || 45));
     try { await api('ha', {method: 'POST', body: {failAfter: seconds}}); toast(dt('ha.failAfter.saved', 'Failover timing saved')); renderHa(); } catch (e) { toast(e.message, true); }
+  },
+  async haWitness(b) {
+    try { await api('ha', {method: 'POST', body: {witness: b.value}}); toast(dt('ha.witness.saved', 'Witness mode saved')); renderHa(); } catch (e) { toast(e.message, true); }
+  },
+  async haWitnessPhone(b) {
+    try { await api('ha', {method: 'POST', body: {witnessPhone: b.value}}); toast(dt('ha.witnessPhone.saved', 'Witness phone saved')); renderHa(); } catch (e) { toast(e.message, true); }
   },
   async haSync(b) {
     try { await api('ha', {method: 'POST', body: {id: b.dataset.id, sync: 1}}); toast(dt('ha.app.syncSent', 'Sync sent to the other phones')); renderHa(); } catch (e) { toast(e.message, true); }
