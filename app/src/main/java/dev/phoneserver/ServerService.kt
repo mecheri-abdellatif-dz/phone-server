@@ -39,6 +39,7 @@ class ServerService : Service() {
         private const val EXTRA_DELETE_LIBRARY = "deleteLibrary"
         private const val EXTRA_DEPLOY = "deploy"
         private const val ACTION_MOVE = "dev.phoneserver.MOVE"
+private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
         private const val EXTRA_KIND = "kind"
         private const val EXTRA_FROM = "from"
         private const val AUTO_DEPLOY_MINUTES = 5L
@@ -250,6 +251,10 @@ class ServerService : Service() {
             ACTION_RESTORE -> {
                 val path = intent.getStringExtra(EXTRA_BACKUP) ?: return START_STICKY
                 installer.execute { runRestoreJob(path) }
+            }
+            ACTION_KEEPALIVE -> {
+                // Re-arm the boot watchdog alarm to keep the server alive
+                if (Config(this).autostart) runCatching { BootWatchdog.schedule(this) }
             }
         }
         return START_STICKY
@@ -703,12 +708,22 @@ class ServerService : Service() {
         )
         val notification = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat)
-            .setContentTitle("Homedroid server running")
+            .setContentTitle("Phone Server running")
+            .setContentText("Tap to open dashboard")
             .setContentIntent(open)
             .setOngoing(true)
+            .addAction(Notification.Action.Builder(
+                android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_stat),
+                "Keep alive",
+                PendingIntent.getService(this, 0, Intent(this, ServerService::class.java).setAction(ACTION_KEEPALIVE), PendingIntent.FLAG_IMMUTABLE)
+            ).build())
+            .setOngoing(true)
             .build()
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        val fgType = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC or ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+        else if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+        else 0
+        if (fgType != 0) {
+            startForeground(NOTIFICATION_ID, notification, fgType)
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
