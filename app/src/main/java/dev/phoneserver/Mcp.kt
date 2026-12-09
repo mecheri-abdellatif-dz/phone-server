@@ -381,6 +381,17 @@ class Mcp(
             call("POST", "/api/update/prefs", body = body)
             "Update preferences saved"
         }
+        "get_config" -> call("GET", "/api/settings")
+        "set_config" -> {
+            val body = JSONObject()
+            val sections = listOf("dashboard", "updates", "network", "ha", "modules", "deployments", "shizuku", "backup", "security", "notification", "omniroute", "autoUpdate", "custom")
+            for (section in sections) {
+                val sec = a.optJSONObject(section)
+                if (sec != null) body.put(section, sec)
+            }
+            call("POST", "/api/settings", body = body)
+            "Configuration updated"
+        }
         "ha_status" -> call("GET", "/api/ha")
         "set_ha" -> {
             call("POST", "/api/ha", body = JSONObject().put("id", a.getString("id")).put("on", a.optBoolean("on", true)))

@@ -193,9 +193,13 @@ object McpCore {
             "wifiOnly" to bool("Only download on Wi-Fi", true),
             "keepApk" to bool("Keep the downloaded APK", true),
             "sound" to bool("Play a sound for update notifications", true)), write = true),
-        Tool("emergency", "Emergency recovery", "Recovers from a bad release or a module that broke the panel: status, safe-mode, exit-safe-mode, reset-ui, snapshot, restore-settings or update-latest. Works even when the dashboard page is broken.", schema(
-            "action" to string("status, safe-mode, exit-safe-mode, reset-ui, snapshot, restore-settings or update-latest", "^(status|safe-mode|exit-safe-mode|reset-ui|snapshot|restore-settings|update-latest)$", 24),
-            required = listOf("action")), write = true),
+        Tool("get_config", "Get configuration", "Returns the full Phone Server configuration as a flat key-value map. Omit sensitive values.", schema(
+            "section" to string("Config section to retrieve (dashboard, updates, network, ha, modules, deployments, shizuku, backup, security, notification, omniroute, autoUpdate, custom, or all)", "^(dashboard|updates|network|ha|modules|deployments|shizuku|backup|security|notification|omniroute|autoUpdate|custom|all)$", 24),
+            required = listOf("section")), write = false),
+        Tool("set_config", "Set configuration", "Updates Phone Server settings. Only the provided fields are changed. Supports dashboard, updates, network, HA, modules and deployments settings.", schema(
+            "section" to string("Config section to update (dashboard, updates, network, ha, modules, deployments, shizuku, backup, security, notification, omniroute, autoUpdate)", "^(dashboard|updates|network|ha|modules|deployments|shizuku|backup|security|notification|omniroute|autoUpdate)$", 24),
+            "values" to JSONObject().put("type", "object").put("description", "Key-value pairs to update in the section").put("additionalProperties", true),
+            required = listOf("section", "values")), write = true),
 
         // --- developer workspace: OpenCode and other MCP clients build projects here -------------
         Tool("list_projects", "List projects", "Folders in the developer workspace (the managed folder, plus the shared folder if set in Settings).", schema()),

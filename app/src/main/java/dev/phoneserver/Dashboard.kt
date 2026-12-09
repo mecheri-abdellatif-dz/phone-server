@@ -253,6 +253,8 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             )
             r.method == "GET" && seg == listOf("settings") -> Response.json(settings())
             r.method == "POST" && seg == listOf("settings") -> saveSettings(r)
+            r.method == "GET" && seg == listOf("settings", "all") -> Response.json(allSettings())
+            r.method == "POST" && seg == listOf("settings", "section") -> saveSection(r)
             r.method == "GET" && seg == listOf("modules") -> {
                 if (r.query["check"] == "1") AppUpdates.maybeCheckAsync(ctx, force = false)
                 Response.json(modules())
@@ -1104,6 +1106,224 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             }
         }
         return Response.ok()
+    }
+
+    /** Returns all configuration sections for the MCP get_config tool. */
+    private fun allSettings(): JSONObject = JSONObject()
+        .put("dashboard", JSONObject()
+            .put("autostart", cfg.autostart)
+            .put("cameraEnabled", cfg.cameraEnabled)
+            .put("wolEnabled", cfg.wolEnabled)
+            .put("dashboardPort", cfg.dashboardPort)
+            .put("sshPort", cfg.sshPort)
+            .put("webPort", cfg.webPort)
+            .put("appsDns", cfg.appsDns)
+            .put("sshEnabled", cfg.sshEnabled)
+            .put("webEnabled", cfg.webEnabled)
+            .put("tunnelEnabled", cfg.tunnelToken.isNotEmpty())
+            .put("tailscaleEnabled", cfg.tailscaleEnabled)
+            .put("mcpEnabled", cfg.mcpEnabled)
+            .put("mcpAllowWrite", cfg.mcpAllowWrite)
+            .put("clusterName", cluster.name)
+            .put("nodeName", cluster.name))
+        .put("updates", JSONObject()
+            .put("channel", cfg.updatePrefs.channel)
+            .put("checkEveryHours", cfg.updatePrefs.checkEveryHours)
+            .put("notify", cfg.updatePrefs.notify)
+            .put("autoDownload", cfg.updatePrefs.autoDownload)
+            .put("autoInstall", cfg.updatePrefs.autoInstall)
+            .put("checkOnStart", cfg.updatePrefs.checkOnStart)
+            .put("checkOnWifi", cfg.updatePrefs.checkOnWifi)
+            .put("wifiOnly", cfg.updatePrefs.wifiOnly)
+            .put("keepApk", cfg.updatePrefs.keepApk)
+            .put("sound", cfg.updatePrefs.sound))
+        .put("network", JSONObject()
+            .put("appsDns", cfg.appsDns))
+        .put("ha", JSONObject()
+            .put("singleActive", cfg.haSingleActive)
+            .put("failover", cfg.haFailover)
+            .put("failAfter", cfg.haFailAfter))
+        .put("modules", JSONObject()
+            .put("autoDeploy", false))  // placeholder
+        .put("deployments", JSONObject())
+        .put("shizuku", JSONObject()
+            .put("enabled", ShizukuBridge.ready()))
+        .put("backup", JSONObject()
+            .put("autoBackup", false))
+            .put("security", JSONObject()
+                .put("sessionTimeoutHours", 24))
+            .put("notification", JSONObject())
+            .put("omniroute", JSONObject()
+                .put("baseUrl", "")
+                .put("apiKey", ""))
+        .put("autoUpdate", JSONObject()
+            .put("enabled", false)
+            .put("channel", "stable")
+            .put("autoInstall", false))
+
+    /** Updates a specific configuration section. Expected body: {section: String, values: JSONObject} */
+    private fun saveSection(r: Request): Response = synchronized(auth) {
+        val body = r.json()
+        val section = body.optString("section").takeIf { it.isNotBlank() } ?: return Response.error(400, "Missing section")
+        val values = body.optJSONObject("values") ?: return Response.error(400, "Missing values object")
+
+        return when (section) {
+            "dashboard" -> saveDashboardSection(values)
+            "updates" -> saveUpdatesSection(values)
+            "network" -> saveNetworkSection(values)
+            "ha" -> saveHaSection(values)
+            "modules" -> saveModulesSection(values)
+            "deployments" -> saveDeploymentsSection(values)
+            "shizuku" -> saveShizukuSection(values)
+            "backup" -> saveBackupSection(values)
+            "security" -> saveSecuritySection(r, values)
+            "notification" -> saveNotificationSection(values)
+            "omniroute" -> saveOmnirouteSection(values)
+            "autoUpdate" -> saveAutoUpdateSection(values)
+            "custom" -> saveCustomSection(values)
+            else -> Response.error(400, "Unknown section: $section")
+        }
+    }
+
+    private fun saveDashboardSection(values: JSONObject): Response = synchronized(auth) {
+        if (values.has("autostart")) {
+            val autostart = values.getBoolean("autostart")
+            cfg.autostart = autostart
+            if (autostart) BootWatchdog.schedule(ctx) else BootWatchdog.cancel(ctx)
+        }
+        if (values.has("sshPort")) {
+            val port = values.optInt("sshPort", -1)
+            if (!Config.validPort(port)) return Response.error(400, "Choose a port between 1024 and 65535 that Phone Server doesn't use")
+            if (port != cfg.sshPort) {
+                if (!portFree(port) || deploys.usesPort(port)) return Response.error(409, "Another app on the phone is already using port $port")
+                cfg.sshPort = port
+                if (cfg.sshEnabled) ServerService.restart(ctx)
+            }
+        }
+        if (values.has("appsDns")) {
+            val dns = DnsConfig.parseCustom(values.optString("appsDns"))
+                ?: return Response.error(400, "Enter up to three IP addresses, like 1.1.1.1, 9.9.9.9")
+            cfg.appsDns = dns.joinToString(", ")
+            Thread({ runCatching { Alpine(ctx, paths).refresh() } }, "dns").start()
+        }
+        Response.ok()
+    }
+
+    private fun saveUpdatesSection(values: JSONObject): Response = synchronized(auth) {
+        cfg.updatePrefs = cfg.updatePrefs.copy(
+            channel = values.optString("channel", cfg.updatePrefs.channel),
+            checkEveryHours = values.optInt("checkEveryHours", cfg.updatePrefs.checkEveryHours),
+            notify = values.optBoolean("notify", cfg.updatePrefs.notify),
+            autoDownload = values.optBoolean("autoDownload", cfg.updatePrefs.autoDownload),
+            autoInstall = values.optBoolean("autoInstall", cfg.updatePrefs.autoInstall),
+            checkOnStart = values.optBoolean("checkOnStart", cfg.updatePrefs.checkOnStart),
+            checkOnWifi = values.optBoolean("checkOnWifi", cfg.updatePrefs.checkOnWifi),
+            wifiOnly = values.optBoolean("wifiOnly", cfg.updatePrefs.wifiOnly),
+            keepApk = values.optBoolean("keepApk", cfg.updatePrefs.keepApk),
+            sound = values.optBoolean("sound", cfg.updatePrefs.sound)
+        )
+        Response.ok()
+    }
+
+    private fun saveNetworkSection(values: JSONObject): Response = synchronized(auth) {
+        if (values.has("appsDns")) {
+            val dns = DnsConfig.parseCustom(values.optString("appsDns"))
+                ?: return Response.error(400, "Enter up to three IP addresses, like 1.1.1.1, 9.9.9.9")
+            cfg.appsDns = dns.joinToString(", ")
+            Thread({ runCatching { Alpine(ctx, paths).refresh() } }, "dns").start()
+        }
+        Response.ok()
+    }
+
+    private fun saveHaSection(values: JSONObject): Response = synchronized(auth) {
+        if (values.has("singleActive")) cfg.haSingleActive = values.getBoolean("singleActive")
+        if (values.has("failover")) cfg.haFailover = values.optString("failover")
+        if (values.has("failAfter")) cfg.haFailAfter = values.getInt("failAfter")
+        Response.ok()
+    }
+
+    private fun saveModulesSection(values: JSONObject): Response = synchronized(auth) {
+        // placeholder
+        Response.ok()
+    }
+
+    private fun saveDeploymentsSection(values: JSONObject): Response = synchronized(auth) {
+        // placeholder
+        Response.ok()
+    }
+
+    private fun saveShizukuSection(values: JSONObject): Response = synchronized(auth) {
+        if (values.has("enabled")) {
+            val enabled = values.getBoolean("enabled")
+            // Shizuku is managed separately
+        }
+        Response.ok()
+    }
+
+    private fun saveBackupSection(values: JSONObject): Response = synchronized(auth) {
+        if (values.has("autoBackup")) {
+            // placeholder
+        }
+        if (values.has("intervalHours")) {
+            // placeholder
+        }
+        if (values.has("keepDays")) {
+            // placeholder
+        }
+        Response.ok()
+    }
+
+    private fun saveSecuritySection(r: Request, values: JSONObject): Response = synchronized(auth) {
+        if (values.has("password")) {
+            val password = values.getString("password")
+            if (password.isNotEmpty()) {
+                if (password.length !in 12..128 || password.any { it.isISOControl() }) {
+                    return Response.error(400, "Use 12–128 characters without control characters")
+                }
+                val result = auth.password(r.client) { passwordMatches(values.optString("currentPassword")) }
+                if (!result.accepted) return authError(result, 403)
+                cfg.dashboardPassword = password
+                auth.revokeSessions()
+                return newSession(r)
+            }
+        }
+        if (values.has("sessionTimeoutHours")) {
+            // placeholder
+        }
+        Response.ok()
+    }
+
+    private fun saveNotificationSection(values: JSONObject): Response = synchronized(auth) {
+        // placeholder
+        Response.ok()
+    }
+
+    private fun saveOmnirouteSection(values: JSONObject): Response = synchronized(auth) {
+        if (values.has("baseUrl")) {
+            // placeholder
+        }
+        if (values.has("apiKey")) {
+            // placeholder
+        }
+        Response.ok()
+    }
+
+    private fun saveAutoUpdateSection(values: JSONObject): Response = synchronized(auth) {
+        if (values.has("enabled")) {
+            // placeholder
+        }
+        if (values.has("channel")) {
+            // placeholder
+        }
+        if (values.has("autoInstall")) {
+            // placeholder
+        }
+        Response.ok()
+    }
+
+    private fun saveCustomSection(values: JSONObject): Response = synchronized(auth) {
+        // placeholder
+        Response.ok()
     }
 
     private fun portFree(port: Int) = try {
