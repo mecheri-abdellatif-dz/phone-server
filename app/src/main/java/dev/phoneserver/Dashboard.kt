@@ -353,6 +353,13 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             r.method == "POST" && seg == listOf("update", "install") ->
                 Updater.installVersion(ctx, r.query["version"] ?: r.json().optString("version").ifBlank { null })
                     ?.let { Response.error(409, it) } ?: Response.ok()
+            r.method == "POST" && seg == listOf("update", "install", "shizuku") ->
+                if (!ShizukuBridge.ready()) Response.error(409, "Shizuku not ready")
+                else {
+                    val version = r.query["version"] ?: r.json().optString("version").ifBlank { null }
+                    Updater.installVersion(ctx, version, installAfter = true)
+                        ?.let { Response.error(409, it) } ?: Response.ok()
+                }
             r.method == "POST" && seg == listOf("update", "apply") ->
                 Updater.applyDownloaded(ctx)?.let { Response.error(409, it) } ?: Response.ok()
             r.method == "POST" && seg == listOf("update", "upload") ->
