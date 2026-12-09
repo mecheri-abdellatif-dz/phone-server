@@ -23,8 +23,10 @@ import javax.crypto.spec.SecretKeySpec
 object Runtimes {
     class Runtime(val id: String, val install: String, val build: String, val start: String)
 
-    /** Checked in order: the first runtime with one of its files in the project wins. */
+    /** Checked in order: the first runtime with one of its files in the project wins.
+     * Java/Gradle/Maven checked first because many projects have package.json for frontend assets. */
     val RULES = listOf(
+        "java" to listOf("build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts", "pom.xml", "mvnw", "mvnw.cmd", "gradlew", "gradlew.bat"),
         "deno" to listOf("deno.json", "deno.jsonc"),
         "bun" to listOf("bun.lockb", "bun.lock"),
         // Before node: PHP frameworks ship a package.json for their assets.
@@ -101,6 +103,23 @@ object Runtimes {
             "if grep -qs '\"start\"[[:space:]]*:' deno.json deno.jsonc; then exec deno task start; fi; " +
                 "for f in main.ts main.js server.ts mod.ts; do [ -f \$f ] && exec deno run -A \$f; done; " +
                 "echo 'Set a start command for this Deno app' >&2; exit 1",
+        ),
+        Runtime(
+            "java",
+            "command -v java >/dev/null || apk add --no-cache openjdk21\n" +
+            "if [ -f gradlew ]; then chmod +x gradlew; fi\n" +
+            "if [ -f mvnw ]; then chmod +x mvnw; fi\n" +
+            "if [ -f build.gradle ] || [ -f build.gradle.kts ]; then\n" +
+            "  ./gradlew build -x test 2>/dev/null || gradle build -x test\n" +
+            "elif [ -f pom.xml ]; then\n" +
+            "  ./mvnw package -DskipTests 2>/dev/null || mvn package -DskipTests\n" +
+            "fi\n" +
+            "echo 'built'",
+            "",
+            "for f in build/libs/*.jar build/libs/*-all.jar target/*.jar; do\n" +
+            "  [ -f \"${'$'}f\" ] && exec java -jar \"${'$'}f\"\n" +
+            "done\n" +
+            "echo 'No jar found. Set start command or run: java -jar your-app.jar' >&2; exit 1",
         ),
         Runtime("static", "", "", ""),
     )
