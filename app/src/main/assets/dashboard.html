@@ -1453,6 +1453,19 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       <div class="card pad ipcam-stack" id="adminBox"><div class="hint" data-i18n="admin.loading">Checking the device administrator…</div></div>
     </section>
 
+    <section data-view="vault" class="hidden">
+      <div class="page-head">
+        <div class="grow"><h1 data-i18n="vault.title">Credential Vault</h1><div class="sub" data-i18n="vault.sub">Secure storage for all your module passwords and API keys. Protected by biometric authentication.</div></div>
+        <button class="btn ghost sm" type="button" data-act="guide" data-id="vault"><svg class="i"><use href="#i-book"/></svg><span data-i18n="mod.guide">Guide</span></button>
+      </div>
+      <div class="card pad" id="vaultStatus"><div class="hint" data-i18n="vault.loading">Loading vault status…</div></div>
+      <h2 data-i18n="vault.entries">Stored Credentials</h2>
+      <div class="card pad" id="vaultList"><div class="hint" data-i18n="vault.loading">Loading entries…</div></div>
+      <div class="toolbar" style="margin-top:16px">
+        <button class="btn primary" data-act="vaultAdd"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="vault.add">Add Credential</span></button>
+      </div>
+    </section>
+
     <section data-view="cluster" class="hidden">
       <div class="page-head">
         <div class="grow"><h1>Cluster</h1><div class="sub">Several phones, one dashboard. Each phone runs its own modules; manage any of them from here.</div></div>
@@ -5027,6 +5040,25 @@ const ACT = {
     } catch (e) { toast(e.message, true); }
   },
   svcCopy: b => copyText(b.dataset.url || ''),
+  async vaultAdd() {
+    const id = prompt(dt('vault.addIdPrompt', 'Enter a unique ID for this credential:'));
+    if (!id) return;
+    const module = prompt(dt('vault.modulePrompt', 'Module/app name (optional):')) || 'general';
+    const label = prompt(dt('vault.labelPrompt', 'Display label:')) || id;
+    const username = prompt(dt('vault.usernamePrompt', 'Username (optional):')) || '';
+    const password = prompt(dt('vault.passwordPrompt', 'Password:'));
+    if (!password) return;
+    try { await api('vault/entries', {method: 'POST', body: {id, module, label, username, password}}); toast(dt('vault.added', 'Credential added')); renderVault(); } catch (e) { toast(e.message, true); }
+  },
+  async vaultDelete(b) {
+    const id = b.dataset.id;
+    if (!await ask({title: dt('vault.deleteTitle', 'Delete credential'), text: `${dt('vault.deleteText', 'Delete')} ${esc(id)} ${dt('vault.deleteConfirm', '?')}`, confirm: dt('vault.deleteConfirmBtn', 'Delete'), danger: true})) return;
+    try { await api(`vault/entries/${encodeURIComponent(id)}`, {method: 'DELETE', body: {id}}); toast(dt('vault.deleted', 'Credential deleted')); renderVault(); } catch (e) { toast(e.message, true); }
+  },
+  async vaultReveal(b) {
+    const id = b.dataset.id;
+    try { const r = await api('vault/reveal', {method: 'POST', body: {id}}); const pw = r.password; const action = await ask({title: dt('vault.revealTitle', 'Credential revealed'), text: `${dt('vault.revealText', 'Password for')} ${esc(id)}: <code>${esc(pw)}</code>`, confirm: dt('vault.copyBtn', 'Copy'), cancel: dt('vault.doneBtn', 'Done')}); if (action) await navigator.clipboard.writeText(pw).then(() => toast(dt('vault.copied', 'Copied to clipboard'))); } catch (e) { toast(e.message, true); }
+  },
   async batteryExempt() {
     try { const r = await api('phone/battery', {method: 'POST', body: {action: 'exempt'}}); toast(r.message || dt('phone.battery.posted', 'Posted a notification on the phone')); renderBattery(); } catch (e) { toast(e.message, true); }
   },
@@ -9128,6 +9160,37 @@ async function adminAction(action, s) {
 /** Phone control: power, installed apps and the optional access in one category. */
 async function renderPhone() {
   await Promise.all([renderPower(), renderAppControl(), renderAdmin(), renderShizuku(), renderBattery()]);
+}
+
+/** Credential Vault: secure storage for module passwords and API keys. */
+async function renderVault() {
+  const box = $('#vaultList');
+  if (!box) return;
+  try {
+    const data = await api('vault');
+    const entries = data.entries || [];
+    if (!entries.length) {
+      box.innerHTML = `<div class="hint">${dt('vault.empty', 'No credentials stored yet.')}</div>`;
+      return;
+    }
+    box.innerHTML = entries.map(e => `
+      <div class="card pad vault-entry">
+        <div class="grow">
+          <div style="display:flex;align-items:center;gap:8px">
+            <b>${esc(e.label || e.id)}</b>
+            <span class="badge">${esc(e.module || 'general')}</span>
+          </div>
+          <div class="hint">${esc(e.username ? `User: ${e.username}` : dt('vault.noUsername', 'No username'))} · ${dt('vault.updated', 'Updated')} ${new Date(e.updated).toLocaleString()}</div>
+        </div>
+        <div class="row" style="gap:6px">
+          <button class="btn sm" data-act="vaultReveal" data-id="${esc(e.id)}">${icon('eye')}<span class="lbl">${dt('vault.revealText', 'Reveal')}</span></button>
+          <button class="btn ghost sm danger" data-act="vaultDelete" data-id="${esc(e.id)}">${icon('trash')}<span class="lbl">${dt('vault.deleteText', 'Delete')}</span></button>
+        </div>
+      </div>
+    `).join('');
+  } catch (e) {
+    box.innerHTML = `<div class="hint danger">${esc(e.message)}</div>`;
+  }
 }
 
 // Each Settings tab loads only what it shows: opening Appearance never checks for updates.
