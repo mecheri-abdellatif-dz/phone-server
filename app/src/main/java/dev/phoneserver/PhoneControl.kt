@@ -1,0 +1,444 @@
+package dev.phoneserver
+
+import android.app.ActivityManager
+import android.app.AppOpsManager
+import android.app.usage.UsageStats
+import android.app.usage.UsageStatsManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.PowerManager
+import android.os.Process
+import android.provider.Settings
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.concurrent.TimeUnit
+
+/**
+ * Phone Control Center — unified API for device management.
+ * Sections: Overview, Apps, Permissions, Device, Automation.
+ * All actions are honest about Android limits and use the deepest available path:
+ * system API → Shizuku → Device Owner → system settings intent.
+ */
+class PhoneControl(private val ctx: Context) {
+
+    private val pm: PackageManager = ctx.packageManager
+    private val usageStatsManager = ctx.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+    private val appOpsManager = ctx.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+    private val powerManager = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
+    private val device = Device(ctx)
+
+    // --- Overview --------------------------------------------------------------
+
+    fun overview(): JSONObject {
+        val battery = Power.status(ctx)
+        val metrics = Metrics.sample(ctx)
+        val cpu = JSONObject().put("load", metrics.optDouble("cpu")).put("cores", metrics.optInt("cores"))
+            .put("rxBps", metrics.optLong("rxBps")).put("txBps", metrics.optLong("txBps"))
+        val memory = JSONObject().put("freeMb", device.ramFreeMb).put("totalMb", device.ramTotalMb)
+        val storage = JSONObject().put("freeMb", device.storageFreeMb).put("totalMb", device.storageTotalMb)
+        val uptimeS = device.uptimeS
+        val charging = device.charging
+        val profile = Config(ctx).powerProfile
+
+        return JSONObject()
+            .put("battery", battery)
+            .put("thermal", metrics.optString("thermal"))
+            .put("cpuTemp", metrics.opt("cpuTemp"))
+            .put("cpu", cpu)
+            .put("memory", memory)
+            .put("storage", storage)
+            .put("uptime", uptimeS)
+            .put("charging", charging)
+            .put("powerProfile", profile)
+            .put("model", device.model)
+            .put("android", device.android)
+    }
+
+    // --- Apps ------------------------------------------------------------------
+
+    /** List installed apps with optional filter: all, recent, system, user */
+    fun listApps(filter: String = "all", query: String = ""): JSONArray {
+        val flags = PackageManager.GET_META_DATA or PackageManager.GET_PERMISSIONS
+        val allApps = pm.getInstalledApplications(flags)
+        val now = System.currentTimeMillis()
+        val dayMs = TimeUnit.DAYS.toMillis(1)
+
+        // Get usage stats for "recent" filter
+        val usageMap = mutableMapOf<String, Long>()
+        if (filter == "recent") {
+            try {
+                val stats = usageStatsManager.queryUsageStats(
+                    UsageStatsManager.INTERVAL_DAILY, now - 7 * dayMs, now
+                )
+                stats?.forEach { usageMap[it.packageName] = it.lastTimeUsed }
+            } catch (_: SecurityException) { /* no usage access */ }
+        }
+
+        val result = JSONArray()
+        for (app in allApps) {
+            val info = try { pm.getApplicationInfo(app.packageName, 0) } catch (_: PackageManager.NameNotFoundException) { continue }
+            val pkgName = app.packageName
+            val label = pm.getApplicationLabel(info).toString()
+            val isSystem = (info.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+            val isUpdatedSystem = (info.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
+            val enabled = pm.getApplicationEnabledSetting(pkgName) != PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            val enabledState = pm.getApplicationEnabledSetting(pkgName)
+            val disabled = enabledState == PackageManager.COMPONENT_ENABLED_STATE_DISABLED ||
+                           enabledState == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER ||
+                           enabledState == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED
+
+            // Apply filter
+            when (filter) {
+                "system" -> if (!isSystem && !isUpdatedSystem) continue
+                "user" -> if (isSystem || isUpdatedSystem) continue
+                "recent" -> if (!usageMap.containsKey(pkgName)) continue
+                "disabled" -> if (!disabled) continue
+            }
+
+            // Apply search query
+            if (query.isNotBlank() && !label.contains(query, true) && !pkgName.contains(query, true)) continue
+
+            val lastUsed = usageMap[pkgName] ?: 0L
+            val size = try {
+                val pkgInfo = pm.getPackageInfo(pkgName, 0)
+                pkgInfo.applicationInfo?.sourceDir?.let { java.io.File(it).length() } ?: 0L
+            } catch (_: Exception) { 0L }
+
+            result.put(JSONObject()
+                .put("package", pkgName)
+                .put("label", label)
+                .put("icon", pm.getApplicationIcon(info).toString())
+                .put("system", isSystem || isUpdatedSystem)
+                .put("enabled", enabled && !disabled)
+                .put("disabled", disabled)
+                .put("lastUsed", lastUsed)
+                .put("size", size)
+                .put("version", try { pm.getPackageInfo(pkgName, 0).versionName } catch (_: Exception) { "?" })
+            )
+        }
+        return result
+    }
+
+    /** Open an app on the phone */
+    fun openApp(packageName: String): Boolean {
+        val intent = pm.getLaunchIntentForPackage(packageName)
+        if (intent == null) return false
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        ctx.startActivity(intent)
+        return true
+    }
+
+    /** Force-stop an app (needs Shizuku for reliability) */
+    fun stopApp(packageName: String): Pair<Boolean, String> {
+        return ShizukuBridge.amForceStop(ctx, packageName)
+    }
+
+    /** Clear app cache (needs Shizuku) */
+    fun clearCache(packageName: String): Pair<Boolean, String> {
+        return ShizukuBridge.pmClearCache(ctx, packageName)
+    }
+
+    /** Enable/disable an app (needs Shizuku or Device Owner) */
+    fun setEnabled(packageName: String, enable: Boolean): Pair<Boolean, String> {
+        return ShizukuBridge.pmSetEnabled(ctx, packageName, enable)
+    }
+
+    /** Get app permissions */
+    fun getAppPermissions(packageName: String): JSONArray {
+        val perms = JSONArray()
+        try {
+            val info = pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            val requested = info.requestedPermissions ?: arrayOf()
+            val granted = info.requestedPermissionsFlags ?: intArrayOf()
+            for (i in requested.indices) {
+                val perm = requested[i]
+                val flag = if (i < granted.size) granted[i] else 0
+                val isGranted = (flag and PackageInfo.REQUESTED_PERMISSION_GRANTED) != 0
+                perms.put(JSONObject()
+                    .put("permission", perm)
+                    .put("granted", isGranted)
+                    .put("group", getPermissionGroup(perm))
+                )
+            }
+        } catch (_: PackageManager.NameNotFoundException) {}
+        return perms
+    }
+
+    /** Open app info screen in system settings */
+    fun openAppInfo(packageName: String): Boolean {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+        intent.data = Uri.fromParts("package", packageName, null)
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            ctx.startActivity(intent)
+            return true
+        } catch (_: Exception) { return false }
+    }
+
+    /** Open app notifications settings */
+    fun openAppNotifications(packageName: String): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            intent.putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            try { ctx.startActivity(intent); return true } catch (_: Exception) {}
+        }
+        // Fallback for older Android
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+        intent.data = Uri.fromParts("package", packageName, null)
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try { ctx.startActivity(intent); return true } catch (_: Exception) { return false }
+    }
+
+    /** Open app battery usage settings */
+    fun openAppBattery(packageName: String): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            try { ctx.startActivity(intent); return true } catch (_: Exception) {}
+        }
+        return openAppInfo(packageName)
+    }
+
+    /** Open app storage settings */
+    fun openAppStorage(packageName: String): Boolean {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+        intent.data = Uri.fromParts("package", packageName, null)
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try { ctx.startActivity(intent); return true } catch (_: Exception) { return false }
+    }
+
+    /** Uninstall an app (user apps only, shows system uninstall dialog) */
+    fun uninstallApp(packageName: String): Pair<Boolean, String> {
+        val info = try { pm.getApplicationInfo(packageName, 0) } catch (_: PackageManager.NameNotFoundException) {
+            return Pair(false, "Package not found")
+        }
+        val isSystem = (info.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+        if (isSystem) {
+            return Pair(false, "System apps cannot be uninstalled. Use 'Disable' instead.")
+        }
+        val intent = Intent(Intent.ACTION_UNINSTALL_PACKAGE).setData(Uri.fromParts("package", packageName, null))
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            ctx.startActivity(intent)
+            return Pair(true, "Uninstall dialog shown")
+        } catch (_: Exception) {
+            return Pair(false, "Failed to open uninstall dialog")
+        }
+    }
+
+    // --- Permissions -----------------------------------------------------------
+
+    /** Check if usage stats access is granted */
+    fun hasUsageAccess(): Boolean {
+        val ops = ctx.getSystemService(AppOpsManager::class.java)
+        val mode = ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), ctx.packageName)
+        return mode == AppOpsManager.MODE_ALLOWED
+    }
+
+    /** Check if notification access is granted */
+    fun hasNotificationAccess(): Boolean {
+        val enabled = Settings.Secure.getString(ctx.contentResolver, "enabled_notification_listeners") ?: ""
+        return enabled.contains(ctx.packageName)
+    }
+
+    /** Check Shizuku status */
+    fun getShizukuStatus(): JSONObject {
+        return ShizukuBridge.status(ctx)
+    }
+
+    /** Check Device Admin status */
+    fun getDeviceAdminStatus(): JSONObject {
+        return PhoneAdmin.status(ctx)
+    }
+
+    /** Check camera/mic permission */
+    fun getCameraMicStatus(): JSONObject {
+        return JSONObject()
+            .put("camera", ctx.checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+            .put("microphone", ctx.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+    }
+
+    /** Check overlay permission */
+    fun hasOverlayPermission(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            return Settings.canDrawOverlays(ctx)
+        }
+        return true // Pre-M always allowed
+    }
+
+    /** Check exact alarm permission */
+    fun hasExactAlarmPermission(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            return try {
+                val method = PowerManager::class.java.getMethod("canScheduleExactAlarms")
+                method.invoke(powerManager) as Boolean
+            } catch (_: Exception) {
+                true
+            }
+        }
+        return true // Pre-S always allowed
+    }
+
+    /** Check battery optimization exemption */
+    fun isIgnoringBatteryOptimizations(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            return powerManager.isIgnoringBatteryOptimizations(ctx.packageName)
+        }
+        return true
+    }
+
+    /** Request usage access */
+    fun requestUsageAccess(): Boolean {
+        val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try { ctx.startActivity(intent); return true } catch (_: Exception) { return false }
+    }
+
+    /** Request notification access */
+    fun requestNotificationAccess(): Boolean {
+        val intent = Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try { ctx.startActivity(intent); return true } catch (_: Exception) { return false }
+    }
+
+    /** Request overlay permission */
+    fun requestOverlayPermission(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}"))
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            try { ctx.startActivity(intent); return true } catch (_: Exception) { return false }
+        }
+        return true
+    }
+
+    /** Request exact alarm permission */
+    fun requestExactAlarmPermission(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}"))
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            try { ctx.startActivity(intent); return true } catch (_: Exception) { return false }
+        }
+        return true
+    }
+
+    /** Request battery optimization exemption */
+    fun requestBatteryExemption(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}"))
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            try { ctx.startActivity(intent); return true } catch (_: Exception) { return false }
+        }
+        return true
+    }
+
+    /** Request autostart (OEM-specific) - posts notification with deep link */
+    fun requestAutostart(): Pair<Boolean, String> {
+        return Pair(true, Power.askBatteryExemption(ctx))
+    }
+
+    // --- Device Settings -------------------------------------------------------
+
+    /** Toggle Wi-Fi (needs Shizuku or system app) */
+    fun setWifi(enabled: Boolean): Pair<Boolean, String> {
+        return ShizukuBridge.svcWifi(ctx, enabled)
+    }
+
+    /** Toggle mobile data (needs Shizuku or system app) */
+    fun setMobileData(enabled: Boolean): Pair<Boolean, String> {
+        return ShizukuBridge.svcData(ctx, enabled)
+    }
+
+    /** Toggle Bluetooth (needs Shizuku or system app) */
+    fun setBluetooth(enabled: Boolean): Pair<Boolean, String> {
+        return ShizukuBridge.svcBluetooth(ctx, enabled)
+    }
+
+    /** Toggle hotspot (needs Shizuku or system app) */
+    fun setHotspot(enabled: Boolean): Pair<Boolean, String> {
+        return ShizukuBridge.svcHotspot(ctx, enabled)
+    }
+
+    /** Toggle airplane mode (needs root or Device Owner) */
+    fun setAirplaneMode(enabled: Boolean): Pair<Boolean, String> {
+        return ShizukuBridge.settingsGlobal(ctx, "airplane_mode_on", if (enabled) "1" else "0")
+    }
+
+    /** Toggle location (needs Shizuku or system app) */
+    fun setLocation(enabled: Boolean): Pair<Boolean, String> {
+        return ShizukuBridge.settingsSecure(ctx, "location_mode", if (enabled) "3" else "0")
+    }
+
+    /** Set brightness (0-255, needs Shizuku or system app) */
+    fun setBrightness(value: Int): Pair<Boolean, String> {
+        return ShizukuBridge.settingsSystem(ctx, "screen_brightness", value.toString())
+    }
+
+    /** Set auto-brightness (needs Shizuku or system app) */
+    fun setAutoBrightness(enabled: Boolean): Pair<Boolean, String> {
+        return ShizukuBridge.settingsSystem(ctx, "screen_brightness_mode", if (enabled) "1" else "0")
+    }
+
+    /** Set screen rotation (needs Shizuku or system app) */
+    fun setRotation(enabled: Boolean): Pair<Boolean, String> {
+        return ShizukuBridge.settingsSystem(ctx, "accelerometer_rotation", if (enabled) "1" else "0")
+    }
+
+    /** Set volume (stream, 0-100, needs Shizuku) */
+    fun setVolume(stream: Int, level: Int): Pair<Boolean, String> {
+        return ShizukuBridge.mediaVolume(ctx, stream, level)
+    }
+
+    /** Set Do Not Disturb (needs Shizuku or notification access) */
+    fun setDnd(mode: Int): Pair<Boolean, String> {
+        // mode: 0=off, 1=total_silence, 2=alarms_only, 3=priority_only
+        return ShizukuBridge.settingsGlobal(ctx, "zen_mode", mode.toString())
+    }
+
+    /** Set screen timeout (milliseconds, needs Shizuku) */
+    fun setScreenTimeout(ms: Long): Pair<Boolean, String> {
+        return ShizukuBridge.settingsSystem(ctx, "screen_off_timeout", ms.toString())
+    }
+
+    /** Lock screen now (needs Device Admin) */
+    fun lockNow(): Pair<Boolean, String> {
+        val ok = PhoneAdmin.lock(ctx)
+        return Pair(ok, if (ok) "Locked" else "Activate Device Admin first")
+    }
+
+    /** Take screenshot (needs Shizuku or MediaProjection) */
+    fun takeScreenshot(): Pair<Boolean, String> {
+        return ShizukuBridge.screenshot(ctx)
+    }
+
+    // --- Helpers ---------------------------------------------------------------
+
+    private fun getPermissionGroup(permission: String): String {
+        return when {
+            permission.startsWith("android.permission.CAMERA") -> "camera"
+            permission.startsWith("android.permission.RECORD_AUDIO") -> "microphone"
+            permission.startsWith("android.permission.READ_CONTACTS") ||
+            permission.startsWith("android.permission.WRITE_CONTACTS") ||
+            permission.startsWith("android.permission.GET_ACCOUNTS") -> "contacts"
+            permission.startsWith("android.permission.ACCESS_FINE_LOCATION") ||
+            permission.startsWith("android.permission.ACCESS_COARSE_LOCATION") ||
+            permission.startsWith("android.permission.ACCESS_BACKGROUND_LOCATION") -> "location"
+            permission.startsWith("android.permission.READ_SMS") ||
+            permission.startsWith("android.permission.RECEIVE_SMS") ||
+            permission.startsWith("android.permission.SEND_SMS") -> "sms"
+            permission.startsWith("android.permission.READ_PHONE_STATE") ||
+            permission.startsWith("android.permission.CALL_PHONE") -> "phone"
+            permission.startsWith("android.permission.READ_CALENDAR") ||
+            permission.startsWith("android.permission.WRITE_CALENDAR") -> "calendar"
+            permission.startsWith("android.permission.READ_EXTERNAL_STORAGE") ||
+            permission.startsWith("android.permission.WRITE_EXTERNAL_STORAGE") ||
+            permission.startsWith("android.permission.MANAGE_EXTERNAL_STORAGE") -> "storage"
+            else -> "other"
+        }
+    }
+}

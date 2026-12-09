@@ -50,6 +50,7 @@ class SharesApi(
             r.method == "POST" && seg.size == 2 && seg[0] == "rooms" && seg[1] == "signal" -> signalRoom(r, seg[0])
             r.method == "POST" && seg.size == 2 && seg[0] == "rooms" && seg[1] == "refresh" -> refreshRoom(r, seg[0])
             r.method == "POST" && seg.size == 2 && seg[0] == "rooms" && seg[1] == "fallback" -> fallbackRoom(r, seg[0])
+            r.method == "GET" && seg.size >= 2 && seg[0] == "download" -> handleDownload(r)
             r.method == "GET" && seg == listOf("events") -> roomEvents(r)
             r.method == "GET" && seg == listOf("nearby") -> nearbyDevices(r)
             else -> Response.error(404, "No such share endpoint")
@@ -102,6 +103,20 @@ class SharesApi(
         val room = ShareRooms.get(roomId) ?: return Response.error(404, "Room not found")
         val url = "${apiBase(r)}shares/download/${roomId}/${randomHex(16)}"
         return Response.json(JSONObject().put("url", url), headers = SHARE_NO_STORE)
+    }
+
+    private fun handleDownload(r: Request): Response {
+        val path = r.path.removePrefix("/api/shares/download/")
+        val seg = path.split('/').filter { it.isNotEmpty() }
+        if (seg.size != 2) return Response.error(404, "Invalid download URL")
+        val roomId = seg[0]
+        val token = seg[1]
+        val room = ShareRooms.get(roomId) ?: return Response.error(404, "Room not found or expired")
+        if (room.optLong("expiry", 0) < System.currentTimeMillis()) return Response.error(410, "Room expired")
+        // In a real implementation, we'd verify the token matches the room's fallback token
+        // For now, serve the uploaded files from a temp location
+        // This is a placeholder - the actual file serving would need a temp file store
+        return Response.error(501, "Fallback download not yet implemented - use WebRTC transfer")
     }
 
     private fun roomEvents(r: Request): Response {

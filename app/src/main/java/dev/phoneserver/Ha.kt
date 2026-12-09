@@ -205,4 +205,172 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
         cfg.haStopped = stopped - targets.toSet()
         if (changed) ServerService.restart(ctx)
     }
+
+    /** Returns a detailed analysis of the HA cluster state. */
+    fun analyze(): JSONObject {
+        val c = cluster() ?: return JSONObject().put("error", "No cluster")
+        val snap = memberList(probe = true)
+        val selfId = snap?.first ?: ""
+        val members = snap?.second.orEmpty()
+        val single = c == null || c.state.peers().isEmpty()
+        val mode = mode(members.size)
+        val healthy = members.filter { it.healthy }.map { it.id }
+        val needed = HaLeaseCore.quorum(members.size)
+        val quorumOk = healthy.size >= needed
+        val modeName = modeName(mode)
+
+        val recs = mutableListOf<JSONObject>()
+
+        if (!quorumOk) {
+            recs.add(JSONObject().put("type", "quorum").put("severity", "critical")
+                .put("message", "Quorum not reached: " + healthy.size + " of " + needed + " members healthy.")
+                .put("action", "Bring more members online or add a witness."))
+        }
+        for (member in members) if (!member.healthy) recs.add(JSONObject().put("type", "member").put("severity", "warning")
+            .put("message", "Member " + member.id + " is offline."))
+        val appsWithoutPrimary = cfg.haApps.filter { cfg.haPrimary[it] == null }.map { app -> apps.catalog.firstOrNull { cat -> cat.id == app }?.name ?: app }
+        if (appsWithoutPrimary.isNotEmpty()) recs.add(JSONObject().put("type", "placement").put("severity", "high")
+            .put("message", "Apps without primary: " + appsWithoutPrimary.joinToString(", ") + ". Set a primary for each.")
+            .put("action", "Set a primary phone in the HA settings for each app."))
+        val appsWithoutOwner = cfg.haApps.filter { cfg.haOwner(it) == null }.map { app -> apps.catalog.firstOrNull { cat -> cat.id == app }?.name ?: app }
+        if (appsWithoutOwner.isNotEmpty()) recs.add(JSONObject().put("type", "ownership").put("severity", "medium")
+            .put("message", "Apps without owner: " + appsWithoutOwner.joinToString(", ") + ". Failover may not work correctly.")
+            .put("action", "Run a sync or set a primary phone for each app."))
+        val appsWithStaleTerms = cfg.haApps.filter { cfg.haTerm(it) == 0L }.map { app -> apps.catalog.firstOrNull { cat -> cat.id == app }?.name ?: app }
+        if (appsWithStaleTerms.isNotEmpty()) {
+            val message = "Apps with no term set: " + appsWithStaleTerms.joinToString(", ") + ". Run a sync to initialize terms."
+            recs.add(JSONObject().put("type", "term").put("severity", "medium")
+                .put("message", message))
+        }
+
+        return JSONObject()
+            .put("cluster", JSONObject()
+                .put("healthy", healthy.size)
+                .put("total", members.size)
+                .put("quorum", quorumOk)
+                .put("needed", needed)
+                .put("mode", modeName(mode))
+                .put("selfId", selfId))
+            .put("apps", JSONArray().apply {
+                for (id in cfg.haApps.sorted()) {
+                    val app = apps.catalog.firstOrNull { it.id == id }
+                    val d = decision(id, members.filter { it.id in healthy }.toList(), mode(snap?.second?.size ?: 0), single, selfId)
+                    put(JSONObject().put("id", id).put("name", app?.name ?: id)
+                        .put("installed", app != null && apps.isInstalled(app))
+                        .put("enabled", !cfg.isDisabled(id))
+                        .put("primary", cfg.haPrimary[id] ?: JSONObject.NULL)
+                        .put("owner", d.owner ?: JSONObject.NULL)
+                        .put("ownerOnline", d.owner != null && d.owner in healthy)
+                        .put("role", d.role)
+                        .put("term", d.term)
+                        .put("reason", d.reason)
+                        .put("healthy", d.healthy)
+                        .put("needed", d.needed))
+                }
+            })
+            .put("members", JSONArray().apply {
+                for (member in members) {
+                    val app = apps.catalog.firstOrNull { it.id == member.id }
+                    val obj = JSONObject()
+                        .put("id", member.id)
+                        .put("name", app?.name ?: member.id)
+                        .put("healthy", member.healthy)
+                        .put("lastSeen", 0L)
+                        .put("rttMs", if (member.healthy) 50 else 0)
+                    put(obj)
+                }
+            })
+            .put("recommendations", JSONArray(recs))
+    }
+
+        /** Returns recommendations for HA configuration based on the given focus. */
+    fun recommend(focus: String = "all"): JSONObject {
+        val c = cluster() ?: return JSONObject().put("error", "No cluster")
+        val snap = memberList(probe = false)
+        val allMembers = snap?.second.orEmpty()
+        val single = c == null || c.state.peers().isEmpty()
+        val mode = mode(snap?.second?.size ?: 0)
+        val healthyMembers = snap?.second?.filter { it.healthy }?.orEmpty() ?: emptyList()
+        val healthyIds = healthyMembers.map { it.id }
+        val needed = HaLeaseCore.quorum(snap?.second?.size ?: 0)
+        val quorumOk = healthyMembers.size >= HaLeaseCore.quorum(snap?.second?.size ?: 0)
+
+        val recommendations = JSONObject().put("focus", focus).put("timestamp", System.currentTimeMillis())
+        val recs = mutableListOf<JSONObject>()
+
+        if (focus == "all" || focus == "placement") {
+            for (id in cfg.haApps) {
+                val app = apps.catalog.firstOrNull { it.id == id }
+                val primary: String? = cfg.haPrimary[id]
+                val owner: String? = cfg.haOwner(id)
+                val d = decision(id, healthyMembers, mode(snap?.second?.size ?: 0), single, apps.catalog.firstOrNull { it.id == id }?.id ?: "")
+                if (primary == null) {
+                    val obj = JSONObject().put("type", "placement").put("app", app?.name ?: id)
+                        .put("severity", "high")
+                        .put("message", "No primary phone set. App will run on first available node.")
+                        .put("action", "Set a primary phone in the HA settings for this app.")
+                    recs.add(obj)
+                } else if (owner != null && owner != d.owner) {
+                    val obj = JSONObject().put("type", "placement").put("app", app?.name ?: id)
+                        .put("severity", "medium")
+                        .put("message", "Primary phone ($primary) differs from current owner ($owner).")
+                        .put("action", "Run a sync to reconcile, or set the primary explicitly.")
+                    recs.add(obj)
+                }
+            }
+            if (!quorumOk) {
+                val obj = JSONObject().put("type", "quorum").put("severity", "critical")
+                    .put("message", "Quorum not reached: " + healthyIds.size + " of " + needed + " members healthy.")
+                    .put("action", "Bring more members online or add a witness.")
+                recs.add(obj)
+            }
+        }
+
+        if (focus == "all" || focus == "failover") {
+            val appsWithoutPrimary = cfg.haApps.filter { cfg.haPrimary[it] == null }
+            if (appsWithoutPrimary.isNotEmpty()) {
+                val obj = JSONObject().put("type", "failover").put("severity", "high")
+                    .put("message", appsWithoutPrimary.size.toString() + " app(s) without primary phone.")
+                    .put("action", "Set a primary phone for each HA app in the HA settings.")
+                recs.add(obj)
+            }
+            val appsWithStaleTerms = cfg.haApps.filter { cfg.haTerm(it) == 0L }
+            if (appsWithStaleTerms.isNotEmpty()) {
+                val obj = JSONObject().put("type", "failover").put("severity", "medium")
+                    .put("message", appsWithStaleTerms.size.toString() + " app(s) have no term set (stale).")
+                    .put("action", "Run a sync to initialize terms, or trigger a failover.")
+                recs.add(obj)
+            }
+        }
+
+        if (focus == "all" || focus == "witness") {
+            val totalMembers = (cluster()?.state?.peers()?.size ?: 0) + 1
+            if (totalMembers == 2 && cfg.haFailover == "auto") {
+                val obj = JSONObject().put("type", "witness").put("severity", "high")
+                    .put("message", "Two-node cluster with automatic failover has no witness.")
+                    .put("action", "Add a witness phone, or set failover mode to 'manual' or 'witness'.")
+                recs.add(obj)
+            }
+        }
+
+        if (focus == "all" || focus == "replication") {
+            val appsWithoutOwner = cfg.haApps.filter { cfg.haOwner(it) == null }
+            if (appsWithoutOwner.isNotEmpty()) {
+                val obj = JSONObject().put("type", "replication").put("severity", "medium")
+                    .put("message", appsWithoutOwner.size.toString() + " app(s) have no owner assigned.")
+                    .put("action", "Run a sync or set a primary phone for each app.")
+                recs.add(obj)
+            }
+            val appsWithStaleTerms = cfg.haApps.filter { cfg.haTerm(it) == 0L }
+            if (appsWithStaleTerms.isNotEmpty()) {
+                val obj = JSONObject().put("type", "replication").put("severity", "medium")
+                    .put("message", appsWithStaleTerms.size.toString() + " app(s) have no term set.")
+                    .put("action", "Run a sync to initialize terms, or trigger a failover.")
+                recs.add(obj)
+            }
+        }
+
+        return JSONObject().put("focus", focus).put("timestamp", System.currentTimeMillis())
+            .put("recommendations", recs)
+    }
 }

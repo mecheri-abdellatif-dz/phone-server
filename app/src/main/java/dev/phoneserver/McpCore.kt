@@ -200,6 +200,10 @@ object McpCore {
             "section" to string("Config section to update (dashboard, updates, network, ha, modules, deployments, shizuku, backup, security, notification, omniroute, autoUpdate)", "^(dashboard|updates|network|ha|modules|deployments|shizuku|backup|security|notification|omniroute|autoUpdate)$", 24),
             "values" to JSONObject().put("type", "object").put("description", "Key-value pairs to update in the section").put("additionalProperties", true),
             required = listOf("section", "values")), write = true),
+        Tool("ha_analyze", "Analyze HA cluster", "Analyzes the HA cluster health: member status, quorum, app placement, failover readiness, and replication status. Returns a detailed report with recommendations.", schema(), write = false),
+        Tool("ha_recommend", "Recommend HA actions", "Recommends HA actions based on cluster state: optimal app placement, failover policy, witness configuration, and replication settings.", schema(
+            "focus" to string("Focus area: placement, failover, witness, replication, or all", "^(placement|failover|witness|replication|all)$", 16),
+            required = listOf("focus")), write = false),
 
         // --- developer workspace: OpenCode and other MCP clients build projects here -------------
         Tool("list_projects", "List projects", "Folders in the developer workspace (the managed folder, plus the shared folder if set in Settings).", schema()),

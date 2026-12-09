@@ -223,6 +223,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         if (r.path.startsWith("/api/desktop/")) return DesktopLink.get(ctx).api(r)
         if (r.path == "/api/macropads" || r.path.startsWith("/api/macropads/")) return MacroPads.get(ctx).api(r)
         val seg = r.path.removePrefix("/api/").split('/')
+        val phoneControl = PhoneControl(ctx)
         return when {
             r.method == "POST" && seg == listOf("logout") -> {
                 auth.logout(r.cookie(COOKIE))
@@ -319,6 +320,144 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             r.method == "POST" && seg == listOf("shizuku", "grant") ->
                 ShizukuBridge.requestPermission()?.let { Response.error(409, it) } ?: Response.ok()
             r.method == "POST" && seg == listOf("shizuku", "open") -> Response.json(ShizukuBridge.open(ctx))
+
+            // --- Phone Control Center ---
+            r.method == "GET" && seg == listOf("phone", "overview") -> Response.json(phoneControl.overview())
+            r.method == "GET" && seg == listOf("phone", "apps") -> Response.json(phoneControl.listApps(
+                r.query.getOrDefault("filter", "all"),
+                r.query.getOrDefault("query", "")
+            ))
+            r.method == "POST" && seg == listOf("phone", "apps", "open") -> {
+                val body = r.json()
+                val ok = phoneControl.openApp(body.getString("package"))
+                Response.json(JSONObject().put("ok", ok).put("message", if (ok) "Opened" else "No launch intent"))
+            }
+            r.method == "POST" && seg == listOf("phone", "apps", "stop") -> {
+                val body = r.json()
+                phoneControl.stopApp(body.getString("package")).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "apps", "clear-cache") -> {
+                val body = r.json()
+                phoneControl.clearCache(body.getString("package")).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "apps", "enable") -> {
+                val body = r.json()
+                phoneControl.setEnabled(body.getString("package"), true).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "apps", "disable") -> {
+                val body = r.json()
+                phoneControl.setEnabled(body.getString("package"), false).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "GET" && seg == listOf("phone", "apps", "permissions") -> {
+                val pkg = r.query.getOrDefault("package", "")
+                Response.json(phoneControl.getAppPermissions(pkg))
+            }
+            r.method == "POST" && seg == listOf("phone", "apps", "info") -> {
+                val body = r.json()
+                val ok = phoneControl.openAppInfo(body.getString("package"))
+                Response.json(JSONObject().put("ok", ok).put("message", if (ok) "Opened" else "Failed"))
+            }
+            r.method == "POST" && seg == listOf("phone", "apps", "notifications") -> {
+                val body = r.json()
+                val ok = phoneControl.openAppNotifications(body.getString("package"))
+                Response.json(JSONObject().put("ok", ok).put("message", if (ok) "Opened" else "Failed"))
+            }
+            r.method == "POST" && seg == listOf("phone", "apps", "battery") -> {
+                val body = r.json()
+                val ok = phoneControl.openAppBattery(body.getString("package"))
+                Response.json(JSONObject().put("ok", ok).put("message", if (ok) "Opened" else "Failed"))
+            }
+            r.method == "POST" && seg == listOf("phone", "apps", "storage") -> {
+                val body = r.json()
+                val ok = phoneControl.openAppStorage(body.getString("package"))
+                Response.json(JSONObject().put("ok", ok).put("message", if (ok) "Opened" else "Failed"))
+            }
+            r.method == "POST" && seg == listOf("phone", "apps", "uninstall") -> {
+                val body = r.json()
+                phoneControl.uninstallApp(body.getString("package")).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+
+            // Permissions
+            r.method == "GET" && seg == listOf("phone", "permissions") -> Response.json(JSONObject()
+                .put("usageAccess", phoneControl.hasUsageAccess())
+                .put("notificationAccess", phoneControl.hasNotificationAccess())
+                .put("shizuku", ShizukuBridge.status(ctx))
+                .put("deviceAdmin", PhoneAdmin.status(ctx))
+                .put("cameraMic", phoneControl.getCameraMicStatus())
+                .put("overlay", phoneControl.hasOverlayPermission())
+                .put("exactAlarm", phoneControl.hasExactAlarmPermission())
+                .put("batteryExemption", phoneControl.isIgnoringBatteryOptimizations())
+            )
+            r.method == "POST" && seg == listOf("phone", "permissions", "request") -> {
+                val body = r.json()
+                val message = when (body.optString("type")) {
+                    "usageAccess" -> if (phoneControl.requestUsageAccess()) "Opened usage access settings" else "Failed"
+                    "notificationAccess" -> if (phoneControl.requestNotificationAccess()) "Opened notification access settings" else "Failed"
+                    "overlay" -> if (phoneControl.requestOverlayPermission()) "Opened overlay permission settings" else "Failed"
+                    "exactAlarm" -> if (phoneControl.requestExactAlarmPermission()) "Opened exact alarm settings" else "Failed"
+                    "batteryExemption" -> if (phoneControl.requestBatteryExemption()) "Opened battery optimization settings" else "Failed"
+                    "autostart" -> phoneControl.requestAutostart().second
+                    else -> "Unknown permission type"
+                }
+                Response.json(JSONObject().put("message", message))
+            }
+
+            // Device Settings
+            r.method == "POST" && seg == listOf("phone", "device", "wifi") -> {
+                val body = r.json()
+                phoneControl.setWifi(body.optBoolean("enabled", true)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "device", "mobile-data") -> {
+                val body = r.json()
+                phoneControl.setMobileData(body.optBoolean("enabled", true)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "device", "bluetooth") -> {
+                val body = r.json()
+                phoneControl.setBluetooth(body.optBoolean("enabled", true)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "device", "hotspot") -> {
+                val body = r.json()
+                phoneControl.setHotspot(body.optBoolean("enabled", true)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "device", "airplane") -> {
+                val body = r.json()
+                phoneControl.setAirplaneMode(body.optBoolean("enabled", true)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "device", "location") -> {
+                val body = r.json()
+                phoneControl.setLocation(body.optBoolean("enabled", true)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "device", "brightness") -> {
+                val body = r.json()
+                phoneControl.setBrightness(body.optInt("value", 128)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "device", "auto-brightness") -> {
+                val body = r.json()
+                phoneControl.setAutoBrightness(body.optBoolean("enabled", true)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "device", "rotation") -> {
+                val body = r.json()
+                phoneControl.setRotation(body.optBoolean("enabled", true)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "device", "volume") -> {
+                val body = r.json()
+                phoneControl.setVolume(body.optInt("stream", 3), body.optInt("level", 50)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "device", "dnd") -> {
+                val body = r.json()
+                phoneControl.setDnd(body.optInt("mode", 0)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "device", "screen-timeout") -> {
+                val body = r.json()
+                phoneControl.setScreenTimeout(body.optLong("ms", 30000)).let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "device", "lock") -> {
+                phoneControl.lockNow().let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+            r.method == "POST" && seg == listOf("phone", "device", "screenshot") -> {
+                phoneControl.takeScreenshot().let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
+
             r.method == "POST" && seg == listOf("backup", "restore") -> restore(r)
             r.method == "GET" && seg.size == 3 && seg[0] == "modules" && seg[2] == "connection" -> moduleConnection(seg[1])
             r.method == "POST" && seg.size == 3 && seg[0] in setOf("modules", "deploys") && seg[2] == "move" -> startMove(seg[0], seg[1], r)
@@ -434,6 +573,8 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                     Response.json(Ha(ctx, cfg, apps).status())
                 }
             }
+            r.method == "GET" && seg == listOf("ha", "analyze") -> Response.json(Ha(ctx, cfg, apps).analyze())
+            r.method == "GET" && seg == listOf("ha", "recommend") -> Response.json(Ha(ctx, cfg, apps).recommend(r.query["focus"] ?: "all"))
             seg.firstOrNull() == "adguard" && seg.getOrNull(1) == "tls" -> when {
                 r.method == "GET" -> Response.json(AdGuardTls.status(ctx))
                 r.method == "POST" && seg.getOrNull(2) == "enable" -> AdGuardTls.enable(ctx)?.let { Response.error(409, it) } ?: Response.ok()

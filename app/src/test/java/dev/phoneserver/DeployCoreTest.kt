@@ -37,7 +37,7 @@ class DeployCoreTest {
     @Test fun shellDetectionFollowsTheSameRules() {
         val script = Runtimes.detectScript()
         val lines = script.lines()
-        assertTrue(lines.first().startsWith("if [ -f deno.json ] || [ -f deno.jsonc ]; then rt=deno"))
+        assertTrue(lines.first().startsWith("if [ -f build.gradle ] || [ -f build.gradle.kts ] || [ -f settings.gradle ] || [ -f settings.gradle.kts ] || [ -f pom.xml ] || [ -f mvnw ] || [ -f mvnw.cmd ] || [ -f gradlew ] || [ -f gradlew.bat ]; then rt=java"))
         assertEquals("else rt=static; fi", lines.last())
         assertEquals(Runtimes.RULES.size + 1, lines.size)
         Runtimes.RULES.forEach { (rt, files) -> files.forEach { assertTrue(script.contains("[ -f $it ]")) }; assertTrue(script.contains("rt=$rt")) }
@@ -49,7 +49,7 @@ class DeployCoreTest {
             assertTrue(r.id, install.contains("${r.id})"))
             assertTrue(r.id, Runtimes.defaultStart(r.id).isNotEmpty())
         }
-        assertEquals(listOf("auto", "node", "python", "go", "php", "bun", "deno", "static"), Runtimes.CHOICES)
+        assertEquals(listOf("auto", "node", "python", "go", "php", "bun", "deno", "java", "static"), Runtimes.CHOICES)
         assertTrue(install.contains("apk add --no-cache go"))
         assertTrue(install.contains("apk add --no-cache deno"))
         // Bun's binary is checked against the release's checksums before it's installed.

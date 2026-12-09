@@ -393,6 +393,8 @@ class Mcp(
             "Configuration updated"
         }
         "ha_status" -> call("GET", "/api/ha")
+        "ha_analyze" -> call("GET", "/api/ha/analyze")
+        "ha_recommend" -> call("GET", "/api/ha/recommend", mapOf("focus" to a.optString("focus", "all")))
         "set_ha" -> {
             call("POST", "/api/ha", body = JSONObject().put("id", a.getString("id")).put("on", a.optBoolean("on", true)))
             "High availability " + (if (a.optBoolean("on", true)) "enabled" else "disabled") + " for ${a.getString("id")}"
