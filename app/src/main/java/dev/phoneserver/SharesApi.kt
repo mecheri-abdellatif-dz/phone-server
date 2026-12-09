@@ -23,14 +23,14 @@ class SharesApi(
     private val apiBase: (Request) -> String,
     private val authorize: (Request) -> Response?
 ) {
-    private val NO_STORE = mapOf("Cache-Control" to "no-store", "Referrer-Policy" to "no-referrer")
+    private val SHARE_NO_STORE = mapOf("Cache-Control" to "no-store", "Referrer-Policy" to "no-referrer")
     private val random = SecureRandom()
 
     private fun randomHex(n: Int): String = ByteArray(n).apply { random.nextBytes(this) }.map { "%02x".format(it) }.joinToString("")
 
     private object ShareRooms {
         private val rooms = ConcurrentHashMap<String, JSONObject>()
-        private val subscribers = ConcurrentHashMap<String, MutableList<(JSONObject) -> Unit>>()
+        private val subscribers: ConcurrentHashMap<String, MutableList<(JSONObject) -> Unit>> = ConcurrentHashMap()
 
         fun add(room: JSONObject) { rooms[room.getString("id")] = room; subscribers[room.getString("id")] = mutableListOf() }
         fun get(id: String): JSONObject? = rooms[id]
@@ -67,7 +67,7 @@ class SharesApi(
         val room = JSONObject().put("id", id).put("code", code).put("hostToken", hostToken).put("expiry", expiry)
             .put("fileCount", fileCount).put("totalSize", totalSize).put("status", "waiting")
         ShareRooms.add(room)
-        return Response.json(JSONObject().put("id", id).put("code", code).put("hostToken", hostToken).put("expiry", expiry), headers = NO_STORE)
+        return Response.json(JSONObject().put("id", id).put("code", code).put("hostToken", hostToken).put("expiry", expiry), headers = SHARE_NO_STORE)
     }
 
     private fun joinRoom(r: Request, roomId: String): Response {
@@ -80,14 +80,14 @@ class SharesApi(
         if (code != room.optString("code")) return Response.error(403, "Invalid code")
         room.put("status", "connected").put("guestToken", randomHex(16))
         ShareRooms.notify(roomId, JSONObject().put("type", "guest_joined"))
-        return Response.json(JSONObject().put("token", room.optString("guestToken")), headers = NO_STORE)
+        return Response.json(JSONObject().put("token", room.optString("guestToken")), headers = SHARE_NO_STORE)
     }
 
     private fun signalRoom(r: Request, roomId: String): Response {
         val room = ShareRooms.get(roomId) ?: return Response.error(404, "Room not found")
         val body = r.json()
         ShareRooms.notify(roomId, body)
-        return Response.json(JSONObject().put("ok", true), headers = NO_STORE)
+        return Response.json(JSONObject().put("ok", true), headers = SHARE_NO_STORE)
     }
 
     private fun refreshRoom(r: Request, roomId: String): Response {
@@ -95,17 +95,17 @@ class SharesApi(
         val code = (100000 + random.nextInt(900000)).toString()
         room.put("code", code)
         ShareRooms.notify(roomId, JSONObject().put("type", "code_refreshed").put("code", code))
-        return Response.json(JSONObject().put("code", code), headers = NO_STORE)
+        return Response.json(JSONObject().put("code", code), headers = SHARE_NO_STORE)
     }
 
     private fun fallbackRoom(r: Request, roomId: String): Response {
         val room = ShareRooms.get(roomId) ?: return Response.error(404, "Room not found")
         val url = "${apiBase(r)}shares/download/${roomId}/${randomHex(16)}"
-        return Response.json(JSONObject().put("url", url), headers = NO_STORE)
+        return Response.json(JSONObject().put("url", url), headers = SHARE_NO_STORE)
     }
 
     private fun roomEvents(r: Request): Response {
-        return Response(200, "retry: 2000\n\n".toByteArray(), "text/event-stream", NO_STORE)
+        return Response(200, "retry: 2000\n\n".toByteArray(), "text/event-stream", SHARE_NO_STORE)
     }
 
     private fun nearbyDevices(r: Request): Response {
@@ -113,6 +113,6 @@ class SharesApi(
         val list = c?.discovery?.found?.values?.map { f ->
             JSONObject().put("id", f.id).put("name", f.name).put("address", f.address).put("type", "phone")
         }?.toList() ?: emptyList()
-        return Response.json(JSONObject().put("devices", JSONArray(list)), headers = NO_STORE)
+        return Response.json(JSONObject().put("devices", JSONArray(list)), headers = mapOf("Cache-Control" to "no-store", "Referrer-Policy" to "no-referrer"))
     }
 }
