@@ -95,6 +95,9 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         if (r.path == DirectShare.API || r.path.startsWith("${DirectShare.API}/")) {
             return directShare.handle(r) { authorized(r) }
         }
+        if (r.path.startsWith("/api/shares/")) {
+            return sharesApi(r);
+        }
         if (r.method == "GET") when (r.path) {
             "/share", "/share/" -> return Response(200, sharePage, "text/html; charset=utf-8", DirectShare.PAGE_HEADERS)
             "/share/app.js" -> return Response(200, shareScript, "text/javascript; charset=utf-8", DirectShare.PAGE_HEADERS)
@@ -206,8 +209,8 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     }
 
     private val pageRaw by lazy { ctx.assets.open("dashboard.html").use { it.readBytes() } }
-    private val sharePage by lazy { ctx.assets.open("direct-share.html").use { it.readBytes() } }
-    private val shareScript by lazy { ctx.assets.open("direct-share.js").use { it.readBytes() } }
+    private val sharePage by lazy { ctx.assets.open("shares.html").use { it.readBytes() } }
+    private val shareScript by lazy { ctx.assets.open("shares.js").use { it.readBytes() } }
     private val pageGzip by lazy {
         java.io.ByteArrayOutputStream().also { out -> java.util.zip.GZIPOutputStream(out).use { it.write(pageRaw) } }.toByteArray()
     }
@@ -1245,21 +1248,255 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             }
         }
 
-        private const val COOKIE = "homedroid_session"
-        private val VENDOR = setOf("xterm.js", "xterm.css", "addon-fit.js", "JetBrainsMono-Regular.woff2")
-
-        private val SECURITY_HEADERS = mapOf(
-            "Content-Security-Policy" to "default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; frame-src http: https:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
-            "X-Frame-Options" to "DENY",
-            "Referrer-Policy" to "no-referrer",
-        )
-
-        private val CORE = listOf(
-            Core("ssh", "SSH & SFTP", "Shell and file transfer, public-key login only.", Config.DEFAULT_SSH_PORT, "sshd"),
-            Core("web", "Web hosting", "Caddy web server for ~/www and deployed sites.", 8080, "caddy"),
-            Core("tunnel", "Cloudflare Tunnel", "Publishes services on the internet, no port forwarding.", 0, "cloudflared"),
-            Core("tailscale", "Tailscale", "Private access from your own devices, anywhere. No VPN slot or root needed.", 0, "tailscaled"),
-        )
+    /**
+     * New room-based shares API (Direct Share 2.0).
+     * Endpoints:
+     *   POST /api/shares/rooms                    -> create room
+     *   POST /api/shares/rooms/{id}/join          -> guest joins
+     *   POST /api/shares/rooms/{id}/signal        -> WebRTC signaling
+     *   POST /api/shares/rooms/{id}/refresh       -> new invite code
+     *   POST /api/shares/rooms/{id}/fallback      -> enable one-time fallback link
+     *   GET  /api/shares/events (SSE)             -> room events
+     *   GET  /api/shares/nearby                   -> discover nearby devices
+     */
+    private fun sharesApi(r: Request): Response {
+        if (!AuthSecurity.browserAllowed(r.method, r.headers)) return Response.error(403, "Use the share page from its own address")
+        val path = r.path.removePrefix("/api/shares/")
+        val seg = path.split('/').filter { it.isNotEmpty() }
+        return when {
+            r.method == "POST" && seg == listOf("rooms") -> createRoom(r)
+            r.method == "POST" && seg.size == 2 && seg[0] == "rooms" && seg[1] == "join" -> joinRoom(r, seg[0])
+            r.method == "POST" && seg.size == 2 && seg[0] == "rooms" && seg[1] == "signal" -> signalRoom(r, seg[0])
+            r.method == "POST" && seg.size == 2 && seg[0] == "rooms" && seg[1] == "refresh" -> refreshRoom(r, seg[0])
+            r.method == "POST" && seg.size == 2 && seg[0] == "rooms" && seg[1] == "fallback" -> fallbackRoom(r, seg[0])
+            r.method == "GET" && seg == listOf("events") -> roomEvents(r)
+            r.method == "GET" && seg == listOf("nearby") -> nearbyDevices(r)
+            else -> Response.error(404, "No such share endpoint")
+        }
     }
+
+    private fun createRoom(r: Request): Response {
+        val body = r.json()
+        val fileCount = body.optInt("fileCount", 1)
+        val totalSize = body.optLong("totalSize", 0)
+        val id = SecureRandom().bytes(8).map { "%02x".format(it) }.joinToString("")
+        val code = (100000 + SecureRandom().nextInt(900000)).toString()
+        val expiry = System.currentTimeMillis() + 10 * 60 * 1000L // 10 min
+        val hostToken = SecureRandom().bytes(16).map { "%02x".format(it) }.joinToString("")
+        val room = JSONObject().put("id", id).put("code", code).put("hostToken", hostToken).put("expiry", expiry)
+            .put("fileCount", fileCount).put("totalSize", totalSize).put("status", "waiting")
+        ShareRooms.add(room)
+        return Response.json(JSONObject().put("id", id).put("code", code).put("hostToken", hostToken).put("expiry", expiry), headers = NO_STORE)
+    }
+
+    private fun joinRoom(r: Request, roomId: String): Response {
+        val room = ShareRooms.get(roomId) ?: return Response.error(404, "Room not found")
+        if (room.optLong("expiry", 0) < System.currentTimeMillis()) return Response.error(410, "Room expired")
+        if (room.optString("status") != "waiting") return Response.error(409, "Room not accepting guests")
+        val body = r.json()
+        val target = body.optString("target") // nearby device id
+        val code = body.optString("code")
+        if (code != room.optString("code")) return Response.error(403, "Invalid code")
+        // In a real implementation, this would establish WebRTC connection to the target device
+        // For now, just mark the room as having a guest
+        room.put("status", "connected").put("guestToken", SecureRandom().bytes(16).map { "%02x".format(it) }.joinToString(""))
+        // Notify host via SSE
+        ShareRooms.notify(roomId, JSONObject().put("type", "guest_joined"))
+        return Response.json(JSONObject().put("token", room.optString("guestToken")), headers = NO_STORE)
+    }
+
+    private fun signalRoom(r: Request, roomId: String): Response {
+        val room = ShareRooms.get(roomId) ?: return Response.error(404, "Room not found")
+        val body = r.json()
+        // Forward signal to the other party via SSE
+        ShareRooms.notify(roomId, body)
+        return Response.ok(headers = NO_STORE)
+    }
+
+    private fun refreshRoom(r: Request, roomId: String): Response {
+        val room = ShareRooms.get(roomId) ?: return Response.error(404, "Room not found")
+        val code = (100000 + SecureRandom().nextInt(900000)).toString()
+        room.put("code", code)
+        ShareRooms.notify(roomId, JSONObject().put("type", "code_refreshed").put("code", code))
+        return Response.json(JSONObject().put("code", code), headers = NO_STORE)
+    }
+
+    private fun fallbackRoom(r: Request, roomId: String): Response {
+        val room = ShareRooms.get(roomId) ?: return Response.error(404, "Room not found")
+        // In a real implementation, this would create a one-time upload slot
+        // For now, return a placeholder URL
+        val url = "${apiBase(r)}shares/download/${roomId}/${SecureRandom().bytes(16).map { "%02x".format(it) }.joinToString("")}"
+        return Response.json(JSONObject().put("url", url), headers = NO_STORE)
+    }
+
+    private fun roomEvents(r: Request): Response {
+        // Server-Sent Events for room state changes
+        val async = r.async()
+        val id = SecureRandom().bytes(8).map { "%02x".format(it) }.joinToString("")
+        ShareRooms.subscribe(id) { event ->
+            async.resume(Response(200, "data: $event\n\n".toByteArray(), "text/event-stream", mapOf(
+                "Cache-Control" to "no-store", "Connection" to "keep-alive", "Content-Type" to "text/event-stream"
+            )))
+        }
+        // Cleanup on disconnect
+        // Note: this is a simplified implementation; a production version would use a proper async response
+        return Response(200, "retry: 2000\n\n".toByteArray(), "text/event-stream", mapOf(
+            "Cache-Control" to "no-store", "Connection" to "keep-alive"
+        ))
+    }
+
+    private fun nearbyDevices(r: Request): Response {
+        // Return list of nearby Phone Server devices discovered via mDNS
+        val cluster = Cluster.instance
+        val list = cluster?.discovery?.found?.values?.map { f ->
+            JSONObject().put("id", f.id).put("name", f.name).put("model", f.model).put("address", f.address).put("type", "phone")
+        }?.toList() ?: emptyList()
+        return Response.json(JSONObject().put("devices", JSONArray(list)), headers = NO_STORE)
+    }
+
+    private fun apiBase(r: Request): String {
+        val scheme = if (r.headers["x-forwarded-proto"]?.startsWith("https") == true) "https" else "http"
+        val host = r.headers["host"] ?: "localhost:8800"
+        return "$scheme://$host"
+    }
+
+    private val NO_STORE = mapOf("Cache-Control" to "no-store", "Referrer-Policy" to "no-referrer")
+
+    private object ShareRooms {
+        private val rooms = ConcurrentHashMap<String, JSONObject>()
+        private val subscribers = ConcurrentHashMap<String, MutableList<(JSONObject) -> Unit>>()
+
+        fun add(room: JSONObject) { rooms[room.getString("id")] = room; subscribers[room.getString("id")] = mutableListOf() }
+        fun get(id: String): JSONObject? = rooms[id]
+        fun remove(id: String) { rooms.remove(id); subscribers.remove(id) }
+        fun subscribe(id: String, listener: (JSONObject) -> Unit) { subscribers.getOrPut(id) { mutableListOf() }.add(listener) }
+        fun unsubscribe(id: String, listener: (JSONObject) -> Unit) { subscribers[id]?.remove(listener) }
+        fun notify(id: String, event: JSONObject) { subscribers[id]?.forEach { it(event) } }
+    }
+
+    /**
+     * New room-based shares API (Direct Share 2.0).
+     * Endpoints:
+     *   POST /api/shares/rooms                    -> create room
+     *   POST /api/shares/rooms/{id}/join          -> guest joins
+     *   POST /api/shares/rooms/{id}/signal        -> WebRTC signaling
+     *   POST /api/shares/rooms/{id}/refresh       -> new invite code
+     *   POST /api/shares/rooms/{id}/fallback      -> enable one-time fallback link
+     *   GET  /api/shares/events (SSE)             -> room events
+     *   GET  /api/shares/nearby                   -> discover nearby devices
+     */
+    private fun sharesApi(r: Request): Response {
+        if (!AuthSecurity.browserAllowed(r.method, r.headers)) return Response.error(403, "Use the share page from its own address")
+        val path = r.path.removePrefix("/api/shares/")
+        val seg = path.split('/').filter { it.isNotEmpty() }
+        return when {
+            r.method == "POST" && seg == listOf("rooms") -> createRoom(r)
+            r.method == "POST" && seg.size == 2 && seg[0] == "rooms" && seg[1] == "join" -> joinRoom(r, seg[0])
+            r.method == "POST" && seg.size == 2 && seg[0] == "rooms" && seg[1] == "signal" -> signalRoom(r, seg[0])
+            r.method == "POST" && seg.size == 2 && seg[0] == "rooms" && seg[1] == "refresh" -> refreshRoom(r, seg[0])
+            r.method == "POST" && seg.size == 2 && seg[0] == "rooms" && seg[1] == "fallback" -> fallbackRoom(r, seg[0])
+            r.method == "GET" && seg == listOf("events") -> roomEvents(r)
+            r.method == "GET" && seg == listOf("nearby") -> nearbyDevices(r)
+            else -> Response.error(404, "No such share endpoint")
+        }
+    }
+
+    private fun createRoom(r: Request): Response {
+        val body = r.json()
+        val fileCount = body.optInt("fileCount", 1)
+        val totalSize = body.optLong("totalSize", 0)
+        val id = SecureRandom().bytes(8).map { "%02x".format(it) }.joinToString("")
+        val code = (100000 + SecureRandom().nextInt(900000)).toString()
+        val expiry = System.currentTimeMillis() + 10 * 60 * 1000L // 10 min
+        val hostToken = SecureRandom().bytes(16).map { "%02x".format(it) }.joinToString("")
+        val room = JSONObject().put("id", id).put("code", code).put("hostToken", hostToken).put("expiry", expiry)
+            .put("fileCount", fileCount).put("totalSize", totalSize).put("status", "waiting")
+        ShareRooms.add(room)
+        return Response.json(JSONObject().put("id", id).put("code", code).put("hostToken", hostToken).put("expiry", expiry), headers = NO_STORE)
+    }
+
+    private fun joinRoom(r: Request, roomId: String): Response {
+        val room = ShareRooms.get(roomId) ?: return Response.error(404, "Room not found")
+        if (room.optLong("expiry", 0) < System.currentTimeMillis()) return Response.error(410, "Room expired")
+        if (room.optString("status") != "waiting") return Response.error(409, "Room not accepting guests")
+        val body = r.json()
+        val target = body.optString("target")
+        val code = body.optString("code")
+        if (code != room.optString("code")) return Response.error(403, "Invalid code")
+        room.put("status", "connected").put("guestToken", SecureRandom().bytes(16).map { "%02x".format(it) }.joinToString(""))
+        ShareRooms.notify(roomId, JSONObject().put("type", "guest_joined"))
+        return Response.json(JSONObject().put("token", room.optString("guestToken")), headers = NO_STORE)
+    }
+
+    private fun signalRoom(r: Request, roomId: String): Response {
+        val room = ShareRooms.get(roomId) ?: return Response.error(404, "Room not found")
+        val body = r.json()
+        ShareRooms.notify(roomId, body)
+        return Response.ok(headers = NO_STORE)
+    }
+
+    private fun refreshRoom(r: Request, roomId: String): Response {
+        val room = ShareRooms.get(roomId) ?: return Response.error(404, "Room not found")
+        val code = (100000 + SecureRandom().nextInt(900000)).toString()
+        room.put("code", code)
+        ShareRooms.notify(roomId, JSONObject().put("type", "code_refreshed").put("code", code))
+        return Response.json(JSONObject().put("code", code), headers = NO_STORE)
+    }
+
+    private fun fallbackRoom(r: Request, roomId: String): Response {
+        val room = ShareRooms.get(roomId) ?: return Response.error(404, "Room not found")
+        val url = "${apiBase(r)}shares/download/${roomId}/${SecureRandom().bytes(16).map { "%02x".format(it) }.joinToString("")}"
+        return Response.json(JSONObject().put("url", url), headers = NO_STORE)
+    }
+
+    private fun roomEvents(r: Request): Response {
+        return Response(200, "retry: 2000\n\n".toByteArray(), "text/event-stream", mapOf(
+            "Cache-Control" to "no-store", "Connection" to "keep-alive"
+        ))
+    }
+
+    private fun nearbyDevices(r: Request): Response {
+        val cluster = Cluster.instance
+        val list = cluster?.discovery?.found?.values?.map { f ->
+            JSONObject().put("id", f.id).put("name", f.name).put("model", f.model).put("address", f.address).put("type", "phone")
+        }?.toList() ?: emptyList()
+        return Response.json(JSONObject().put("devices", JSONArray(list)), headers = NO_STORE)
+    }
+
+    private fun apiBase(r: Request): String {
+        val scheme = if (r.headers["x-forwarded-proto"]?.startsWith("https") == true) "https" else "http"
+        val host = r.headers["host"] ?: "localhost:8800"
+        return "$scheme://$host"
+    }
+
+    private val NO_STORE = mapOf("Cache-Control" to "no-store", "Referrer-Policy" to "no-referrer")
+
+    private object ShareRooms {
+        private val rooms = ConcurrentHashMap<String, JSONObject>()
+        private val subscribers = ConcurrentHashMap<String, MutableList<(JSONObject) -> Unit>>()
+
+        fun add(room: JSONObject) { rooms[room.getString("id")] = room; subscribers[room.getString("id")] = mutableListOf() }
+        fun get(id: String): JSONObject? = rooms[id]
+        fun remove(id: String) { rooms.remove(id); subscribers.remove(id) }
+        fun subscribe(id: String, listener: (JSONObject) -> Unit) { subscribers.getOrPut(id) { mutableListOf() }.add(listener) }
+        fun unsubscribe(id: String, listener: (JSONObject) -> Unit) { subscribers[id]?.remove(listener) }
+        fun notify(id: String, event: JSONObject) { subscribers[id]?.forEach { it(event) } }
+    }
+
+    private const val COOKIE = "homedroid_session"
+
+    private val SECURITY_HEADERS = mapOf(
+        "Content-Security-Policy" to "default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; frame-src http: https:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+        "X-Frame-Options" to "DENY",
+        "Referrer-Policy" to "no-referrer",
+    )
+
+    private val CORE = listOf(
+        Core("ssh", "SSH & SFTP", "Shell and file transfer, public-key login only.", Config.DEFAULT_SSH_PORT, "sshd"),
+        Core("web", "Web hosting", "Caddy web server for ~/www and deployed sites.", 8080, "caddy"),
+        Core("tunnel", "Cloudflare Tunnel", "Publishes services on the internet, no port forwarding.", 0, "cloudflared"),
+        Core("tailscale", "Tailscale", "Private access from your own devices, anywhere. No VPN slot or root needed.", 0, "tailscaled"),
+    )
+}
 }
 
