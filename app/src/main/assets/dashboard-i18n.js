@@ -63,6 +63,8 @@
       'notify.event.server.started': 'The server came online', 'notify.event.job.done': 'A job finished',
       'notify.event.job.failed': 'A job failed (always sent)', 'notify.event.updates.available': 'App updates are waiting',
       'notify.event.battery.low': 'The battery is low',
+      'notify.event.disk.low': 'Storage is running low', 'notify.event.module.down': 'A module stopped',
+      'notify.channel.ntfy': 'ntfy', 'notify.channel.telegram': 'Telegram',
       // Navigation group headings
       'nav.group.apps': 'Apps', 'nav.group.storage': 'Storage', 'nav.group.network': 'Network',
       'nav.group.devices': 'Devices', 'nav.group.ai': 'AI & automation', 'nav.group.system': 'System',
@@ -446,6 +448,8 @@
       'notify.event.server.started': 'عاد الخادم للعمل', 'notify.event.job.done': 'انتهت مهمة',
       'notify.event.job.failed': 'فشلت مهمة (يُرسل دائمًا)', 'notify.event.updates.available': 'توجد تحديثات للتطبيقات',
       'notify.event.battery.low': 'البطارية منخفضة',
+      'notify.event.disk.low': 'المساحة على وشك النفاد', 'notify.event.module.down': 'توقّفت وحدة',
+      'notify.channel.ntfy': 'ntfy', 'notify.channel.telegram': 'تيليجرام',
       // Navigation group headings
   'svc.title': 'أسماء لكل خدمة', 'svc.sub': 'افتح هذه الأسماء على شبكتك المحلية أو عبر Tailscale بعد نشرها في AdGuard Home.',
   'svc.publish': 'نشر في AdGuard', 'svc.ready': 'AdGuard Home يجيب على DNS لأجهزتك.',
@@ -841,6 +845,8 @@
       'notify.event.server.started': 'O servidor voltou ao ar', 'notify.event.job.done': 'Uma tarefa terminou',
       'notify.event.job.failed': 'Uma tarefa falhou (sempre enviado)', 'notify.event.updates.available': 'Atualizações de apps esperando',
       'notify.event.battery.low': 'A bateria está baixa',
+      'notify.event.disk.low': 'O armazenamento está acabando', 'notify.event.module.down': 'Um módulo parou',
+      'notify.channel.ntfy': 'ntfy', 'notify.channel.telegram': 'Telegram',
   'phone.keepalive': 'Manter o servidor em execução', 'phone.batteryLoading': 'Verificando restrições em segundo plano…',
   'phone.battery.title': 'Execução em segundo plano', 'phone.battery.exempt': 'O Android não vai restringir este app para economizar bateria.',
   'phone.battery.notExempt': 'O Android pode parar o servidor para economizar bateria, principalmente com a tela desligada.',

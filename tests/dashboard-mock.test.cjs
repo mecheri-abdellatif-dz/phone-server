@@ -334,11 +334,13 @@ test('notification settings round-trip, test sends, read and clear', async t => 
   const initial = (await f.request('notify')).data;
   assert.equal(initial.channels.ntfy, true);
   assert.ok(initial.events.some(e => e.id === 'updates.available' && e.on));
-  const saved = await f.request('notify/settings', 'POST', {enabled: false, events: ['job.failed'], minSeverity: 'critical', quiet: true, quietStart: '21:30', quietEnd: '06:15', cooldownMinutes: 120});
+  const saved = await f.request('notify/settings', 'POST', {enabled: false, events: ['job.failed', 'disk.low'], minSeverity: 'critical', quiet: true, quietStart: '21:30', quietEnd: '06:15', cooldownMinutes: 120, routes: {'job.failed': ['telegram'], 'disk.low': ['ntfy', 'telegram'], 'bogus': ['ntfy']}});
   assert.equal(saved.status, 200);
   assert.equal(saved.data.enabled, false);
   assert.equal(saved.data.quietStart, '21:30');
-  assert.deepEqual(saved.data.events.filter(e => e.on).map(e => e.id), ['job.failed']);
+  assert.deepEqual(saved.data.events.filter(e => e.on).map(e => e.id).sort(), ['disk.low', 'job.failed']);
+  assert.deepEqual(saved.data.events.find(e => e.id === 'job.failed').channels, ['telegram']);
+  assert.deepEqual(saved.data.events.find(e => e.id === 'disk.low').channels, ['ntfy', 'telegram']);
   assert.equal((await f.request('notify/settings', 'POST', {events: ['job.failed'], quietStart: '25:00'})).status, 400);
   const test = await f.request('notify/test', 'POST');
   assert.equal(test.status, 200);

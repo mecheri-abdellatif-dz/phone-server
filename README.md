@@ -154,6 +154,23 @@ keeps your data:
 `phone-server-<version>-lite-<abi>.apk` on the releases page: pick it for a minimal files-and-AI
 server with none of the heavy media or local-model code.
 
+### Which file to download?
+
+| Your device | File |
+|---|---|
+| Most phones (64-bit ARM) | `phone-server-<version>-arm64-v8a.apk` — add `-lite-` for the Lite edition |
+| Older 32-bit ARM phones | `phone-server-<version>-armeabi-v7a.apk` |
+| x86_64 Android (emulator, some tablets) | `phone-server-<version>-x86_64.apk` |
+| Unsure which ABI, or sideloading once | `phone-server-<version>-universal.apk` (largest) |
+| Windows x86_64, Linux x86_64, Linux ARM64 | the desktop companion table below |
+
+Install and upgrade order:
+
+1. Install the phone APK first, then the desktop companion on the computer.
+2. To upgrade, install the newer APK over the old one — the same signing key keeps your apps and
+   data. To switch edition, install the other edition's APK the same way.
+3. Verify every download against `SHA256SUMS` on the release page.
+
 Open the APK on the phone and allow installation from your browser or file manager, or run:
 
 ```sh
@@ -170,6 +187,10 @@ on the phone. **Updating installed server apps:** use their Update button in App
 The companion is a small Rust binary, about 1 MB on Linux, with no separate language runtime.
 Unpack it and run `phone-server-desktop` (`phone-server-desktop.exe` on Windows). With no
 arguments, it opens a local control page at `http://127.0.0.1:8891`.
+
+Each published version has its own archives, so the desktop companion can be downloaded offline
+and matched to the phone's version. Verify the desktop archive with the same `SHA256SUMS` file as
+the APKs (it lists both), and check the version with `phone-server-desktop --version`.
 
 | Computer | Download |
 |---|---|

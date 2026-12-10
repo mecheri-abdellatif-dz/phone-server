@@ -36,9 +36,17 @@ class Notify(private val context: Context) {
         Thread(r, "notify").apply { isDaemon = true }
     }
     private val lastSent = HashMap<String, Long>()
+    private val lastState = HashMap<String, Supervisor.State>()
 
     fun start() {
-        clock.scheduleWithFixedDelay(::batteryTick, 60, 300, TimeUnit.SECONDS)
+        clock.scheduleWithFixedDelay(::tick, 60, 300, TimeUnit.SECONDS)
+    }
+
+    /** One periodic pass: low battery, low storage and a module that stopped after restarts. */
+    private fun tick() {
+        batteryTick()
+        diskTick()
+        moduleTick()
     }
 
     fun stop() {
@@ -56,13 +64,24 @@ class Notify(private val context: Context) {
         quietStart = prefs.getString("quietStart", "22:00"),
         quietEnd = prefs.getString("quietEnd", "07:00"),
         cooldown = prefs.getInt("cooldownMinutes", NotifyCore.DEFAULT_COOLDOWN_MINUTES),
+        routes = routes(),
     )
+
+    /** Per-event channel routing, stored as a small JSON object: {"job.failed":["ntfy"]}. */
+    private fun routes(): Map<String, Set<String>> = runCatching {
+        val o = JSONObject(prefs.getString("routes", "{}") ?: "{}")
+        o.keys().asSequence().associateWith { key ->
+            val a = o.optJSONArray(key) ?: return@associateWith emptySet<String>()
+            (0 until a.length()).mapNotNull { a.optString(it).takeIf { c -> c.isNotEmpty() } }.toSet()
+        }
+    }.getOrDefault(emptyMap())
 
     fun status(): JSONObject {
         val s = settings()
         val events = JSONArray()
         for (e in NotifyCore.EVENTS) {
-            events.put(JSONObject().put("id", e.id).put("severity", e.severity.id).put("on", e.id in s.events))
+            events.put(JSONObject().put("id", e.id).put("severity", e.severity.id).put("on", e.id in s.events)
+                .put("channels", JSONArray(NotifyCore.channelsFor(s, e.id).toList().sorted())))
         }
         val history = history().take(30)
         return JSONObject()
@@ -105,8 +124,9 @@ class Notify(private val context: Context) {
         val last = synchronized(lastSent) { lastSent[tag] ?: 0L }
         val decision = NotifyCore.shouldSend(settings, id, nowMinute, last, System.currentTimeMillis())
         if (decision.send) return decision
-        if (decision.reason == "cooldown" && id == "battery.low") {
-            // A low battery stays low for hours: one reminder per six hours is enough.
+        if (decision.reason == "cooldown" && id in SETTLED_EVENTS) {
+            // A low battery, low storage or stopped service stays that way for hours: one
+            // reminder per six hours is enough.
             val sixHoursAgo = System.currentTimeMillis() - 6 * 3600_000L
             if (last in 1 until sixHoursAgo) return NotifyCore.Decision(true, "ok")
         }
@@ -123,10 +143,11 @@ class Notify(private val context: Context) {
     ): JSONObject {
         val results = JSONObject()
         var attempted = false
+        val route = if (force) NotifyCore.CHANNELS.toSet() else NotifyCore.channelsFor(settings(), id)
         val ntfyServer = channels.getString("ntfy_server", "https://ntfy.sh").orEmpty()
             .trim().ifEmpty { "https://ntfy.sh" }.trimEnd('/')
         val ntfyTopic = channels.getString("ntfy_topic", "").orEmpty()
-        if (ntfyTopic.isNotEmpty()) {
+        if (ntfyTopic.isNotEmpty() && "ntfy" in route) {
             attempted = true
             results.put("ntfy", try {
                 val headers = buildMap {
@@ -147,7 +168,7 @@ class Notify(private val context: Context) {
         }
         val telegramToken = channels.getString("telegram_token", "").orEmpty()
         val telegramChat = channels.getString("telegram_chat", "").orEmpty()
-        if (telegramToken.isNotEmpty() && telegramChat.isNotEmpty()) {
+        if (telegramToken.isNotEmpty() && telegramChat.isNotEmpty() && "telegram" in route) {
             attempted = true
             results.put("telegram", try {
                 val text = "${NotifyCore.headerTitle(title)}\n\n${NotifyCore.body(body)}".take(4000)
@@ -217,6 +238,32 @@ class Notify(private val context: Context) {
         }
     }
 
+    /** Warns once the free space on the app's data volume drops below the threshold. */
+    private fun diskTick() {
+        runCatching {
+            val freeMb = ctx.filesDir.usableSpace / (1024 * 1024)
+            if (freeMb in 0 until LOW_DISK_MB) {
+                event("disk.low", "Cellar: storage is low",
+                    "Only $freeMb MB free. Free some space or move a library; the server can fail to write and a backup will not fit.")
+            }
+        }
+    }
+
+    /** Warns when a supervised service gave up and stayed stopped. */
+    private fun moduleTick() {
+        val sup = ServerService.supervisor ?: return
+        for (d in sup.daemons) {
+            val prev = synchronized(lastState) { lastState[d.spec.name] }
+            val now = d.state
+            if (prev != null && prev != Supervisor.State.STOPPED &&
+                now == Supervisor.State.STOPPED && d.restarts > 0) {
+                event("module.down", "Cellar: ${d.spec.name} stopped",
+                    "The ${d.spec.name} service stopped after ${d.restarts} restart(s). Open Modules to read its log and start it again.")
+            }
+            synchronized(lastState) { lastState[d.spec.name] = now }
+        }
+    }
+
     // --- history --------------------------------------------------------------------------
 
     @Synchronized
@@ -278,11 +325,33 @@ class Notify(private val context: Context) {
             .putString("quietEnd", NotifyCore.formatClock(quietEnd))
             .putInt("cooldownMinutes", body.optInt("cooldownMinutes", NotifyCore.DEFAULT_COOLDOWN_MINUTES)
                 .coerceIn(0, 24 * 60))
+            .putString("routes", routesJson(body))
         e.apply()
         return Response.json(status())
     }
 
+    /** Validates a "routes" body and keeps only events sent to a strict subset of the channels. */
+    private fun routesJson(body: JSONObject): String {
+        val out = JSONObject()
+        body.optJSONObject("routes")?.let { r ->
+            for (key in r.keys()) {
+                if (NotifyCore.event(key) == null) continue
+                val arr = r.optJSONArray(key) ?: continue
+                val chans = (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { c -> c in NotifyCore.CHANNELS } }
+                    .distinct()
+                if (chans.isNotEmpty() && chans.size < NotifyCore.CHANNELS.size) out.put(key, JSONArray(chans))
+            }
+        }
+        return out.toString()
+    }
+
     companion object {
+        /** Free space below this many MB raises `disk.low`. */
+        private const val LOW_DISK_MB = 1024L
+
+        /** Events that stay true for hours and only need a reminder every six hours. */
+        private val SETTLED_EVENTS = setOf("battery.low", "disk.low", "module.down")
+
         /** Calls from the service layer use these so every pushed message reads the same. */
         fun jobFinished(notify: Notify, title: String, error: String?) {
             if (error == null) {

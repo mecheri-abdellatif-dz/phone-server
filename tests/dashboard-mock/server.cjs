@@ -256,6 +256,15 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
       n.quietStart = b.quietStart; n.quietEnd = b.quietEnd;
       n.cooldownMinutes = Math.max(0, Math.min(1440, Number(b.cooldownMinutes) || 0));
       for (const id of Object.keys(n.events)) n.events[id] = b.events.includes(id);
+      if (b.routes && typeof b.routes === 'object') {
+        const known = Object.keys(n.events);
+        n.routes = {};
+        for (const [id, list] of Object.entries(b.routes)) {
+          if (!known.includes(id) || !Array.isArray(list)) continue;
+          const chans = list.filter(c => ['ntfy', 'telegram'].includes(c));
+          if (chans.length && chans.length < 2) n.routes[id] = chans;
+        }
+      }
       return send(res, F.notifyJson(p));
     }
     if (action === 'test') {

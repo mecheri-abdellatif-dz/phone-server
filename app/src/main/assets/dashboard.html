@@ -5505,7 +5505,12 @@ async function renderNotify() {
   $('#notifyQuiet').checked = !!s.quiet;
   $('#notifyQuietStart').value = s.quietStart;
   $('#notifyQuietEnd').value = s.quietEnd;
-  setHTML($('#notifyEvents'), s.events.filter(e => e.id !== 'test').map(e => `<label class="check"><input type="checkbox" data-notify-event="${esc(e.id)}" ${e.on ? 'checked' : ''}><span>${esc(tx('notify.event.' + e.id, e.id))}</span> <span class="hint">${esc(tx('notify.sev.' + e.severity, e.severity))}</span></label>`).join(''));
+  const channels = ['ntfy', 'telegram'];
+  setHTML($('#notifyEvents'), s.events.filter(e => e.id !== 'test').map(e => {
+    const on = e.channels || channels;
+    const chips = channels.map(c => `<label class="check hint"><input type="checkbox" data-notify-chan="${c}" data-event="${esc(e.id)}" ${on.includes(c) ? 'checked' : ''}><span>${esc(tx('notify.channel.' + c, c === 'ntfy' ? 'ntfy' : 'Telegram'))}</span></label>`).join('');
+    return `<div class="item" style="min-height:0;padding-block:8px"><div class="grow"><label class="check"><input type="checkbox" data-notify-event="${esc(e.id)}" ${e.on ? 'checked' : ''}><span>${esc(tx('notify.event.' + e.id, e.id))}</span></label><div class="hint">${esc(tx('notify.sev.' + e.severity, e.severity))}</div></div><div class="row" style="gap:12px;flex-wrap:wrap">${chips}</div></div>`;
+  }).join(''));
   const rows = s.history || [];
   setHTML($('#notifyHistory'), rows.length
     ? `<div class="hint" style="margin-top:8px">${tx('notify.recent', 'Recent notifications')}</div>` + rows.map(h => `<div class="item"><div class="grow"><div class="name">${esc(h.title)}</div><div class="hint">${esc(h.body)}</div><div class="hint">${new Date(h.at).toLocaleString()} · ${esc(notifyResults(h.results))}</div></div>${h.read ? '' : `<span class="badge starting">${tx('notify.new', 'New')}</span>`}</div>`).join('')
@@ -5861,12 +5866,19 @@ const ACT = {
   async rtClearBriefs() { if (await ask({title: 'Delete all briefs?', confirm: 'Delete', danger: true})) run(api('ai/briefs', {method: 'DELETE'}), 'Cleared'); },
   async notifySave() {
     const events = [...document.querySelectorAll('[data-notify-event]')].filter(x => x.checked).map(x => x.dataset.notifyEvent);
+    const routes = {};
+    for (const x of document.querySelectorAll('[data-notify-chan]')) {
+      if (!x.checked) continue;
+      (routes[x.dataset.event] ||= []).push(x.dataset.notifyChan);
+    }
+    const channels = ['ntfy', 'telegram'];
+    for (const [id, list] of Object.entries(routes)) if (list.length >= channels.length) delete routes[id];
     $('#notifyMsg').textContent = tx('notify.saving', 'Saving…');
     try {
       await api('notify/settings', {method: 'POST', body: {
         enabled: $('#notifyEnabled').checked, events, minSeverity: $('#notifyMin').value,
         quiet: $('#notifyQuiet').checked, quietStart: $('#notifyQuietStart').value, quietEnd: $('#notifyQuietEnd').value,
-        cooldownMinutes: +$('#notifyCooldown').value}});
+        cooldownMinutes: +$('#notifyCooldown').value, routes}});
       $('#notifyMsg').textContent = tx('notify.saved', 'Saved');
       await renderNotify();
     } catch (e) { $('#notifyMsg').textContent = e.message; }

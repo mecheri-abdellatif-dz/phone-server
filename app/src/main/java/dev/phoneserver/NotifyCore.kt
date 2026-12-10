@@ -31,12 +31,17 @@ object NotifyCore {
         EventDef("job.failed", Severity.CRITICAL),
         EventDef("updates.available", Severity.WARNING),
         EventDef("battery.low", Severity.WARNING),
+        EventDef("disk.low", Severity.WARNING),
+        EventDef("module.down", Severity.WARNING),
         EventDef("test", Severity.INFO),
     )
 
+    /** The channels a push can go to, matching the routines settings. */
+    val CHANNELS: List<String> = listOf("ntfy", "telegram")
+
     /** Noisy "finished" events stay off until the user asks for them. */
     val DEFAULT_EVENTS: Set<String> = setOf(
-        "server.started", "job.failed", "updates.available", "battery.low",
+        "server.started", "job.failed", "updates.available", "battery.low", "disk.low", "module.down",
     )
 
     data class Settings(
@@ -47,7 +52,16 @@ object NotifyCore {
         val quietStart: Int = 22 * 60,
         val quietEnd: Int = 7 * 60,
         val cooldownMinutes: Int = DEFAULT_COOLDOWN_MINUTES,
+        /** Per-event channels; an event missing here goes to every channel. */
+        val routes: Map<String, Set<String>> = emptyMap(),
     )
+
+    /** The channels [eventId] is routed to: the user's choice, or every channel by default. */
+    fun channelsFor(settings: Settings, eventId: String): Set<String> {
+        val known = CHANNELS.toSet()
+        val chosen = settings.routes[eventId]?.intersect(known).orEmpty()
+        return chosen.ifEmpty { known }
+    }
 
     /** `reason` is a stable id the dashboard translates: ok, disabled, event-off, severity, quiet, cooldown. */
     data class Decision(val send: Boolean, val reason: String)
@@ -128,6 +142,7 @@ object NotifyCore {
         quietStart: String?,
         quietEnd: String?,
         cooldown: Int,
+        routes: Map<String, Set<String>> = emptyMap(),
     ): Settings = Settings(
         enabled = enabled,
         events = (eventsCsv ?: DEFAULT_EVENTS.joinToString(","))
@@ -137,5 +152,7 @@ object NotifyCore {
         quietStart = parseClock(quietStart, 22 * 60),
         quietEnd = parseClock(quietEnd, 7 * 60),
         cooldownMinutes = cooldown.coerceIn(0, 24 * 60),
+        routes = routes.filterKeys { event(it) != null }.mapValues { (_, v) -> v.intersect(CHANNELS.toSet()) }
+            .filterValues { it.isNotEmpty() && it.size < CHANNELS.size },
     )
 }

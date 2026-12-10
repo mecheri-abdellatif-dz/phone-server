@@ -8,6 +8,36 @@ import org.junit.Test
 class NotifyCoreTest {
     private val settings = NotifyCore.Settings()
 
+    @Test fun diskAndModuleEventsAreKnownAndOnByDefault() {
+        assertEquals(NotifyCore.Severity.WARNING, NotifyCore.event("disk.low")?.severity)
+        assertEquals(NotifyCore.Severity.WARNING, NotifyCore.event("module.down")?.severity)
+        assertTrue("disk.low" in NotifyCore.DEFAULT_EVENTS)
+        assertTrue("module.down" in NotifyCore.DEFAULT_EVENTS)
+    }
+
+    @Test fun everyEventGoesToEveryChannelUnlessRouted() {
+        assertEquals(NotifyCore.CHANNELS.toSet(), NotifyCore.channelsFor(settings, "job.failed"))
+        val routed = settings.copy(routes = mapOf("job.done" to setOf("telegram")))
+        assertEquals(setOf("telegram"), NotifyCore.channelsFor(routed, "job.done"))
+        // A different event is unaffected.
+        assertEquals(NotifyCore.CHANNELS.toSet(), NotifyCore.channelsFor(routed, "job.failed"))
+    }
+
+    @Test fun settingsFromDropsUnknownEventsAndEmptyRoutes() {
+        val s = NotifyCore.settingsFrom(
+            enabled = true, eventsCsv = "job.failed", minSeverity = "info", quiet = false,
+            quietStart = "22:00", quietEnd = "07:00", cooldown = 30,
+            routes = mapOf(
+                "job.failed" to setOf("ntfy", "email"),   // unknown channel dropped
+                "bogus.event" to setOf("ntfy"),           // unknown event dropped
+                "job.done" to setOf("ntfy", "telegram"),  // both = not a route, dropped
+            ),
+        )
+        assertEquals(setOf("ntfy"), s.routes["job.failed"])
+        assertFalse("bogus.event" in s.routes)
+        assertFalse("job.done" in s.routes)
+    }
+
     @Test fun quietWindowWrapsMidnight() {
         assertTrue(NotifyCore.inQuietHours(23 * 60, 22 * 60, 7 * 60))
         assertTrue(NotifyCore.inQuietHours(2 * 60, 22 * 60, 7 * 60))

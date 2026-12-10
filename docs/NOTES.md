@@ -17,6 +17,14 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.19 — 10 December 2026
+
+### Notification Intelligence got the events and routing it was missing
+- **Report:** the notification work in 1.0.17 left "module-down and disk-space events, a daily digest, per-event channel routing, and webhook delivery" open.
+- **Cause:** `NotifyCore.EVENTS` knew six events and a push always went to every configured channel, so a user who wanted loud failures on Telegram but quiet info on ntfy could not have it, and a full disk or a service that gave up was silent.
+- **Fix:** `NotifyCore` gains `disk.low` and `module.down` (both on by default, classified as settled so they remind at most every six hours), and per-event channel routing (`Settings.routes`, `NotifyCore.channelsFor`) stored as a small JSON object and validated on save. `Notify` checks free space and each supervised service's state on its periodic pass, shows the channels per event in the dashboard, and `deliver` sends only to the routed channels; the test button still uses every channel. JVM tests cover the new events and routing, the mock API and the dashboard tests cover the round-trip, and the labels are in EN/AR/PT-BR.
+- **Status:** Fixed — needs device check: `testFullDebugUnitTest` and the Node suites pass; a real low-disk and a real stopped module still need one run on the phone.
+
 ## 1.0.18 — 10 December 2026
 
 ### OpenCode module
