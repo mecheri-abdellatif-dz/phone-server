@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.20 — 10 December 2026
 
+### The app process died when a run was interrupted
+- **Report:** found while verifying 1.0.19 on the OnePlus 12R: right after launch, `FATAL EXCEPTION: Thread-3 · java.io.InterruptedIOException: read interrupted` (process `dev.phoneserver`), even though the foreground service came back up.
+- **Cause:** `Alpine.runOnce` and the Caddy, llama.cpp and project output readers stream a child process's stdout with `forEachLine`. When that thread is interrupted (a stop, restart or shutdown), the blocking read throws `InterruptedIOException`, which escaped the thread's `run()` and killed the whole app process.
+- **Fix:** those reads now catch `InterruptedIOException` (and the other `IOException` a closed stream raises), re-assert the interrupt flag, destroy the child and treat it as a cancelled run (`Alpine.runOnce` returns 130); the Caddy, llama.cpp and project readers simply end quietly. Compiles with `compileFullDebugKotlin`.
+- **Status:** Fixed — needs device check: install 1.0.20 and stop/restart a run to confirm no `FATAL EXCEPTION` in logcat.
+
 ### The control panel asked for a password when opened on the phone itself
 - **Report:** «كانت سابقا عند الدخول الى لوحة كونترول بانل من نفس الهاتف لاتتطلب كلمة مرور الان اصبحت تطلب كلمة المرور … كلمة المرور فقط من المتصفح او اماكن خارجية».
 - **Cause:** `Dashboard.authorized` only accepted a session cookie or a bearer password, so the WebView the app opens at `http://127.0.0.1:8800` hit the API with no session and was sent to the login screen; there was no exception for the phone's own loopback connection.

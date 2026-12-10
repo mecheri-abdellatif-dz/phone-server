@@ -466,7 +466,7 @@ class Domains(
         pb.environment().putAll(CaddyConfigCore.ENV)
         val p = pb.start()
         val out = StringBuilder()
-        val reader = Thread { p.inputStream.bufferedReader().forEachLine { if (out.length < 8192) out.append(it).append('\n') } }.apply { isDaemon = true; start() }
+        val reader = Thread { try { p.inputStream.bufferedReader().forEachLine { if (out.length < 8192) out.append(it).append('\n') } } catch (_: java.io.InterruptedIOException) { Thread.currentThread().interrupt() } catch (_: java.io.IOException) {} }.apply { isDaemon = true; start() }
         if (!p.waitFor(30, TimeUnit.SECONDS)) { p.destroyForcibly(); "Caddy took too long" }
         else {
             reader.join(1000)

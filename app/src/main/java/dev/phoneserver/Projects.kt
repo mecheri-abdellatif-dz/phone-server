@@ -136,8 +136,14 @@ class Projects(private val ctx: Context, private val paths: Paths) {
         p.outputStream.close()
         val out = StringBuilder()
         val reader = Thread {
-            p.inputStream.bufferedReader().forEachLine { line ->
-                synchronized(out) { if (out.length < 200_000) out.append(line).append('\n') }
+            try {
+                p.inputStream.bufferedReader().forEachLine { line ->
+                    synchronized(out) { if (out.length < 200_000) out.append(line).append('\n') }
+                }
+            } catch (_: java.io.InterruptedIOException) {
+                Thread.currentThread().interrupt()
+            } catch (_: java.io.IOException) {
+                // The child closed its stream; the exit code below still reports the result.
             }
         }.apply { isDaemon = true; start() }
         val done = p.waitFor(timeoutSec.coerceIn(1, 1800), java.util.concurrent.TimeUnit.SECONDS)

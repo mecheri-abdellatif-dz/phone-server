@@ -151,8 +151,25 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
         pb.environment().putAll(processEnv())
         val p = pb.start()
         p.outputStream.close()
-        p.inputStream.bufferedReader().forEachLine(log)
-        return p.waitFor()
+        try {
+            p.inputStream.bufferedReader().forEachLine(log)
+        } catch (_: java.io.InterruptedIOException) {
+            // The daemon/install thread was interrupted while streaming output (a stop or a
+            // restart). That is not a crash: stop the child, keep the interrupt flag and report
+            // an interrupted exit code so callers treat it as a cancelled run.
+            Thread.currentThread().interrupt()
+            p.destroy()
+            return 130
+        } catch (_: java.io.IOException) {
+            // The child closed its stream early; its exit code below still tells the story.
+        }
+        return try {
+            p.waitFor()
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            p.destroy()
+            130
+        }
     }
 
     /**
