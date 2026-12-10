@@ -117,7 +117,7 @@ no earlier request is silently dropped.
 
 ## Interface & localisation
 - [x] Arabic for the Android app with Latin digits.
-- [~] Arabic for the web dashboard, the website **and every guide page** (in-dashboard setup guides and the public guides), with a full RTL/phone-fit pass (open; English remains the base catalogue). 1.0.13 shipped the dashboard sidebar and signature in Arabic; 1.0.14 adds the Device administrator, project-token, single-active HA and network-naming copy in English, Arabic and Portuguese. Page bodies, the site and the guides stay English.
+- [~] Arabic for the web dashboard, the website **and every guide page** (in-dashboard setup guides and the public guides), with a full RTL/phone-fit pass (open; English remains the base catalogue). 1.0.13 shipped the dashboard sidebar and signature in Arabic; 1.0.14 adds the Device administrator, project-token, single-active HA and network-naming copy in English, Arabic and Portuguese; 1.0.20 adds Arabic website routes (`site/ar/`, index and FAQ, RTL) with the language selector, `hreflang` and sitemap updated. Still to do: guide page bodies and the in-dashboard guide copy.
 - [x] Cloudflare Solver card fits phones; update card shows what's new.
 - [x] Module catalog sorted by category with a category filter and search (1.0.8).
 - [x] Module categories are declared once in `apps.json`: the dashboard, the module filter and the Android app library group the same way, with category headings that hide when a search or filter empties them (1.0.12).
@@ -139,7 +139,7 @@ no earlier request is silently dropped.
 
 ## Guides & explanation
 - [x] English in-dashboard step-by-step guides for the 1.0.8–1.0.11 additions: phone control, Shizuku (what it unlocks, safety, fallback), backup save-where and progress, dock strip colours, module categories, encrypted DNS (HTTPS/DoH/DoT, certificate steps, limits, DoT 8854), HA and MCP. Each says what it does, when to use it, what it needs and how to check it. `docs/guides/new-features.md` matches them (1.0.11), covers the 1.0.12 navigation groups, `apps.json` categories and Direct Share invitation fallback, and now also the 1.0.13 standalone Updates page, About credit and installed-first module list.
-- [~] Arabic for every in-dashboard guide and the public guide pages, with RTL/phone-fit; the Android app is translated, the web guides remain English (requested 6 December 2026).
+- [~] Arabic for every in-dashboard guide and the public guide pages, with RTL/phone-fit; the Android app is translated, 1.0.20 adds the Arabic website index and FAQ (RTL), and the guide bodies remain English (requested 6 December 2026).
 
 ## Update experience
 - [x] Update center: notifications, auto-download, download-then-install, triggers, MCP `list_updates`.

@@ -11,6 +11,8 @@ What changed in each Phone Server release, newest first. Each release also has f
 - **IPCam captures: select many and see free space.** Selection checkboxes, a **Select all** /
   **Delete selected** toolbar with one confirmation, and the used and free bytes at the top of the
   gallery.
+- **Arabic website.** The website home and FAQ now have Arabic routes (`/ar/`) with right-to-left
+  layout, the language selector, `hreflang` links and the sitemap updated.
 
 ## 1.0.19
 
