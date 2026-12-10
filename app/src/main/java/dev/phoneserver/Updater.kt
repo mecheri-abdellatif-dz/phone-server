@@ -356,7 +356,7 @@ object Updater {
         }
         val id = installer.createSession(params)
         installer.openSession(id).use { session ->
-            session.openWrite("homedroid.apk", 0, apk.length()).use { out ->
+            session.openWrite("phone-server.apk", 0, apk.length()).use { out ->
                 apk.inputStream().use { it.copyTo(out) }
                 session.fsync(out)
             }

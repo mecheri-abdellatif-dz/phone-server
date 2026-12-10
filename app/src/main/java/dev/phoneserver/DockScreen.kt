@@ -593,7 +593,7 @@ object DockData {
     private var clusterAt = 0L
     private var clusterSeen: Triple<Int, Int, String?>? = null // peers, online incl. self, leader name
 
-    fun host(ctx: Context): String = (Cluster.instance?.name ?: Build.MODEL).lowercase(Locale.ROOT).replace(Regex("[^a-z0-9-]+"), "-").trim('-').ifEmpty { "homedroid" }
+    fun host(ctx: Context): String = (Cluster.instance?.name ?: Build.MODEL).lowercase(Locale.ROOT).replace(Regex("[^a-z0-9-]+"), "-").trim('-').ifEmpty { "phone-server" }
 
     fun sample(ctx: Context, use24h: Boolean): DockCore.Snapshot {
         val dev = Device(ctx)

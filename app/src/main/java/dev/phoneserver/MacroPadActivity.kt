@@ -442,7 +442,7 @@ class MacroPadActivity : MobileActivity() {
         val expiry = design.text("", TypeStyle.BodySmall, design.p.onSurfaceVariant).apply { gravity = Gravity.CENTER }
         sheet.body.addView(expiry)
         val address = Device.localIps().firstOrNull()?.let { "http://${if (':' in it) "[$it]" else it}:${Config(this).dashboardPort}" } ?: "http://<phone-address>:${Config(this).dashboardPort}"
-        val command = "homedroid-desktop pair $address ${code.getString("code")}"
+        val command = "phone-server-desktop pair $address ${code.getString("code")}"
         sheet.body.addView(design.text("1. Install Phone Server Desktop from github.com/mecheri-abdellatif-dz/phone-server/releases.\n\n2. On your computer, run the command below or pair using its local page.\n\n3. Keep Phone Server Desktop running. Your buttons light up when actions are acknowledged.", TypeStyle.BodyMedium), design.lp(top = 20))
         sheet.body.addView(design.text(command, TypeStyle.BodyMedium).apply { setTextIsSelectable(true) }, design.lp(top = 16))
         sheet.body.addView(design.button("Copy pairing command", ButtonKind.Tonal, Icon.Copy) { design.copy("Pairing command", command, sensitive = true) }, design.lp(top = 12))
