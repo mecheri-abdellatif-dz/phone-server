@@ -17,7 +17,7 @@
 ![Android 10+](https://img.shields.io/badge/Android-10%2B-3ddc84)
 ![No root](https://img.shields.io/badge/root-not%20needed-00e5ff)
 
-**[Website](https://mecheri-abdellatif-dz.github.io/phone-server/) · [Video guides](https://mecheri-abdellatif-dz.github.io/phone-server/guides/) · [Download 1.0.16](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.16) · [Desktop companion](#phone-server-desktop-downloads) · [Send feedback](https://github.com/mecheri-abdellatif-dz/phone-server/issues/new/choose)**
+**[Website](https://mecheri-abdellatif-dz.github.io/phone-server/) · [Video guides](https://mecheri-abdellatif-dz.github.io/phone-server/guides/) · [Download 1.0.17](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.17) · [Desktop companion](#phone-server-desktop-downloads) · [Send feedback](https://github.com/mecheri-abdellatif-dz/phone-server/issues/new/choose)**
 
 That phone in your drawer still has a CPU, a camera, Wi-Fi and storage. It can do more than
 hold a charge badly. **Phone Server turns an old Android phone into a self-hosted home server**:
@@ -28,12 +28,20 @@ It also earns its place on the desk: a standby clock, a MacroPads button
 deck and a wireless webcam through Phone Server Desktop. Free software, built and maintained by
 Mecheri Abdellatif.
 
-<img src="docs/screenshots/dashboard-overview-dark.png" width="1000" alt="Phone Server 1.0.16 web dashboard: an old Android phone home server, sidebar layout, server health and live vitals">
+<img src="docs/screenshots/dashboard-overview-dark.png" width="1000" alt="Phone Server 1.0.17 web dashboard: an old Android phone home server, sidebar layout, server health and live vitals">
 
 *Phone screenshots are from an emulator. Dashboard screenshots use the actual dashboard with
 mock API data, not hardware benchmarks. Last updated: 10 December 2026.*
 
 ## What’s new
+
+**1.0.17** is a hotfix and a step forward for AI. **Android 14+ no longer stops the server at
+launch**: the foreground service asked for a `dataSync` type the manifest didn't declare, so it
+now asks only for the declared `specialUse` type. **Notification intelligence** sends server
+events (online, job finished or failed, updates available, low battery) through the ntfy topic or
+Telegram bot you already run, with severity, quiet hours, cooldowns, per-event toggles and a
+history — no second notification server. **AI providers and sessions** add presets with key
+links, per-provider model visibility and browser-local chat sessions you can rename or delete.
 
 **1.0.16** is a release about control and polish. The dashboard has a rebuilt navigation with seven
 groups, breadcrumbs, a command palette (Ctrl K), recent pages, a mobile tab bar and redirects for
@@ -119,12 +127,12 @@ feature — what it does, when to use it and how to check it — read the
 
 ## Download
 
-Phone Server is **1.0.16**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
+Phone Server is **1.0.17**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
 and local llama.cpp need 64-bit. The APK is about 52 MB; apps and AI models download separately.
 
 | Phone | APK |
 |---|---|
-| Most phones, 64-bit ARM | [phone-server-1.0.16-arm64-v8a.apk](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.16/phone-server-1.0.16-arm64-v8a.apk) |
+| Most phones, 64-bit ARM | [phone-server-1.0.17-arm64-v8a.apk](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.17/phone-server-1.0.17-arm64-v8a.apk) |
 
 Older 32-bit ARM and x86_64 builds are published by the release workflow when they are needed;
 see [all releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
@@ -132,10 +140,10 @@ see [all releases](https://github.com/mecheri-abdellatif-dz/phone-server/release
 Open the APK on the phone and allow installation from your browser or file manager, or run:
 
 ```sh
-adb install phone-server-1.0.16-arm64-v8a.apk
+adb install phone-server-1.0.17-arm64-v8a.apk
 ```
 
-Check APK downloads against [SHA256SUMS](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.16/SHA256SUMS).
+Check APK downloads against [SHA256SUMS](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.17/SHA256SUMS).
 Signed releases install over earlier signed releases and keep your apps and data.
 **Updating Phone Server:** dashboard → Settings → Updates. Android may ask for confirmation
 on the phone. **Updating installed server apps:** use their Update button in Apps or Modules.
@@ -148,9 +156,9 @@ arguments, it opens a local control page at `http://127.0.0.1:8891`.
 
 | Computer | Download |
 |---|---|
-| Windows x86_64 | [phone-server-desktop-v1.0.16-windows-x86_64.zip](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.16/phone-server-desktop-v1.0.16-windows-x86_64.zip) |
-| Linux x86_64 | [phone-server-desktop-v1.0.16-linux-x86_64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.16/phone-server-desktop-v1.0.16-linux-x86_64.tar.gz) |
-| Linux ARM64 | [phone-server-desktop-v1.0.16-linux-aarch64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.16/phone-server-desktop-v1.0.16-linux-aarch64.tar.gz) |
+| Windows x86_64 | [phone-server-desktop-v1.0.17-windows-x86_64.zip](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.17/phone-server-desktop-v1.0.17-windows-x86_64.zip) |
+| Linux x86_64 | [phone-server-desktop-v1.0.17-linux-x86_64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.17/phone-server-desktop-v1.0.17-linux-x86_64.tar.gz) |
+| Linux ARM64 | [phone-server-desktop-v1.0.17-linux-aarch64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.17/phone-server-desktop-v1.0.17-linux-aarch64.tar.gz) |
 
 [All releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases) ·
 [Desktop setup and permissions](desktop/README.md) ·
