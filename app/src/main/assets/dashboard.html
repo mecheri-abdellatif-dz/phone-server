@@ -1585,8 +1585,14 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         </form>
         <div id="aiDownload"></div>
         <div id="aiCatalog"></div>
-        <form id="aiUrlForm" class="row" style="flex-wrap:wrap">
-          <input name="url" aria-label="Model download URL" placeholder="Or paste a Hugging Face link to a .gguf file" spellcheck="false" autocomplete="off" style="flex:1 1 260px">
+        
+        <h2 style="margin-top:24px">Model Manager</h2>
+        <div class="card">
+          <div class="section-head"><h2>Downloaded Models</h2><span class="hint" id="aiStorageInfo"></span></div>
+          <div class="grid" id="aiModelList"></div>
+        </div>
+        <form id="aiUrlForm" class="row" style="flex-wrap:wrap; margin-top:16px">
+          <input name="url" aria-label="Model download URL" placeholder="Paste Hugging Face link to .gguf file" spellcheck="false" autocomplete="off" style="flex:1 1 260px">
           <button class="btn" type="submit">Download</button>
         </form>
         <div class="hint">Models run on the phone's CPU with llama.cpp. Bigger models answer better but slower, use more memory and make the phone warm. You can also upload a .gguf file to <b>AI models</b> in Files.</div>
@@ -5057,6 +5063,8 @@ async function renderAi() {
   } catch (err) {
     console.warn('Failed to load AI usage:', err);
   }
+  // Render model manager list
+  renderAiModels(s);
   renderAiCloud(s);
 }
 function renderAiUsage(usage) {
