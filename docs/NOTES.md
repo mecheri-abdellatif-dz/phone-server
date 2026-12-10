@@ -21,9 +21,9 @@ the reports behind them and for anything that is not a feature.
 
 ### The control panel took a long time to open
 - **Report:** «واجهة control panel ثقيلة جدا عندما فتحها أول مرة تطيل جدا حتى تفتح» (the control panel is very heavy; the first open takes very long).
-- **Cause:** the single-file dashboard is ~916 KB of HTML and inline script, and the dashboard HTTP server sent it **uncompressed**: measured from the PC, `GET /` transferred 916,141 bytes and took 715 ms on a fast LAN, so a phone's WebView had to pull ~1 MB and parse ~715 KB of script on every open.
-- **Fix:** `Http.write` now gzips compressible text (`text/*`, JSON, JavaScript, SVG, XML) larger than 1 KB when the client sends `Accept-Encoding: gzip`, sets `Content-Encoding: gzip`, `Vary: Accept-Encoding` and the compressed `Content-Length`; streams, chunked desktop links and responses that already set `Content-Encoding` are untouched. New JVM test `HttpCompressionTest` asserts a 20 KB page drops below 5 KB on the wire and that nothing is compressed without the header.
-- **Status:** Fixed — needs device check: install 1.0.20 and time the panel's first open (expected ~150 KB instead of ~1 MB).
+- **Cause:** the single-file dashboard is ~894 KB and parses ~715 KB of inline script in the phone's WebView before it can render; a first measurement looked like the page was served uncompressed, but the real server **already gzips the page** (`Content-Encoding: gzip`, 251 KB on the wire, verified on the phone with `Accept-Encoding: gzip`). The cost is parse/execute on the phone CPU, not the transfer.
+- **Fix:** `Http.write` now gzips every other compressible text response (JSON, JavaScript, SVG, XML, `text/*` over 1 KB) that did not already set `Content-Encoding`, so `dashboard-i18n.js` and API JSON also travel compressed; a response that already set the header is never double-encoded, and streams/chunked downloads are untouched. New JVM test `HttpCompressionTest`. The parse-cost reduction (splitting the ~715 KB inline script) is tracked in the performance roadmap item.
+- **Status:** Fixed — needs device check: the unit test passes; the parse-cost work stays open.
 
 ### The app process died when a run was interrupted
 - **Report:** found while verifying 1.0.19 on the OnePlus 12R: right after launch, `FATAL EXCEPTION: Thread-3 · java.io.InterruptedIOException: read interrupted` (process `dev.phoneserver`), even though the foreground service came back up.
