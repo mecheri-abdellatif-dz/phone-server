@@ -17,6 +17,20 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.20 — 10 December 2026
+
+### The control panel asked for a password when opened on the phone itself
+- **Report:** «كانت سابقا عند الدخول الى لوحة كونترول بانل من نفس الهاتف لاتتطلب كلمة مرور الان اصبحت تطلب كلمة المرور … كلمة المرور فقط من المتصفح او اماكن خارجية».
+- **Cause:** `Dashboard.authorized` only accepted a session cookie or a bearer password, so the WebView the app opens at `http://127.0.0.1:8800` hit the API with no session and was sent to the login screen; there was no exception for the phone's own loopback connection.
+- **Fix:** a genuine loopback socket (`r.remote` is `127.0.0.1`, `::1`, …) is now trusted in `authorized` and `sessionValid`, so the control panel opened inside the app goes straight in. Every browser, LAN and tunnel visitor still needs the password, and the check uses `remote` (the real socket), never `client`, which a Cloudflare tunnel can rewrite with `Cf-Connecting-Ip`.
+- **Status:** Fixed — needs device check: the JVM and Node suites pass; opening the panel from the phone and from another browser still needs one run on the device.
+
+### IPCam captures: select many, see free space
+- **Report:** the 1.0.17 media work left "multi-select, free-space information and a polish pass on the empty state" open.
+- **Cause:** each capture had only a per-item Delete and the gallery showed the quota used, not the free space left on the phone.
+- **Fix:** each capture has a selection checkbox, a toolbar shows the used and free bytes with **Select all** and **Delete selected** (one confirmation, then the existing `DELETE /api/camera/files/<name>` per file), and the empty state says so plainly. `GET /api/camera` now reports `storage.freeBytes` and the mock fixture carries it; the labels are in EN/AR/PT-BR.
+- **Status:** Fixed — needs device check: the dashboard and i18n checks pass; the gallery still needs one look on the phone.
+
 ## 1.0.19 — 10 December 2026
 
 ### Notification Intelligence got the events and routing it was missing

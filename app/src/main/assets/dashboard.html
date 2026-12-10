@@ -5626,6 +5626,18 @@ const ACT = {
   liveClose: () => closeLive(),
   previewCapture: b => previewCapture(b.dataset.name, b.dataset.base),
   closePreview: () => $('#preview').close(),
+  capturesSelectAll: () => { const all = (cameraState.files || []).map(f => f.name); if (all.length && cameraSel.size === all.length) cameraSel.clear(); else all.forEach(n => cameraSel.add(n)); renderCamera(); },
+  async capturesDelete() {
+    const names = [...cameraSel];
+    if (!names.length) return;
+    if (!await ask({title: dt('camera.deleteSelected', 'Delete selected'), text: `${names.length} ${dt('camera.deleteMany', 'captures? This cannot be undone.')}`, confirm: dt('camera.delete.confirm', 'Delete'), danger: true})) return;
+    let done = 0;
+    for (const name of names) {
+      try { await api(`camera/files/${encodeURIComponent(name)}`, {method: 'DELETE'}); cameraSel.delete(name); done++; } catch (e) { toast(e.message, true); }
+    }
+    toast(`${dt('camera.delete.done', 'Deleted')} (${done})`);
+    await renderCamera();
+  },
   async deleteCapture(b) {
     const name = b.dataset.name;
     if (!await ask({title: dt('camera.delete.title', 'Delete capture'), text: `${dt('camera.delete.text', 'Delete')} ${esc(name)} ${dt('camera.delete.undo', '? This cannot be undone.')}`, confirm: dt('camera.delete.confirm', 'Delete'), danger: true})) return;
@@ -10315,6 +10327,7 @@ $('#apkPick').onchange = e => {
 };
 
 let cameraState = {}, audioContext = null, audioTimer = null, audioSequence = 0, audioTime = 0;
+const cameraSel = new Set();
 let listening = false, audioGeneration = 0;
 function cameraSettingsMarkup(c) {
   const s = {resolution: 480, fps: 5, rotation: 0, mode: 'motion', sensitivity: 10, quietSeconds: 10, clipSeconds: 60, ...c.settings};
@@ -10389,7 +10402,9 @@ async function renderCamera() {
     $('#recordMic').disabled = !state.armed || mic.running;
     $('#stopMic').disabled = !state.armed || !mic.running;
     $('#announceButton').disabled = !state.armed;
-    setHTML($('#cameraFiles'), state.files.map(f => captureRow(f)).join('') || '<div class="hint">No captures yet.</div>');
+    const names = new Set(state.files.map(f => f.name));
+    for (const n of [...cameraSel]) if (!names.has(n)) cameraSel.delete(n);
+    setHTML($('#cameraFiles'), cameraToolbar(state) + (state.files.map(f => captureRow(f)).join('') || `<div class="hint">${dt('camera.empty', 'No captures yet.')}</div>`));
     noteNewCapture(state.files);
     renderLive(state);
     renderCameraSettings(state);
@@ -10613,12 +10628,23 @@ function captureTime(name) {
   return t ? new Date(t).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'}) : name;
 }
 /** One capture; [base] is the API of the phone it is on (default: the managed one). */
+function cameraToolbar(state) {
+  const s = state.storage || {};
+  const used = s.usedBytes != null ? `${dt('camera.used', 'Used')}: ${bytes(s.usedBytes)}${s.quotaMb ? ` / ${s.quotaMb} MB` : ''}` : '';
+  const free = s.freeBytes != null ? `${dt('camera.free', 'Free space')}: ${bytes(s.freeBytes)}` : '';
+  const n = cameraSel.size;
+  return `<div class="row" style="flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">
+    <span class="hint grow">${used}${used && free ? ' · ' : ''}${free}</span>
+    <button class="btn ghost sm" data-act="capturesSelectAll">${dt('camera.selectAll', 'Select all')}</button>
+    <button class="btn danger sm" data-act="capturesDelete" ${n ? '' : 'disabled'}>${icon('trash')}<span class="lbl">${dt('camera.deleteSelected', 'Delete selected')}${n ? ` (${n})` : ''}</span></button></div>`;
+}
 function captureRow(f, base) {
   const kind = captureKind(f.name);
+  const pick = base ? '' : `<input type="checkbox" data-sel="${esc(f.name)}" ${cameraSel.has(f.name) ? 'checked' : ''} aria-label="${esc(dt('camera.select', 'Select'))}">`;
   const thumb = kind === 'Photo' ? `<img class="thumb" src="${captureUrl(f.name, true, base)}" alt="" loading="lazy">`
     : `<span class="thumb">${icon(kind === 'Video' ? 'video' : 'audio')}</span>`;
   const del = `<button class="btn sm danger" data-act="deleteCapture" data-name="${esc(f.name)}">${icon('trash')}<span class="lbl">Delete</span></button>`;
-  return `<div class="capture">${thumb}
+  return `<div class="capture">${pick}${thumb}
     <div class="grow"><div class="ellipsis" style="font-weight:550">${kind} · ${esc(captureTime(f.name))}${f.phone ? ` · ${esc(f.phone)}` : ''}</div><div class="hint ellipsis">${bytes(f.bytes)} · ${esc(f.name)}</div></div>
     <button class="btn sm" data-act="previewCapture" data-name="${esc(f.name)}"${base ? ` data-base="${esc(base)}"` : ''}>${icon('eye')}<span class="lbl">Preview</span></button>
     ${del}
@@ -10633,6 +10659,17 @@ function previewCapture(name, base) {
   $('#preview').showModal();
 }
 $('#preview').addEventListener('close', () => { $('#previewBody').innerHTML = ''; });
+$('#cameraFiles').onchange = e => {
+  const n = e.target && e.target.dataset ? e.target.dataset.sel : null;
+  if (!n) return;
+  if (e.target.checked) cameraSel.add(n); else cameraSel.delete(n);
+  const btn = $('#cameraFiles').querySelector('button[data-act="capturesDelete"]');
+  if (btn) {
+    const lbl = btn.querySelector('.lbl');
+    if (lbl) lbl.textContent = cameraSel.size ? `${dt('camera.deleteSelected', 'Delete selected')} (${cameraSel.size})` : dt('camera.deleteSelected', 'Delete selected');
+    btn.disabled = !cameraSel.size;
+  }
+};
 // After a photo or video from this page, offer the new file right away.
 let knownCaptures = null, expectCapture = false;
 function noteNewCapture(files) {

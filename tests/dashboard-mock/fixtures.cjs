@@ -514,7 +514,7 @@ function cameraJson(p) {
 function cameraState(p) {
   const c = p.camera;
   return {...cameraJson(p), cameras: c.cameras.map(x => ({...x, settings: c.settings[x.id]})),
-    storage: {quotaMb: c.quotaMb, usedBytes: c.files.reduce((s, x) => s + x.bytes, 0)},
+    storage: {quotaMb: c.quotaMb, usedBytes: c.files.reduce((s, x) => s + x.bytes, 0), freeBytes: 218 * 1024 * 1024 * 1024},
     files: [...c.files].sort((a, b) => b.name.localeCompare(a.name)).slice(0, 100)};
 }
 

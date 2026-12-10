@@ -149,8 +149,17 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
 
     /** Still logged in: rechecked while a forwarded terminal is open. */
     private fun sessionValid(r: Request) = synchronized(auth) {
-        auth.session(r.cookie(COOKIE)) || AuthSecurity.bearer(r.headers)?.let(::passwordMatches) == true
+        localRequest(r) || auth.session(r.cookie(COOKIE)) ||
+            AuthSecurity.bearer(r.headers)?.let(::passwordMatches) == true
     }
+
+    /**
+     * The phone itself. A genuine loopback socket is trusted, so the control panel opened inside
+     * the app (http://127.0.0.1:8800) goes straight in; every browser and tunnel visitor still
+     * needs the password. `remote` is the real socket, not `client`, which a tunnel can rewrite.
+     */
+    private fun localRequest(r: Request) = r.remote == "127.0.0.1" || r.remote == "::1" ||
+        r.remote == "0:0:0:0:0:0:0:1" || r.remote.startsWith("::ffff:127.")
 
     private fun clusterRoute(r: Request, seg: List<String>): Response {
         val body = if (r.method == "POST") r.json() else JSONObject()
@@ -618,6 +627,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     }
 
     private fun authorized(r: Request): Response? = synchronized(auth) {
+        if (localRequest(r)) return null
         if (auth.session(r.cookie(COOKIE))) return null
         val bearer = AuthSecurity.bearer(r.headers) ?: return Response.error(401, "log in first")
         val result = auth.password(r.client) { passwordMatches(bearer) }
@@ -1520,7 +1530,8 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             state.put("cameras", jsonArray(CameraService.cameras(ctx)))
             val preferences = CameraPreferences(ctx)
             state.put("storage", JSONObject().put("quotaMb", preferences.quotaMb)
-                .put("usedBytes", CaptureStore(dir) { preferences.quotaMb * 1024L * 1024 }.used()))
+                .put("usedBytes", CaptureStore(dir) { preferences.quotaMb * 1024L * 1024 }.used())
+                .put("freeBytes", dir.usableSpace))
             state.put("files", jsonArray(dir.listFiles().orEmpty()
                 .filter { it.isFile && it.extension in setOf("jpg", "mp4", "wav") }
                 .sortedByDescending { it.name }.take(100).map {
