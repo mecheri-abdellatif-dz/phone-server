@@ -684,3 +684,51 @@ test('the dock strip shows update, download, backup, cluster and HA state with a
   html = await run({});
   assert.match(html, /Dashboard offline/);
 });
+test('AI chat sessions migrate the old single conversation', () => {
+  const start = script.indexOf('function aiReadSessions()');
+  const fn = script.slice(start, script.indexOf('\nfunction aiLoad()', start));
+  const data = {'aiChat:': JSON.stringify([
+    {role: 'user', content: 'Explain the cluster setup in detail'},
+    {role: 'assistant', content: 'A cluster pairs two phones.'},
+  ])};
+  const ctx = vm.createContext({
+    stored: k => data[k] ?? null, tx: (k, fallback) => fallback,
+    aiSessionsKey: () => 'aiSessions:', aiKey: () => 'aiChat:',
+    aiNewId: () => 's1', aiTitle: s => String(s).trim().slice(0, 60),
+  });
+  vm.runInContext(`${fn}\nthis.read = aiReadSessions;`, ctx);
+  const list = ctx.read();
+  assert.equal(list.length, 1);
+  assert.equal(list[0].id, 's1');
+  assert.match(list[0].title, /^Explain the cluster setup/);
+  assert.equal(list[0].msgs.length, 2);
+});
+test('AI model picker filters the visible models and keeps a valid pick', () => {
+  const start = script.indexOf('function aiModelOptions()');
+  const fn = script.slice(start, script.indexOf('\nfunction aiWhere()', start));
+  const select = {innerHTML: '', value: ''}, filter = {value: ''};
+  const ctx = vm.createContext({
+    aiState: {s: {models: [
+      {id: 'local/qwen', name: 'Qwen 1.5B', local: true, label: 'On this phone'},
+      {id: 'openai/gpt-4o', name: 'gpt-4o', local: false, label: 'OpenAI'},
+      {id: 'openai/o4-mini', name: 'o4-mini', local: false, label: 'OpenAI'},
+    ]}},
+    aiCurrent: () => null, stored: () => '', tx: (k, fallback) => fallback,
+    esc: s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c])),
+    $: sel => sel === '#aiModel' ? select : filter,
+    setHTML: (el, html) => { const changed = el.innerHTML !== html; el.innerHTML = html; return changed; },
+    aiWhere: () => {},
+  });
+  vm.runInContext(`${fn}\nthis.pick = aiModelOptions;`, ctx);
+  ctx.pick();
+  assert.match(select.innerHTML, /gpt-4o/);
+  assert.match(select.innerHTML, /o4-mini/);
+  filter.value = 'gpt';
+  ctx.pick();
+  assert.match(select.innerHTML, /gpt-4o/);
+  assert.doesNotMatch(select.innerHTML, /o4-mini/);
+  assert.equal(select.value, 'openai/gpt-4o');
+  filter.value = 'nothing-here';
+  ctx.pick();
+  assert.match(select.innerHTML, /No model matches this filter/);
+});

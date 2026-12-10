@@ -129,7 +129,7 @@ class Ai(context: Context) {
     /** Every model a chat can use, local first. */
     fun models(): JSONArray = JSONArray().apply {
         localAlias?.let { put(JSONObject().put("id", "local/$it").put("name", it).put("local", true).put("label", "On this phone")) }
-        for (p in cfg.providers) for (m in p.models) put(JSONObject().put("id", "${p.id}/$m").put("name", m).put("local", false).put("label", p.name))
+        for (p in cfg.providers) for (m in p.visibleModels) put(JSONObject().put("id", "${p.id}/$m").put("name", m).put("local", false).put("label", p.name))
     }
 
     // --- chat -----------------------------------------------------------------------------
@@ -282,6 +282,7 @@ class Ai(context: Context) {
             })
             .put("download", download?.json() ?: JSONObject.NULL)
             .put("providers", JSONArray().apply { cfg.providers.forEach { put(it.toPublic()) } })
+            .put("providerPresets", JSONArray().apply { AiCore.PRESETS.forEach { put(it.json()) } })
             .put("models", models())
     }
 
@@ -298,6 +299,7 @@ class Ai(context: Context) {
                 val p = cfg.providers.firstOrNull { it.id == seg[1] } ?: return Response.error(404, "No such service")
                 refresh(p).fold({ Response.json(it.toPublic()) }, { Response.error(502, it.message ?: "Couldn't list models") })
             }
+            r.method == "POST" && seg.size == 3 && seg[0] == "providers" && seg[2] == "models" -> saveModelVisibility(seg[1], body)
             r.method == "DELETE" && seg.size == 2 && seg[0] == "providers" -> {
                 cfg.providers = cfg.providers.filter { it.id != seg[1] }
                 if (cfg.fallback.startsWith(seg[1] + "/")) cfg.fallback = ""
@@ -369,11 +371,26 @@ class Ai(context: Context) {
         if (type != "compatible" && key.isEmpty()) return Response.error(400, "Paste an API key")
         if (key.any { it.isISOControl() } || key.length > 512) return Response.error(400, "That key doesn't look right")
         val id = existing?.id ?: AiCore.slug(if (type == "compatible") name else type, cfg.providers.map { it.id })
-        val p = Provider(id, type, name, base, key, existing?.models.orEmpty())
+        val p = Provider(id, type, name, base, key, existing?.models.orEmpty(), existing?.hidden.orEmpty())
         // Check the key works before saving it: listing models is free on every service.
         val listed = refresh(p, save = false).getOrElse { return Response.error(400, "Couldn't connect: ${it.message}") }
         cfg.providers = cfg.providers.filter { it.id != id } + listed
         return Response.json(listed.toPublic())
+    }
+
+    /**
+     * Saves which of a service's models the dashboard should show. Unknown names are ignored so
+     * a refresh that removes a model does not break the saved selection. The fallback model is
+     * cleared when it becomes hidden, because it would no longer be offered.
+     */
+    private fun saveModelVisibility(id: String, body: JSONObject): Response {
+        val p = cfg.providers.firstOrNull { it.id == id } ?: return Response.error(404, "No such service")
+        val hidden = body.optJSONArray("hidden")?.let { a -> (0 until a.length()).mapNotNull { a.optString(it).takeIf(String::isNotEmpty) } }
+            ?: return Response.error(400, "Send the models to hide")
+        val updated = p.withHidden(hidden.toSet())
+        cfg.providers = cfg.providers.map { if (it.id == id) updated else it }
+        if (cfg.fallback.startsWith("$id/") && cfg.fallback.removePrefix("$id/") !in updated.visibleModels) cfg.fallback = ""
+        return Response.json(updated.toPublic())
     }
 
     /** Lists [p]'s chat models from its /models endpoint. */

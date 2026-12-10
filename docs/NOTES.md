@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.16 — 9 December 2026
 
+### AI providers, model visibility and sessions
+- **Report:** «الذكاء الاصطناعي: أريد تصفية/اختيار الموديلات التي تظهر، ودعم أكثر من مزوّد، وإعادة تصميم ربط المزوّد واختيار الموديل والجلسات، وقائمة مزوّدين مقترحة، وحذف/التحكم في الجلسات».
+- **Cause:** the AI page assumed one provider at a time, listed every model the endpoint returned with no way to hide the noisy ones, and kept one browser chat with no session control.
+- **Fix:** `AiCore.PRESETS` drives provider presets (OpenAI, Gemini, OpenRouter, Groq, DeepSeek, Mistral, xAI, Together, Fireworks, Ollama, LM Studio, custom OpenAI-compatible) with key links and `/models` discovery; `Provider.hidden` persists a per-provider denylist so hidden models disappear from the picker and fallback; `POST /api/ai/providers/<id>/models` saves it; the dashboard has a provider preset form, a model filter box, a per-provider visibility dialog with counts, and browser-local sessions (`aiSessions:<node>`) with new/rename/delete and migration from `aiChat:<node>`. EN/AR/PT-BR copy and the mock API/tests cover the new flow.
+- **Status:** Fixed — verified: `AiCoreTest` and the full JVM suite pass, `node --test tests/dashboard-redesign.test.cjs tests/i18n.test.cjs` passes; real provider calls still need a phone with a key.
+
 ### Branding: HomeDroid → Phone Server
 - **Report:** Replace all user-visible "Homedroid" references with "Phone Server" brand.
 - **Cause:** The project has been renamed; user-facing strings, APK name, desktop binary name, webview version string, and prompts still showed "Homedroid".

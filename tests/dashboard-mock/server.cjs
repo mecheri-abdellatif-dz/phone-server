@@ -275,10 +275,17 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
     if (action === 'providers') {
       if (!['openai', 'gemini', 'compatible'].includes(b.type)) fail(400, 'Pick a service type');
       if (b.type !== 'compatible' && !b.apiKey) fail(400, 'Paste an API key');
-      const provider = {id: b.id || F.hex(8), type: b.type, name: b.name || (b.type === 'gemini' ? 'Google Gemini' : 'OpenAI'), baseUrl: b.baseUrl || 'https://api.openai.com/v1', hasKey: !!b.apiKey, models: ['demo-model']};
+      const provider = {id: b.id || F.hex(8), type: b.type, name: b.name || (b.type === 'gemini' ? 'Google Gemini' : 'OpenAI'), baseUrl: b.baseUrl || 'https://api.openai.com/v1', hasKey: !!b.apiKey, hidden: [], models: ['demo-model']};
       a.providers = a.providers.filter(x => x.id !== provider.id).concat(provider); return send(res, provider);
     }
     if (s[0] === 'providers' && s[2] === 'refresh') return send(res, need(a.providers.find(x => x.id === s[1])));
+    if (s[0] === 'providers' && s[2] === 'models') {
+      const provider = need(a.providers.find(x => x.id === s[1]));
+      if (!Array.isArray(b.hidden)) fail(400, 'Send the models to hide');
+      provider.hidden = b.hidden.filter(x => provider.models.includes(x));
+      if (a.fallback.startsWith(provider.id + '/') && provider.hidden.includes(a.fallback.slice(provider.id.length + 1))) a.fallback = '';
+      return send(res, provider);
+    }
     if (action === 'download') {
       if (a.download?.state === 'running') fail(409, 'Another model is downloading');
       const entry = F.AI_CATALOG.find(x => x.id === b.id);

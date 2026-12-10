@@ -148,9 +148,9 @@ arguments, it opens a local control page at `http://127.0.0.1:8891`.
 
 | Computer | Download |
 |---|---|
-| Windows x86_64 | [phone-server-desktop-1.0.16-windows-x86_64.zip](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.16/phone-server-desktop-1.0.16-windows-x86_64.zip) |
-| Linux x86_64 | [phone-server-desktop-1.0.16-linux-x86_64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.16/phone-server-desktop-1.0.16-linux-x86_64.tar.gz) |
-| Linux ARM64 | [phone-server-desktop-1.0.16-linux-aarch64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.16/phone-server-desktop-1.0.16-linux-aarch64.tar.gz) |
+| Windows x86_64 | [phone-server-desktop-v1.0.16-windows-x86_64.zip](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.16/phone-server-desktop-v1.0.16-windows-x86_64.zip) |
+| Linux x86_64 | [phone-server-desktop-v1.0.16-linux-x86_64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.16/phone-server-desktop-v1.0.16-linux-x86_64.tar.gz) |
+| Linux ARM64 | [phone-server-desktop-v1.0.16-linux-aarch64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.16/phone-server-desktop-v1.0.16-linux-aarch64.tar.gz) |
 
 [All releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases) ·
 [Desktop setup and permissions](desktop/README.md) ·

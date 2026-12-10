@@ -1531,11 +1531,19 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
     <section data-view="ai" class="hidden">
       <div class="page-head"><div class="grow"><h1>AI</h1><div class="sub">Chat with a model on this phone or a cloud service you connect, and use them from your other apps.</div></div></div>
       <div id="aiOff"></div>
+      <div class="row ai-sessionbar" style="margin-bottom:10px;flex-wrap:wrap">
+        <label class="field grow" style="margin:0;min-width:12rem"><span data-i18n="ai.session">Chat session</span>
+          <select id="aiSession" aria-label="Chat session"></select></label>
+        <button class="btn ghost sm" data-act="aiNew">${icon('plus')}<span data-i18n="ai.newChat">New chat</span></button>
+        <button class="btn ghost sm" data-act="aiRenameSession" data-i18n="ai.rename">Rename</button>
+        <button class="btn ghost sm icon danger" data-act="aiDeleteSession" title="Delete chat" aria-label="Delete chat">${icon('trash')}</button>
+      </div>
       <div class="card ai-chat">
         <div class="job-head" style="flex-wrap:wrap">
-          <select id="aiModel" aria-label="Model" style="width:auto;max-width:100%"></select>
+          <input id="aiModelFilter" type="search" placeholder="Filter models…" aria-label="Filter models" style="flex:1 1 10rem;min-width:8rem">
+          <select id="aiModel" aria-label="Model" style="width:auto;max-width:100%;flex:1 1 14rem"></select>
           <span class="hint grow" id="aiWhere"></span>
-          <button class="btn ghost sm" data-act="aiNew">New chat</button>
+          <button class="btn ghost sm" data-act="aiManageModels" data-i18n="ai.models">Models</button>
         </div>
         <div class="ai-log" id="aiLog" aria-live="polite"></div>
         <form class="ai-input" id="aiForm">
@@ -1603,12 +1611,14 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         <div id="aiProviders"></div>
         <form id="aiAddForm" class="pad ipcam-stack" style="border-top:1px solid var(--line)">
           <div class="ai-row">
-            <label class="field">Service<select name="type"><option value="openai">OpenAI</option><option value="gemini">Google Gemini</option><option value="compatible">OpenAI-compatible (OpenRouter, Groq, Ollama, LM Studio…)</option></select></label>
+            <label class="field">Service<select name="preset" id="aiPreset" aria-label="AI service"></select></label>
             <label class="field" data-compat>Name<input name="name" placeholder="My PC" autocomplete="off"></label>
             <label class="field" data-compat>API address<input name="baseUrl" placeholder="http://192.168.1.10:11434/v1" spellcheck="false" autocomplete="off"></label>
-            <label class="field">API key<input name="apiKey" type="password" placeholder="sk-…" autocomplete="off" spellcheck="false"></label>
+            <label class="field" data-key>API key<input name="apiKey" type="password" placeholder="sk-…" autocomplete="off" spellcheck="false"></label>
           </div>
-          <div class="row"><button class="btn primary" type="submit">Connect</button><span class="hint" id="aiAddMsg"></span></div>
+          <div class="hint" id="aiPresetHint"></div>
+          <div class="row"><button class="btn primary" type="submit">Connect</button><span class="hint" id="aiAddMsg"></span>
+            <a class="btn ghost sm hidden" id="aiKeyLink" target="_blank" rel="noopener" data-i18n="ai.getKey">Get a key</a></div>
           <div class="hint">The key is checked, then stored only on this phone; the dashboard never shows it again. <b>Cloud models send your messages to that company.</b></div>
         </form>
         <div class="pad" style="border-top:1px solid var(--line)">
@@ -4919,16 +4929,71 @@ function addPhone() {
 }
 
 // ---- AI --------------------------------------------------------------------------------
-// The conversation lives in this browser only, per phone; the phone keeps no chat history.
-const aiState = {s: null, ctrl: null, phone: undefined, msgs: []};
+// Chats live in this browser only, per phone; the phone keeps no chat history. Each phone
+// has its own list of named sessions, and the old single conversation is migrated on load.
+const aiState = {s: null, ctrl: null, phone: undefined, msgs: [], sessions: [], sid: ''};
 const aiKey = () => 'aiChat:' + (node || '');
+const aiSessionsKey = () => 'aiSessions:' + (node || '');
+const aiSessionKey = () => 'aiSession:' + (node || '');
+const aiNewId = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const aiTitle = text => String(text || '').replace(/\s+/g, ' ').trim().slice(0, 60) || tx('ai.untitled', 'New chat');
+function aiReadSessions() {
+  let list = [];
+  try {
+    const raw = JSON.parse(stored(aiSessionsKey()) || '[]');
+    if (Array.isArray(raw)) list = raw.filter(x => x && typeof x === 'object' && Array.isArray(x.msgs));
+  } catch (e) {}
+  if (!list.length) {
+    let legacy = [];
+    try { legacy = JSON.parse(stored(aiKey()) || '[]'); } catch (e) {}
+    if (!Array.isArray(legacy)) legacy = [];
+    const first = legacy.find(m => m && m.role === 'user' && typeof m.content === 'string');
+    list = [{id: aiNewId(), title: first ? aiTitle(first.content) : tx('ai.untitled', 'New chat'),
+      msgs: legacy.slice(-40), model: stored('aiModel') || '', at: Date.now()}];
+  }
+  return list.slice(0, 30).map(s => ({...s, msgs: Array.isArray(s.msgs) ? s.msgs.slice(-40) : []}));
+}
 function aiLoad() {
-  if (aiState.phone === node) return;
+  if (aiState.phone === node && aiState.sessions.length) return;
   aiState.phone = node;
-  try { aiState.msgs = JSON.parse(stored(aiKey()) || '[]'); } catch (e) { aiState.msgs = []; }
+  aiState.sessions = aiReadSessions();
+  const want = stored(aiSessionKey()) || aiState.sessions[0].id;
+  aiState.sid = aiState.sessions.some(s => s.id === want) ? want : aiState.sessions[0].id;
+  aiState.msgs = aiState.sessions.find(s => s.id === aiState.sid).msgs;
   drawChat();
 }
-const aiSave = () => store(aiKey(), JSON.stringify(aiState.msgs.slice(-40)));
+const aiCurrent = () => aiState.sessions.find(s => s.id === aiState.sid);
+const aiSave = () => {
+  const cur = aiCurrent(); if (!cur) return;
+  cur.msgs = aiState.msgs.slice(-40); cur.at = Date.now();
+  const first = cur.msgs.find(m => m.role === 'user' && !m.error && typeof m.content === 'string');
+  if (first && (!cur.title || cur.title === tx('ai.untitled', 'New chat'))) cur.title = aiTitle(first.content);
+  aiState.sessions = [cur, ...aiState.sessions.filter(s => s.id !== cur.id)].slice(0, 30);
+  store(aiSessionsKey(), JSON.stringify(aiState.sessions));
+  store(aiSessionKey(), cur.id);
+};
+function drawSessions() {
+  const sel = $('#aiSession'); if (!sel) return;
+  setHTML(sel, aiState.sessions.map(s => `<option value="${esc(s.id)}">${esc(s.title || tx('ai.untitled', 'New chat'))} · ${esc(new Date(s.at || Date.now()).toLocaleDateString())}</option>`).join(''));
+  sel.value = aiState.sid;
+}
+function aiNewSession() {
+  aiState.ctrl?.abort();
+  aiSave();
+  const s = {id: aiNewId(), title: tx('ai.untitled', 'New chat'), msgs: [], model: $('#aiModel')?.value || '', at: Date.now()};
+  aiState.sessions.unshift(s); aiState.sid = s.id; aiState.msgs = s.msgs;
+  store(aiSessionKey(), s.id); store(aiSessionsKey(), JSON.stringify(aiState.sessions));
+  drawSessions(); drawChat(); $('#aiText')?.focus();
+}
+function aiSelectSession(id) {
+  if (id === aiState.sid) return;
+  aiState.ctrl?.abort();
+  const s = aiState.sessions.find(x => x.id === id); if (!s) return;
+  aiSave();
+  aiState.sid = id; aiState.msgs = s.msgs;
+  if (s.model && aiState.s?.models.some(m => m.id === s.model)) $('#aiModel').value = s.model;
+  drawSessions(); drawChat(); aiWhere();
+}
 /** Just enough formatting for answers: code blocks, inline code, bold, line breaks. */
 function md(s) {
   return String(s).split(/```[^\n]*\n?/).map((p, i) => i % 2 ? `<pre>${esc(p.replace(/\n$/, ''))}</pre>`
@@ -4946,6 +5011,7 @@ function drawChat() {
 async function aiSend(text) {
   const model = $('#aiModel').value;
   if (!model) return toast('Download a model or connect a cloud service first', true);
+  const cur = aiCurrent(); if (cur) cur.model = model;
   aiState.msgs.push({role: 'user', content: text});
   const reply = {role: 'assistant', content: '', model};
   aiState.msgs.push(reply); drawChat();
@@ -4991,11 +5057,34 @@ $('#aiForm').onsubmit = e => {
   $('#aiText').value = ''; aiSend(text);
 };
 $('#aiText').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#aiForm').requestSubmit(); } };
-$('#aiModel').onchange = e => { store('aiModel', e.target.value); aiWhere(); };
+$('#aiModel').onchange = e => {
+  store('aiModel', e.target.value);
+  const cur = aiCurrent(); if (cur) { cur.model = e.target.value; aiSave(); }
+  aiWhere();
+};
+/**
+ * Rebuilds the chat model picker from the visible models and the filter box. Hidden models
+ * never reach this list: the phone removes them from `s.models`.
+ */
+function aiModelOptions() {
+  const sel = $('#aiModel'); if (!sel) return;
+  const q = ($('#aiModelFilter')?.value || '').trim().toLowerCase();
+  const models = (aiState.s?.models || []).filter(m => !q || `${m.name} ${m.label}`.toLowerCase().includes(q));
+  const groups = {};
+  models.forEach(m => (groups[m.local ? tx('ai.local', 'On this phone') : m.label] ||= []).push(m));
+  const picker = Object.entries(groups).map(([g, ms]) => `<optgroup label="${esc(g)}">${ms.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</optgroup>`).join('')
+    || `<option value="">${q ? tx('ai.noMatch', 'No model matches this filter') : tx('ai.noModels', 'No models yet: download one or connect a service below')}</option>`;
+  const had = sel.value || aiCurrent()?.model || stored('aiModel') || '';
+  if (setHTML(sel, picker)) sel.value = models.some(m => m.id === had) ? had : models[0]?.id || '';
+  aiWhere();
+}
 function aiWhere() {
   const m = aiState.s?.models.find(x => x.id === $('#aiModel').value);
-  $('#aiWhere').innerHTML = !m ? '' : m.local ? `${icon('check')} On this phone: nothing leaves it` : `${icon('alert')} Cloud: messages go to ${esc(m.label)}`;
+  $('#aiWhere').innerHTML = !m ? '' : m.local ? `${icon('check')} ${tx('ai.localHint', 'On this phone: nothing leaves it')}`
+    : `${icon('alert')} ${tx('ai.cloudHint', 'Cloud: messages go to')} ${esc(m.label)}`;
 }
+$('#aiModelFilter').oninput = aiModelOptions;
+$('#aiSession').onchange = e => aiSelectSession(e.target.value);
 
 const FIT = {fits: ['plain', 'Fits'], tight: ['starting', 'Tight on memory'], 'too-big': ['backoff', 'Too big for this phone'], 'no-space': ['backoff', 'Not enough space']};
 const fits = (ramMb, total) => ramMb < total * 0.55 ? ['running', 'Fits this phone'] : ramMb < total * 0.75 ? ['starting', 'Tight on memory'] : ['backoff', 'Too big for this phone'];
@@ -5004,13 +5093,8 @@ async function renderAi() {
   const [s, routineData, briefs] = await Promise.all([api('ai'), api('ai/routines'), api('ai/briefs')]);
   aiState.s = s; renderRoutines(s, routineData, briefs);
   setHTML($('#aiOff'), s.enabled ? '' : `<div class="notice info wrap" style="margin-bottom:16px">${icon('sparkle')}<span>AI is off on this phone. Turn it on to chat and to open the API for your other apps.</span><button class="btn primary sm" data-act="aiEnable">Turn on AI</button></div>`);
-  // Model picker: rebuilt only when the list changes, so a pick isn't lost while polling.
-  const groups = {};
-  s.models.forEach(m => (groups[m.local ? 'On this phone' : 'Cloud · ' + m.label] ||= []).push(m));
-  const picker = Object.entries(groups).map(([g, ms]) => `<optgroup label="${esc(g)}">${ms.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</optgroup>`).join('')
-    || '<option value="">No models yet: download one or connect a service below</option>';
-  if (setHTML($('#aiModel'), picker)) { const want = stored('aiModel'); $('#aiModel').value = s.models.some(m => m.id === want) ? want : s.models[0]?.id || ''; }
-  aiWhere();
+  drawSessions();
+  aiModelOptions();
 
   const st = {ready: ['running', 'Ready'], loading: ['starting', 'Loading the model…'], starting: ['starting', 'Starting…'], benchmarking: ['starting', 'Benchmarking…'], backoff: ['backoff', 'Keeps crashing: see its logs'], stopped: ['', 'Not running'], none: ['', 'No model chosen']}[s.localState] || ['', s.localState];
   const bm = s.benchmark, speed = x => x ? `${x.tg.toFixed(1)} words/s (reads ${Math.round(x.pp)}/s)` : 'not measured';
@@ -5092,13 +5176,21 @@ function renderAiUsage(usage) {
   }
 }
 function renderAiCloud(s) {
-  setHTML($('#aiProviders'), s.providers.map(p => `<div class="item"><span class="ficon">${icon('sparkle')}</span>
-      <div class="grow"><div class="name">${esc(p.name)}</div><div class="hint ellipsis">${p.models.length} model${p.models.length === 1 ? '' : 's'} · <span class="mono">${esc(p.baseUrl)}</span></div></div>
-      <div class="acts"><button class="btn ghost sm" data-act="aiRefresh" data-id="${esc(p.id)}">${icon('sync')}Refresh</button>
-      <button class="btn ghost sm icon danger" data-act="aiRemoveProvider" data-id="${esc(p.id)}" data-name="${esc(p.name)}" title="Remove" aria-label="Remove">${icon('trash')}</button></div></div>`).join('')
-    || `<div class="empty">${icon('sparkle')}<div>No cloud services connected.</div></div>`);
+  setHTML($('#aiProviders'), s.providers.map(p => {
+    const hidden = p.hidden || [], visible = p.models.filter(m => !hidden.includes(m)).length;
+    return `<div class="item"><span class="ficon">${icon('sparkle')}</span>
+      <div class="grow"><div class="name">${esc(p.name)}</div><div class="hint ellipsis">${visible} / ${p.models.length} ${tx('ai.shown', 'shown')} · <span class="mono">${esc(p.baseUrl)}</span></div></div>
+      <div class="acts"><button class="btn ghost sm" data-act="aiProviderModels" data-id="${esc(p.id)}">${icon('edit')}${tx('ai.models', 'Models')}</button>
+      <button class="btn ghost sm" data-act="aiRefresh" data-id="${esc(p.id)}">${icon('sync')}${tx('common.refresh', 'Refresh')}</button>
+      <button class="btn ghost sm icon danger" data-act="aiRemoveProvider" data-id="${esc(p.id)}" data-name="${esc(p.name)}" title="Remove" aria-label="Remove">${icon('trash')}</button></div></div>`;
+  }).join('') || `<div class="empty">${icon('sparkle')}<div>${tx('ai.noServices', 'No cloud services connected.')}</div></div>`);
+  const presetSel = $('#aiPreset');
+  if (presetSel && !presetSel.options.length && (s.providerPresets || []).length) {
+    setHTML(presetSel, s.providerPresets.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(''));
+    aiPreset();
+  }
   const cloud = s.models.filter(m => !m.local);
-  if (setHTML($('#aiFallback'), `<option value="">Don't use the cloud: show an error</option>` + cloud.map(m => `<option value="${esc(m.id)}">${esc(m.label)} · ${esc(m.name)}</option>`).join('')) || document.activeElement !== $('#aiFallback')) $('#aiFallback').value = s.fallback;
+  if (setHTML($('#aiFallback'), `<option value="">${tx('ai.noFallback', "Don't use the cloud: show an error")}</option>` + cloud.map(m => `<option value="${esc(m.id)}">${esc(m.label)} · ${esc(m.name)}</option>`).join('')) || document.activeElement !== $('#aiFallback')) $('#aiFallback').value = s.fallback;
   const host = hostFor(), base = `http://${host.includes(':') ? `[${host}]` : host}:${s.port}/v1`;
   setHTML($('#aiConnect'), !s.enabled ? '<div class="hint">Turn on AI to open the API.</div>' : `
     <div class="hint">Any app that speaks the OpenAI API can use these models: Home Assistant, Open WebUI, scripts. They use this phone's key; your cloud keys stay on the phone.</div>
@@ -5122,18 +5214,90 @@ $('#aiUrlForm').onsubmit = async e => {
   e.preventDefault();
   if (await run(api('ai/download', {method: 'POST', body: {url: e.target.elements.url.value.trim()}}), 'Downloading')) e.target.reset();
 };
-const aiCompat = () => $$('[data-compat]').forEach(l => l.classList.toggle('hidden', $('#aiAddForm').elements.type.value !== 'compatible'));
-$('#aiAddForm').elements.type.onchange = aiCompat; aiCompat();
+/** Applies the selected provider preset to the connect form. */
+function aiPreset() {
+  const form = $('#aiAddForm'); if (!form) return;
+  const presets = aiState.s?.providerPresets || [];
+  const p = presets.find(x => x.id === form.elements.preset.value) || presets[0]; if (!p) return;
+  const compat = p.type === 'compatible';
+  form.elements.name.closest('label').classList.toggle('hidden', !compat);
+  form.elements.baseUrl.closest('label').classList.toggle('hidden', !compat);
+  form.querySelectorAll('[data-key]').forEach(l => l.classList.toggle('hidden', !p.needsKey));
+  form.elements.name.value = compat ? (p.id === 'custom' ? '' : p.name) : '';
+  form.elements.baseUrl.value = p.baseUrl || '';
+  form.elements.apiKey.value = '';
+  $('#aiPresetHint').textContent = tx('ai.preset.' + p.id, p.hint) + (p.needsKey ? '' : ` · ${tx('ai.noKey', 'No API key needed')}`);
+  const link = $('#aiKeyLink');
+  link.classList.toggle('hidden', !p.keyUrl);
+  if (p.keyUrl) link.href = p.keyUrl;
+  link.textContent = tx('ai.getKey', 'Get a key');
+}
+$('#aiAddForm').elements.preset.onchange = aiPreset;
 $('#aiAddForm').onsubmit = async e => {
   e.preventDefault();
-  const f = e.target.elements, b = e.submitter; b.disabled = true; $('#aiAddMsg').textContent = 'Checking the key…';
+  const f = e.target.elements, b = e.submitter; b.disabled = true; $('#aiAddMsg').textContent = tx('ai.checking', 'Checking the key…');
+  const p = (aiState.s?.providerPresets || []).find(x => x.id === f.preset.value);
   try {
-    const p = await api('ai/providers', {method: 'POST', body: {type: f.type.value, name: f.name.value, baseUrl: f.baseUrl.value, apiKey: f.apiKey.value}});
-    e.target.reset(); aiCompat(); $('#aiAddMsg').textContent = `Connected ${p.name}: ${p.models.length} models`;
+    const saved = await api('ai/providers', {method: 'POST', body: {
+      type: p?.type || 'compatible', name: f.name.value, baseUrl: p?.type === 'compatible' ? f.baseUrl.value : '', apiKey: f.apiKey.value,
+    }});
+    e.target.reset(); aiPreset();
+    $('#aiAddMsg').textContent = `${tx('ai.connected', 'Connected')} ${saved.name}: ${saved.models.length} ${tx('ai.modelsCount', 'models')}`;
     refresh();
   } catch (err) { $('#aiAddMsg').textContent = err.message; }
   finally { b.disabled = false; }
 };
+/**
+ * Opens the model picker for one cloud service. Checked models are shown in chat; unchecked
+ * ones stay connected but disappear from the picker and the fallback list. Changes are saved
+ * for every service that was touched before the dialog closed.
+ */
+async function aiManageModels(providerId) {
+  const s = aiState.s;
+  if (!s?.providers?.length) return toast(tx('ai.noProviders', 'Connect a cloud service first'), true);
+  const pending = new Map(s.providers.map(p => [p.id, new Set(p.hidden || [])]));
+  const answer = ask({
+    title: tx('ai.manageTitle', 'Models to show'),
+    text: tx('ai.manageText', 'Hidden models stay connected but disappear from the chat picker and the fallback list.'),
+    confirm: tx('common.save', 'Save'),
+    html: `<label class="field">${tx('ai.service', 'Service')}<select id="aiVisProvider">${s.providers.map(p => `<option value="${esc(p.id)}"${p.id === providerId ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+      <label class="field">${tx('ai.findModel', 'Find a model')}<input id="aiVisFilter" type="search" placeholder="${tx('ai.filterPlaceholder', 'Type part of a model name')}" autocomplete="off"></label>
+      <div class="row"><span class="hint grow" id="aiVisCount"></span>
+        <button type="button" class="btn ghost sm" id="aiVisAll">${tx('ai.showAll', 'Show all')}</button>
+        <button type="button" class="btn ghost sm" id="aiVisNone">${tx('ai.hideAll', 'Hide all')}</button></div>
+      <div id="aiVisList" class="ipcam-stack" style="max-height:45vh;overflow:auto"></div>`,
+  });
+  const form = $('#modalForm'), providerSel = $('#aiVisProvider'), filter = $('#aiVisFilter'), list = $('#aiVisList');
+  const current = () => s.providers.find(p => p.id === providerSel.value);
+  const read = () => {
+    const p = current(); if (!p) return;
+    pending.set(p.id, new Set([...list.querySelectorAll('input[data-model]')].filter(x => !x.checked).map(x => x.dataset.model)));
+  };
+  const render = () => {
+    const p = current(); if (!p) return;
+    const q = filter.value.trim().toLowerCase();
+    const models = p.models.filter(m => !q || m.toLowerCase().includes(q));
+    setHTML(list, models.map(m => `<label class="check"><input type="checkbox" data-model="${esc(m)}" ${pending.get(p.id).has(m) ? '' : 'checked'}><span class="mono">${esc(m)}</span></label>`).join('')
+      || `<div class="hint">${tx('ai.noMatch', 'No model matches this filter')}</div>`);
+    const shown = p.models.length - pending.get(p.id).size;
+    $('#aiVisCount').textContent = `${shown} / ${p.models.length} ${tx('ai.shown', 'shown')}`;
+  };
+  providerSel.onchange = () => { read(); filter.value = ''; render(); };
+  filter.oninput = render;
+  $('#aiVisAll').onclick = () => { list.querySelectorAll('input[data-model]').forEach(x => x.checked = true); read(); render(); };
+  $('#aiVisNone').onclick = () => { list.querySelectorAll('input[data-model]').forEach(x => x.checked = false); read(); render(); };
+  render();
+  if (!await answer) return;
+  read();
+  let changed = 0;
+  for (const [id, hidden] of pending) {
+    const p = s.providers.find(x => x.id === id), before = new Set(p.hidden || []);
+    if (hidden.size === before.size && [...hidden].every(x => before.has(x))) continue;
+    try { await api(`ai/providers/${encodeURIComponent(id)}/models`, {method: 'POST', body: {hidden: [...hidden]}}); changed++; }
+    catch (err) { toast(err.message, true); }
+  }
+  if (changed) { toast(tx('ai.modelsUpdated', 'Model list updated')); refresh(); }
+}
 $('#aiRuntimePick').onchange = async e => {
   const file = e.target.files[0]; e.target.value = '';
   if (!file) return;
@@ -5553,7 +5717,31 @@ const ACT = {
       input.value = p.place; row.dataset.lat = p.lat; row.dataset.lon = p.lon; toast('Found ' + p.place);
     } catch (e) { toast(e.message, true); }
   },
-  aiNew() { aiState.ctrl?.abort(); aiState.msgs = []; aiSave(); drawChat(); $('#aiText').focus(); },
+  aiNew: () => aiNewSession(),
+  aiRenameSession: async () => {
+    const cur = aiCurrent(); if (!cur) return;
+    const r = await ask({title: tx('ai.renameTitle', 'Rename this chat'), confirm: tx('common.save', 'Save'),
+      input: {label: tx('ai.renameLabel', 'Chat name'), value: cur.title}});
+    if (r?.value) { cur.title = aiTitle(r.value); aiSave(); drawSessions(); toast(tx('ai.renamed', 'Chat renamed')); }
+  },
+  async aiDeleteSession() {
+    const cur = aiCurrent(); if (!cur) return;
+    const r = await ask({title: tx('ai.deleteChatTitle', 'Delete this chat?'),
+      text: tx('ai.deleteChatText', 'Its messages are removed from this browser only. The phone keeps no chat history.'),
+      confirm: tx('common.delete', 'Delete'), danger: true});
+    if (!r) return;
+    aiState.ctrl?.abort();
+    if (aiState.sessions.length < 2) {
+      aiState.msgs = []; aiSave(); drawChat(); toast(tx('ai.deleted', 'Chat deleted'));
+      return;
+    }
+    aiState.sessions = aiState.sessions.filter(s => s.id !== cur.id);
+    aiState.sid = aiState.sessions[0].id; aiState.msgs = aiState.sessions[0].msgs;
+    store(aiSessionKey(), aiState.sid); store(aiSessionsKey(), JSON.stringify(aiState.sessions));
+    drawSessions(); drawChat(); toast(tx('ai.deleted', 'Chat deleted'));
+  },
+  aiManageModels: () => aiManageModels(),
+  aiProviderModels: b => aiManageModels(b.dataset.id),
   aiEnable: () => run(api('modules/ai/enable', {method: 'POST'}), 'Turning on AI'),
   aiRuntime: () => run(api('ai/runtime/install', {method: 'POST'}), 'Installing llama.cpp: follow it in Modules'),
   aiBenchmark: () => run(api('ai/benchmark', {method: 'POST'}), 'Benchmarking: the model pauses for a minute or two; follow it in Modules'),

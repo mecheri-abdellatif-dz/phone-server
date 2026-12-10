@@ -47,6 +47,20 @@ const AI_CATALOG = [
   ['gemma3-4b', 'Gemma 3 4B', 'gemma-3-4b-it-Q4_K_M.gguf', 2489757856, 'Best quality here; needs 8 GB of RAM'],
 ].map(([id, name, file, bytes, note]) => ({id, name, file, bytes, note, ramMb: Math.round(bytes / 1048576 * 1.25 + 300)}));
 const aiAlias = file => file.replace(/\.gguf$/, '').toLowerCase();
+const PROVIDER_PRESETS = [
+  {id: 'openai', name: 'OpenAI', type: 'openai', baseUrl: '', hint: 'GPT and reasoning models', keyUrl: 'https://platform.openai.com/api-keys', needsKey: true},
+  {id: 'gemini', name: 'Google Gemini', type: 'gemini', baseUrl: '', hint: 'Gemini models; a free API key is available', keyUrl: 'https://aistudio.google.com/apikey', needsKey: true},
+  {id: 'openrouter', name: 'OpenRouter', type: 'compatible', baseUrl: 'https://openrouter.ai/api/v1', hint: 'One key for hundreds of models from many companies', keyUrl: 'https://openrouter.ai/keys', needsKey: true},
+  {id: 'groq', name: 'Groq', type: 'compatible', baseUrl: 'https://api.groq.com/openai/v1', hint: 'Very fast open models', keyUrl: 'https://console.groq.com/keys', needsKey: true},
+  {id: 'deepseek', name: 'DeepSeek', type: 'compatible', baseUrl: 'https://api.deepseek.com/v1', hint: 'Strong coding and reasoning models', keyUrl: 'https://platform.deepseek.com/api_keys', needsKey: true},
+  {id: 'mistral', name: 'Mistral AI', type: 'compatible', baseUrl: 'https://api.mistral.ai/v1', hint: 'European models with a free tier', keyUrl: 'https://console.mistral.ai/api-keys', needsKey: true},
+  {id: 'xai', name: 'xAI Grok', type: 'compatible', baseUrl: 'https://api.x.ai/v1', hint: 'Grok models', keyUrl: 'https://console.x.ai/', needsKey: true},
+  {id: 'together', name: 'Together AI', type: 'compatible', baseUrl: 'https://api.together.xyz/v1', hint: 'Open models hosted for you', keyUrl: 'https://api.together.ai/settings/api-keys', needsKey: true},
+  {id: 'fireworks', name: 'Fireworks AI', type: 'compatible', baseUrl: 'https://api.fireworks.ai/inference/v1', hint: 'Fast open models', keyUrl: 'https://fireworks.ai/account/api-keys', needsKey: true},
+  {id: 'ollama', name: 'Ollama on your network', type: 'compatible', baseUrl: 'http://192.168.1.10:11434/v1', hint: 'A PC, NAS or another phone running Ollama; no key', keyUrl: '', needsKey: false},
+  {id: 'lmstudio', name: 'LM Studio on your network', type: 'compatible', baseUrl: 'http://192.168.1.10:1234/v1', hint: "A computer running LM Studio's local server; no key", keyUrl: '', needsKey: false},
+  {id: 'custom', name: 'Other OpenAI-compatible service', type: 'compatible', baseUrl: '', hint: 'vLLM, LocalAI, llama.cpp, a gateway or any other OpenAI API', keyUrl: '', needsKey: false},
+];
 
 // ---- Files: an in-memory tree per location ------------------------------------------------
 const DAY = 86400000;
@@ -187,8 +201,9 @@ function createPhone({id, name, model, ips, variant = 'self', online = true, and
       contextSize: 4096, threads: 0, fallback: self ? 'openai/gpt-4o-mini' : '',
       modelsDir: '/data/user/0/dev.phoneserver/files/ai/models',
       download: null, benchmarking: false,
-      providers: self ? [{id: 'openai', type: 'openai', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', hasKey: true, models: ['gpt-4o-mini', 'gpt-4.1', 'o4-mini']},
-        {id: 'ollama-desktop', type: 'compatible', name: 'Ollama desktop', baseUrl: 'http://192.168.1.23:11434/v1', hasKey: false, models: ['llama3.1:8b', 'qwen2.5-coder:14b']}] : [],
+      providers: self ? [{id: 'openai', type: 'openai', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', hasKey: true, hidden: ['o4-mini'], models: ['gpt-4o-mini', 'gpt-4.1', 'o4-mini']},
+        {id: 'ollama-desktop', type: 'compatible', name: 'Ollama desktop', baseUrl: 'http://192.168.1.23:11434/v1', hasKey: false, hidden: [], models: ['llama3.1:8b', 'qwen2.5-coder:14b']}] : [],
+      providerPresets: self ? PROVIDER_PRESETS : [],
     },
     routines: self ? [
       {id: 'm8k2q1', name: 'Morning brief', enabled: true, schedule: {type: 'weekdays', time: '07:00', hours: 3},
@@ -398,7 +413,10 @@ function aiModels(p) {
     const a = aiAlias(p.ai.localModel);
     out.push({id: 'local/' + a, name: a, local: true, label: 'On this phone'});
   }
-  for (const pr of p.ai.providers) for (const m of pr.models) out.push({id: `${pr.id}/${m}`, name: m, local: false, label: pr.name});
+  for (const pr of p.ai.providers) for (const m of pr.models) {
+    if ((pr.hidden || []).includes(m)) continue;
+    out.push({id: `${pr.id}/${m}`, name: m, local: false, label: pr.name});
+  }
   return out;
 }
 function aiJson(p) {
@@ -424,7 +442,8 @@ function aiJson(p) {
     contextSize: a.contextSize, threads: a.threads, effectiveThreads: a.threads || 4, fallback: a.fallback,
     modelsDir: a.modelsDir, modelsFree: free,
     modelsDirs: [{path: null, label: 'Inside the app'}, {path: '/storage/7A1B-22F0/Android/data/dev.phoneserver/files/models', label: 'SD card'}],
-    files: a.files, catalog: cat, download: a.download, providers: a.providers, models: aiModels(p),
+    files: a.files, catalog: cat, download: a.download, providers: a.providers,
+    providerPresets: a.providerPresets || [], models: aiModels(p),
   };
 }
 
