@@ -1610,6 +1610,46 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         </div>
       </div>
 
+      <h2>Usage & Cost</h2>
+      <div class="card">
+        <div class="section-head"><h2>Usage &amp; Cost</h2></div>
+        <div class="grid" style="gap:16px">
+          <div class="stat">
+            <div class="k">Total Requests</div>
+            <div class="v" id="aiUsageRequests">—</div>
+          </div>
+          <div class="stat">
+            <div class="k">Total Tokens</div>
+            <div class="v" id="aiUsageTokens">—</div>
+          </div>
+          <div class="stat">
+            <div class="k">Est. Cost (USD)</div>
+            <div class="v" id="aiUsageCost">—</div>
+          </div>
+          <div class="stat">
+            <div class="k">Avg Latency</div>
+            <div class="v" id="aiUsageLatency">—</div>
+          </div>
+        </div>
+        <div class="section-head" style="margin-top:24px"><h2>Per Provider</h2></div>
+        <table class="ftable" id="aiUsageTable">
+          <thead>
+            <tr>
+              <th>Provider</th>
+              <th>Model</th>
+              <th>Requests</th>
+              <th>Tokens (in/out)</th>
+              <th>Cost (USD)</th>
+              <th>Avg Latency</th>
+              <th>Errors</th>
+            </tr>
+          </thead>
+          <tbody id="aiUsageBody"></tbody>
+        </table>
+        <div class="hint" style="margin-top:12px">Data is stored locally on this phone. Reset clears all counters.</div>
+        <div class="row" style="margin-top:12px"><button class="btn ghost" data-act="aiUsageReset">Reset Counters</button></div>
+      </div>
+
       <h2>Use from other apps</h2>
       <div class="card pad ipcam-stack" id="aiConnect"></div>
     </section>
@@ -5010,7 +5050,37 @@ async function renderAi() {
         : `<button class="btn ${c.recommended ? 'primary ' : ''}sm" data-act="aiDownload" data-id="${esc(c.id)}" ${busy || c.fit === 'no-space' ? 'disabled' : ''}>${icon('download')}Download</button>`}</div>`;
   }).join('')}${extra.map(x => `<div class="item"><div class="grow"><div class="name">${esc(x.file)}</div><div class="hint">${bytes(x.bytes)} · added by you</div></div>
       <button class="btn ghost sm icon danger" data-act="aiDelete" data-file="${esc(x.file)}" title="Delete" aria-label="Delete">${icon('trash')}</button></div>`).join('')}</div>`);
+  // Load AI usage data
+  try {
+    const usage = await api('ai/usage');
+    renderAiUsage(usage);
+  } catch (err) {
+    console.warn('Failed to load AI usage:', err);
+  }
   renderAiCloud(s);
+}
+function renderAiUsage(usage) {
+  // Update summary cards
+  $('#aiUsageRequests').textContent = usage.totalRequests?.toLocaleString() || '—';
+  $('#aiUsageTokens').textContent = usage.totalTokens?.toLocaleString() || '—';
+  $('#aiUsageCost').textContent = usage.totalCost !== undefined ? '$' + usage.totalCost.toFixed(4) : '—';
+  $('#aiUsageLatency').textContent = usage.avgLatencyMs !== undefined ? usage.avgLatencyMs + ' ms' : '—';
+  
+  // Provider breakdown table
+  const tbody = $('#aiUsageBody');
+  if (usage.byProvider) {
+    tbody.innerHTML = Object.entries(usage.byProvider).map(([provider, data]) => `
+      <tr>
+        <td>${esc(provider)}</td>
+        <td>${esc(data.model || '—')}</td>
+        <td>${data.requests?.toLocaleString() || 0}</td>
+        <td>${data.inputTokens?.toLocaleString() || 0} / ${data.outputTokens?.toLocaleString() || 0}</td>
+        <td>$${data.cost !== undefined ? data.cost.toFixed(4) : '—'}</td>
+        <td>${data.avgLatencyMs !== undefined ? data.avgLatencyMs + ' ms' : '—'}</td>
+        <td>${data.errors || 0}</td>
+      </tr>
+    `).join('');
+  }
 }
 function renderAiCloud(s) {
   setHTML($('#aiProviders'), s.providers.map(p => `<div class="item"><span class="ficon">${icon('sparkle')}</span>
@@ -5065,6 +5135,10 @@ $('#aiRuntimePick').onchange = async e => {
   refresh();
 };
 $('#aiFallback').onchange = e => run(api('ai/settings', {method: 'POST', body: {fallback: e.target.value}}), 'Saved');
+$('#aiUsageReset').onclick = async e => {
+  if (!confirm('Reset all AI usage counters? This cannot be undone.')) return;
+  await run(api('ai/usage/reset', {method: 'POST'}), 'Counters reset');
+};
 
 // Routines: what runs when, the briefs they wrote, and where those go.
 const rt = {list: [], settings: null, briefs: [], open: new Set()};
