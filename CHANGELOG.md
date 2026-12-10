@@ -13,6 +13,16 @@ What changed in each Phone Server release, newest first. Each release also has f
   gallery.
 - **Arabic website.** The website home and FAQ now have Arabic routes (`/ar/`) with right-to-left
   layout, the language selector, `hreflang` links and the sitemap updated.
+- **HA cluster dashboard.** Member cards with health, heartbeat age, round-trip time and version; a
+  quorum/witness/leader panel; per-app sync state and RPO; a live lease/failover timeline; a
+  Rollback action; and the cluster network tools (ping, traceroute, speed test, reachability).
+- **Dock 2.0 core.** Modes, a local tile library, 1×1/2×2/3×3 layouts with drag reorder and
+  preview, burn-in shift, a dim schedule, wake sources, RTL and a network-free invariant, in
+  `Dock20Core.kt` with 17 tests.
+- **Notifications.** A **webhook** (validated http(s), POSTed as JSON) and a **daily digest** at a
+  chosen time.
+- **AI provider health.** `POST /api/ai/providers/<id>/health` probes `/models` and reports `ok`,
+  latency, the model count and the error.
 
 ## 1.0.19
 
