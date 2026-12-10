@@ -719,9 +719,11 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
             ).build())
             .setOngoing(true)
             .build()
-        val fgType = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC or ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-        else if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-        else 0
+        // Must be a subset of android:foregroundServiceType in the manifest. The server is a
+        // long-running local service, not a data sync: asking for dataSync here failed on
+        // Android 14+ (undeclared type, missing FOREGROUND_SERVICE_DATA_SYNC) and stopped the
+        // service as soon as it started. specialUse has no six-hour limit.
+        val fgType = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
         if (fgType != 0) {
             startForeground(NOTIFICATION_ID, notification, fgType)
         } else {

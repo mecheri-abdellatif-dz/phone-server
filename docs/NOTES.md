@@ -17,13 +17,27 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
-## 1.0.16 — 9 December 2026
+## 1.0.17 — 10 December 2026
+
+### Server stopped as soon as it started on Android 14+
+- **Report:** «خلل في النسخة الاخير بمجرد تشغيلها تتوقف عالج هوحالا».
+- **Cause:** `ServerService.startInForeground()` asked for `FOREGROUND_SERVICE_TYPE_DATA_SYNC or FOREGROUND_SERVICE_TYPE_SPECIAL_USE` on Android 14+, but the manifest declared only `specialUse` and the app never held `FOREGROUND_SERVICE_DATA_SYNC`. Android rejects a foreground type the service did not declare, so the server process was killed at startup. The `dataSync` type also carries a six-hour limit on Android 15.
+- **Fix:** the server now requests only `FOREGROUND_SERVICE_TYPE_SPECIAL_USE` on Android 14+, which its manifest and permission declare and which has no time limit. `tests/foreground-service.test.cjs` checks that every `ServiceInfo.FOREGROUND_SERVICE_TYPE_*` the service asks for is declared in `AndroidManifest.xml`, and that `dataSync` would also need its own permission.
+- **Status:** Fixed — needs device check: `compileDebugKotlin` and the Node contract tests pass; the 1.0.17 APK needs one launch on the phone.
 
 ### AI providers, model visibility and sessions
 - **Report:** «الذكاء الاصطناعي: أريد تصفية/اختيار الموديلات التي تظهر، ودعم أكثر من مزوّد، وإعادة تصميم ربط المزوّد واختيار الموديل والجلسات، وقائمة مزوّدين مقترحة، وحذف/التحكم في الجلسات».
 - **Cause:** the AI page assumed one provider at a time, listed every model the endpoint returned with no way to hide the noisy ones, and kept one browser chat with no session control.
 - **Fix:** `AiCore.PRESETS` drives provider presets (OpenAI, Gemini, OpenRouter, Groq, DeepSeek, Mistral, xAI, Together, Fireworks, Ollama, LM Studio, custom OpenAI-compatible) with key links and `/models` discovery; `Provider.hidden` persists a per-provider denylist so hidden models disappear from the picker and fallback; `POST /api/ai/providers/<id>/models` saves it; the dashboard has a provider preset form, a model filter box, a per-provider visibility dialog with counts, and browser-local sessions (`aiSessions:<node>`) with new/rename/delete and migration from `aiChat:<node>`. EN/AR/PT-BR copy and the mock API/tests cover the new flow.
 - **Status:** Fixed — verified: `AiCoreTest` and the full JVM suite pass, `node --test tests/dashboard-redesign.test.cjs tests/i18n.test.cjs` passes; real provider calls still need a phone with a key.
+
+### Notification Intelligence and ntfy/Telegram guides
+- **Report:** «أضف ذكاء الإشعارات واربطه بالخدمات المفيدة، واستخدم وحدة Ntfy الموجودة بدل خادم إشعارات مكرر، وأضف أدلة لربط Telegram وNtfy».
+- **Cause:** routines could push a brief to ntfy or Telegram, but the phone had no general event notifications, no severity or quiet hours, no repeat control and no history; the only instructions were a one-line hint in the routines form.
+- **Fix:** `NotifyCore` decides which events pass (disabled, event off, minimum severity, quiet hours, cooldown) and is covered by 12 JVM tests; `Notify` sends through the existing `ntfy_server`/`ntfy_topic`/`ntfy_token` and `telegram_token`/`telegram_chat` preferences, keeps a 100-entry history with the result per channel, and serves `/api/notify`, `/api/notify/settings`, `/api/notify/test`, `/api/notify/read` and `/api/notify/clear`. The dashboard gets a Notifications card with a master switch, severity, cooldown, quiet hours, per-event toggles, test and history, plus a five-step guide (EN/AR/PT-BR) reachable from the card and the ntfy module. Events wired: server online, job finished/failed, updates available and low battery. `docs/guides/notifications.md` mirrors the guide.
+- **Status:** Fixed — needs device check: the full JVM suite, the dashboard/mock and i18n Node tests pass; a real ntfy topic and Telegram bot still need a send from the phone.
+
+## 1.0.16 — 9 December 2026
 
 ### Branding: HomeDroid → Phone Server
 - **Report:** Replace all user-visible "Homedroid" references with "Phone Server" brand.
