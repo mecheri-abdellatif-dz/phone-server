@@ -33,6 +33,13 @@ class NotifyCoreTest {
         assertNull(NotifyCore.webhookTarget(null))
     }
 
+    @Test fun digestIsDueOnceADayAfterItsTime() {
+        assertTrue(NotifyCore.digestDue(9 * 60, 8 * 60, 0, 1))
+        assertFalse(NotifyCore.digestDue(7 * 60, 8 * 60, 0, 1))   // before its time
+        assertFalse(NotifyCore.digestDue(9 * 60, 8 * 60, 1, 1))   // already sent today
+        assertFalse(NotifyCore.digestDue(9 * 60, -1, 0, 1))       // disabled
+    }
+
     @Test fun settingsFromDropsUnknownEventsAndEmptyRoutes() {
         val s = NotifyCore.settingsFrom(
             enabled = true, eventsCsv = "job.failed", minSeverity = "info", quiet = false,

@@ -11,6 +11,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.time.LocalDate
 import java.time.LocalTime
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -47,6 +48,7 @@ class Notify(private val context: Context) {
         batteryTick()
         diskTick()
         moduleTick()
+        digestTick()
     }
 
     fun stop() {
@@ -93,6 +95,7 @@ class Notify(private val context: Context) {
             .put("quietEnd", NotifyCore.formatClock(s.quietEnd))
             .put("cooldownMinutes", s.cooldownMinutes)
             .put("webhook", prefs.getString("webhook", "") ?: "")
+            .put("digest", prefs.getInt("digest", -1).let { if (it < 0) "" else NotifyCore.formatClock(it) })
             .put("channels", JSONObject()
                 .put("ntfy", !channels.getString("ntfy_topic", "").isNullOrEmpty())
                 .put("telegram", !channels.getString("telegram_token", "").isNullOrEmpty() &&
@@ -277,6 +280,21 @@ class Notify(private val context: Context) {
         }
     }
 
+    /** Once a day, at the chosen time, sends a short summary of the last day's events. */
+    private fun digestTick() {
+        val digestMinute = prefs.getInt("digest", -1)
+        if (digestMinute < 0) return
+        val now = LocalTime.now()
+        val today = LocalDate.now().toEpochDay()
+        if (!NotifyCore.digestDue(now.toSecondOfDay() / 60, digestMinute, prefs.getLong("digestLastDay", 0), today)) return
+        prefs.edit().putLong("digestLastDay", today).apply()
+        val since = System.currentTimeMillis() - 24 * 3600_000L
+        val recent = history().filter { it.optLong("at", 0) >= since }
+        val summary = if (recent.isEmpty()) "Nothing to report in the last day."
+        else recent.take(20).joinToString("\n") { "• ${it.optString("title")}" }
+        worker.execute { runCatching { deliver("digest", NotifyCore.Severity.INFO, "Phone Server daily digest", summary, "digest") } }
+    }
+
     // --- history --------------------------------------------------------------------------
 
     @Synchronized
@@ -339,6 +357,7 @@ class Notify(private val context: Context) {
             .putInt("cooldownMinutes", body.optInt("cooldownMinutes", NotifyCore.DEFAULT_COOLDOWN_MINUTES)
                 .coerceIn(0, 24 * 60))
             .putString("webhook", NotifyCore.webhookTarget(body.optString("webhook")) ?: "")
+            .putInt("digest", NotifyCore.parseClock(body.optString("digest"), -1))
             .putString("routes", routesJson(body))
         e.apply()
         return Response.json(status())

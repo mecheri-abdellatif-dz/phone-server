@@ -265,6 +265,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
         }
       }
       if ('webhook' in b) n.webhook = typeof b.webhook === 'string' && /^https?:\/\//.test(b.webhook.trim()) ? b.webhook.trim() : '';
+      if ('digest' in b) n.digest = /^\d\d:\d\d$/.test(b.digest || '') ? b.digest : '';
       return send(res, F.notifyJson(p));
     }
     if (action === 'test') {

@@ -143,6 +143,13 @@ object NotifyCore {
         return url.takeIf { (it.startsWith("https://") || it.startsWith("http://")) && it.length in 8..500 }
     }
 
+    /**
+     * A daily digest is due when it is enabled ([digestMinute] >= 0), its time has passed today,
+     * and nothing was sent yet today. [lastSentDay] and [today] are epoch days.
+     */
+    fun digestDue(nowMinute: Int, digestMinute: Int, lastSentDay: Long, today: Long): Boolean =
+        digestMinute >= 0 && nowMinute >= digestMinute && today > lastSentDay
+
     fun settingsFrom(
         enabled: Boolean,
         eventsCsv: String?,
