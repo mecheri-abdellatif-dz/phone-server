@@ -18,18 +18,26 @@ class Provider(
      * hundreds of models would otherwise flood the chat picker and the fallback list.
      */
     val hidden: List<String> = emptyList(),
+    /** Dollars per million input tokens, 0 when the user did not set a price. */
+    val priceIn: Double = 0.0,
+    /** Dollars per million output tokens, 0 when the user did not set a price. */
+    val priceOut: Double = 0.0,
 ) {
     /** For the dashboard: never the key itself. */
     fun toPublic(): JSONObject = JSONObject().put("id", id).put("type", type).put("name", name).put("baseUrl", baseUrl)
         .put("hasKey", apiKey.isNotEmpty()).put("models", JSONArray(models)).put("hidden", JSONArray(hidden))
+        .put("priceIn", priceIn).put("priceOut", priceOut)
 
     fun toStored(): JSONObject = toPublic().put("apiKey", apiKey).apply { remove("hasKey") }
 
     /** Keeps the hidden names even when a model disappears for a while; it stays hidden if it returns. */
-    fun withModels(m: List<String>) = Provider(id, type, name, baseUrl, apiKey, m, hidden)
+    fun withModels(m: List<String>) = Provider(id, type, name, baseUrl, apiKey, m, hidden, priceIn, priceOut)
 
     /** Hides [h]; any name that is not in [models] is ignored. */
-    fun withHidden(h: Collection<String>) = Provider(id, type, name, baseUrl, apiKey, models, models.filter { it in h })
+    fun withHidden(h: Collection<String>) = Provider(id, type, name, baseUrl, apiKey, models, models.filter { it in h }, priceIn, priceOut)
+
+    /** Stores the prices used to estimate the cost of new requests. */
+    fun withPrices(input: Double, output: Double) = Provider(id, type, name, baseUrl, apiKey, models, hidden, input, output)
 
     /** The models this service should show: the full list minus the hidden ones. */
     val visibleModels get() = AiCore.visibleModels(models, hidden)
@@ -39,6 +47,7 @@ class Provider(
             o.getString("id"), o.getString("type"), o.optString("name"), o.getString("baseUrl"), o.optString("apiKey"),
             o.optJSONArray("models")?.let { a -> (0 until a.length()).map(a::getString) }.orEmpty(),
             o.optJSONArray("hidden")?.let { a -> (0 until a.length()).map(a::getString) }.orEmpty(),
+            o.optDouble("priceIn", 0.0), o.optDouble("priceOut", 0.0),
         )
     }
 }
@@ -177,6 +186,8 @@ object AiCore {
             "A computer running LM Studio's local server; no key", "", needsKey = false),
         AiPreset("custom", "Other OpenAI-compatible service", "compatible", "",
             "vLLM, LocalAI, llama.cpp, a gateway or any other OpenAI API", "", needsKey = false),
+        AiPreset("omniroute", "OmniRoute gateway", "compatible", "http://192.168.1.10:20128/v1",
+            "Self-hosted router that falls back across many providers; use the key from its dashboard", "https://github.com/cheaper-inference/OmniRoute"),
     )
 
     fun preset(id: String): AiPreset? = PRESETS.firstOrNull { it.id == id }

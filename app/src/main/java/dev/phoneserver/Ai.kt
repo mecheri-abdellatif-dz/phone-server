@@ -57,6 +57,37 @@ class AiConfig(ctx: Context) {
         get() = prefs.getString("models_dir", null)
         set(v) = prefs.edit().putString("models_dir", v).apply()
 
+    /**
+     * The routing chain per task: `{"default": ["provider/model", ...], "chat": [...], ...}`.
+     * The dashboard edits it; an empty object means no chain.
+     */
+    var chain: String
+        get() = prefs.getString("chain", "{}") ?: "{}"
+        set(v) = prefs.edit().putString("chain", v).apply()
+
+    /** Usage counters and per-model rows, see [AiUsageCore]. */
+    var usage: String
+        get() = prefs.getString("usage", "") ?: ""
+        set(v) = prefs.edit().putString("usage", v).apply()
+
+    private val usageLock = Any()
+
+    /** Adds one finished request to the usage store; safe to call from several chat threads. */
+    fun record(provider: String, model: String, promptTokens: Long, completionTokens: Long, latencyMs: Long, ok: Boolean, cost: Double) {
+        synchronized(usageLock) {
+            usage = AiUsageCore.record(AiUsageCore.parse(usage), provider, model, promptTokens, completionTokens, latencyMs, ok, cost).toString()
+        }
+    }
+
+    fun usageSummary(): JSONObject = synchronized(usageLock) { AiUsageCore.summary(AiUsageCore.parse(usage)) }
+
+    fun resetUsage() = synchronized(usageLock) { usage = "" }
+
+    /** The chain for [task], falling back to `default`; empty when none was saved. */
+    fun chainFor(task: String): List<String> = try {
+        AiUsageCore.chainFor(JSONObject(chain), task)
+    } catch (_: Exception) { emptyList() }
+
     val effectiveThreads get() = threads.takeIf { it > 0 } ?: (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
 
     companion object {
@@ -149,39 +180,116 @@ class Ai(context: Context) {
         }
     }
 
-    /** Forwards an OpenAI chat request, streaming the answer (server-sent events when asked). */
-    fun proxyChat(body: JSONObject): Response {
-        val t = try { target(body.optString("model")) } catch (e: IllegalArgumentException) {
-            return Response.error(404, e.message ?: "Unknown model")
-        } catch (e: IllegalStateException) { return Response.error(503, e.message ?: "Not available") }
-        val conn = try { open(t, body) } catch (e: IOException) {
-            return Response.error(502, "${t.label} isn't reachable: ${e.message ?: e.javaClass.simpleName}")
+    /** The cloud provider a target belongs to, or null for the model on this phone. */
+    private fun providerFor(t: AiCore.Target): Provider? =
+        if (t.local) null else cfg.providers.firstOrNull { t.id.startsWith(it.id + "/") }
+
+    /** Adds one finished request to the usage store, with the provider's prices at this moment. */
+    private fun record(t: AiCore.Target, prompt: Long, completion: Long, startedMs: Long, ok: Boolean) {
+        val p = providerFor(t)
+        val label = if (t.local) "On this phone" else p?.name ?: t.label
+        val cost = AiUsageCore.cost(prompt, completion, p?.priceIn ?: 0.0, p?.priceOut ?: 0.0)
+        cfg.record(label, t.model, prompt, completion, System.currentTimeMillis() - startedMs, ok, cost)
+    }
+
+    /** Collects the usage object a streamed answer reports in its last server-sent event. */
+    private class UsageTap {
+        private val line = java.io.ByteArrayOutputStream()
+        var usage: Pair<Long, Long>? = null
+            private set
+
+        fun feed(buf: ByteArray, n: Int) {
+            for (i in 0 until n) {
+                if (buf[i] == '\n'.code.toByte()) { emit(); line.reset() }
+                else if (line.size() < 262_144) line.write(buf[i].toInt())
+            }
         }
-        val status = try { conn.responseCode } catch (e: IOException) { conn.disconnect(); return Response.error(502, "${t.label}: ${e.message}") }
-        val input: InputStream? = if (status >= 400) conn.errorStream else conn.inputStream
-        if (status >= 400) {
-            val text = input?.use { it.readBytes().toString(Charsets.UTF_8) }.orEmpty()
-            conn.disconnect()
-            return Response.error(status, "${t.label}: ${AiCore.errorMessage(text).ifEmpty { "error $status" }}")
+
+        fun finish() { emit(); line.reset() }
+
+        private fun emit() {
+            if (line.size() == 0 || usage != null) return
+            AiUsageCore.sseUsage(line.toString(Charsets.UTF_8.name()))?.let { usage = it }
         }
-        val headers = buildMap {
-            put("X-Homedroid-Model", t.id)
-            put("X-Homedroid-Where", if (t.local) "local" else "cloud")
-            t.note?.let { put("X-Homedroid-Note", it) }
-        }
-        return Response(status, ByteArray(0), conn.contentType ?: "application/json", headers, stream = { out ->
-            try {
-                input?.use { s ->
-                    val buf = ByteArray(8192)
-                    while (true) {
-                        val n = s.read(buf)
-                        if (n < 0) break
-                        out.write(buf, 0, n)
-                        out.flush() // each token as it comes
+    }
+
+    /**
+     * Forwards an OpenAI chat request, streaming the answer. When the requested model is not
+     * running, the phone is too hot, the provider is unreachable or it refuses, the routing chain
+     * for [task] is tried in order; the answer says which model actually answered.
+     */
+    fun proxyChat(body: JSONObject, task: String = "chat"): Response {
+        val requested = body.optString("model")
+        val candidates = AiUsageCore.chainOrder(requested, cfg.chainFor(task), cfg.fallback)
+        if (candidates.isEmpty()) return Response.error(400, "Pick a model")
+        var last: Response? = null
+        for ((i, model) in candidates.withIndex()) {
+            val t = try { target(model) } catch (e: IllegalArgumentException) {
+                if (i == 0) return Response.error(404, e.message ?: "Unknown model")
+                last = Response.error(404, e.message ?: "Unknown model")
+                continue
+            } catch (e: IllegalStateException) {
+                last = Response.error(503, e.message ?: "Not available")
+                continue
+            }
+            val attempt = JSONObject(body.toString())
+            // Ask compatible services for the token counts in the final event. Gemini's
+            // compatibility layer and some gateways reject unknown fields, so only send it where
+            // it is part of the OpenAI protocol the service already implements.
+            if (attempt.optBoolean("stream") && providerFor(t)?.type != "gemini")
+                attempt.put("stream_options", JSONObject().put("include_usage", true))
+            val started = System.currentTimeMillis()
+            val conn = try { open(t, attempt) } catch (e: IOException) {
+                record(t, 0, 0, started, false)
+                last = Response.error(502, "${t.label} isn't reachable: ${e.message ?: e.javaClass.simpleName}")
+                continue
+            }
+            val status = try { conn.responseCode } catch (e: IOException) {
+                conn.disconnect(); record(t, 0, 0, started, false)
+                last = Response.error(502, "${t.label}: ${e.message}")
+                continue
+            }
+            val input: InputStream? = if (status >= 400) conn.errorStream else conn.inputStream
+            if (status >= 400) {
+                val text = input?.use { it.readBytes().toString(Charsets.UTF_8) }.orEmpty()
+                conn.disconnect()
+                record(t, 0, 0, started, false)
+                last = Response.error(status, "${t.label}: ${AiCore.errorMessage(text).ifEmpty { "error $status" }}")
+                continue
+            }
+            val headers = buildMap {
+                put("X-Homedroid-Model", t.id)
+                put("X-Homedroid-Where", if (t.local) "local" else "cloud")
+                put("X-Homedroid-Task", task)
+                if (i > 0) put("X-Homedroid-Note", "Answered by ${t.label} · ${t.model} instead of $requested")
+                t.note?.let { put("X-Homedroid-Note", it) }
+            }
+            return Response(status, ByteArray(0), conn.contentType ?: "application/json", headers, stream = { out ->
+                val tap = UsageTap()
+                var ok = true
+                try {
+                    input?.use { s ->
+                        val buf = ByteArray(8192)
+                        while (true) {
+                            val n = s.read(buf)
+                            if (n < 0) break
+                            tap.feed(buf, n)
+                            out.write(buf, 0, n)
+                            out.flush() // each token as it comes
+                        }
                     }
+                    tap.finish()
+                } catch (e: IOException) {
+                    ok = false
+                    throw e
+                } finally {
+                    conn.disconnect()
+                    val (prompt, completion) = tap.usage ?: (0L to 0L)
+                    record(t, prompt, completion, started, ok)
                 }
-            } finally { conn.disconnect() }
-        })
+            })
+        }
+        return last ?: Response.error(503, "No model could answer")
     }
 
     /** One complete answer, for routines. Returns the text and where it ran. */
@@ -193,13 +301,24 @@ class Ai(context: Context) {
 
     /** One non-streaming chat completion, whole: the MCP agent reads its tool calls. */
     fun complete(t: AiCore.Target, body: JSONObject): JSONObject {
+        val started = System.currentTimeMillis()
         val conn = open(t, body)
+        var recorded = false
         try {
             val status = conn.responseCode
             val text = (if (status >= 400) conn.errorStream else conn.inputStream)?.use { it.readBytes().toString(Charsets.UTF_8) }.orEmpty()
-            if (status >= 400) throw IOException("${t.label}: ${AiCore.errorMessage(text)}")
-            return JSONObject(text)
-        } finally { conn.disconnect() }
+            if (status >= 400) {
+                record(t, 0, 0, started, false); recorded = true
+                throw IOException("${t.label}: ${AiCore.errorMessage(text)}")
+            }
+            val response = JSONObject(text)
+            val (prompt, completion) = AiUsageCore.usage(response) ?: (0L to 0L)
+            record(t, prompt, completion, started, true); recorded = true
+            return response
+        } finally {
+            conn.disconnect()
+            if (!recorded) record(t, 0, 0, started, false)
+        }
     }
 
     // --- the API for other apps -------------------------------------------------------------
@@ -218,7 +337,7 @@ class Ai(context: Context) {
                 for (i in 0 until ms.length()) put(JSONObject().put("id", ms.getJSONObject(i).getString("id")).put("object", "model")
                     .put("owned_by", ms.getJSONObject(i).getString("label")))
             }))
-            r.method == "POST" && r.path == "/v1/chat/completions" -> proxyChat(r.json())
+            r.method == "POST" && r.path == "/v1/chat/completions" -> proxyChat(r.json(), r.headers["x-homedroid-task"]?.takeIf { it.isNotBlank() } ?: "default")
             else -> Response.error(404, "Supported: GET /v1/models, POST /v1/chat/completions")
         }
     }
@@ -283,6 +402,8 @@ class Ai(context: Context) {
             .put("download", download?.json() ?: JSONObject.NULL)
             .put("providers", JSONArray().apply { cfg.providers.forEach { put(it.toPublic()) } })
             .put("providerPresets", JSONArray().apply { AiCore.PRESETS.forEach { put(it.json()) } })
+            .put("chain", cfg.chain)
+            .put("tasks", JSONArray(AiUsageCore.TASKS))
             .put("models", models())
     }
 
@@ -291,7 +412,14 @@ class Ai(context: Context) {
         val body by lazy { if (r.method == "POST") r.json() else JSONObject() }
         return when {
             r.method == "GET" && seg.isEmpty() -> Response.json(json())
-            r.method == "POST" && seg == listOf("chat") -> proxyChat(body.put("stream", true))
+            r.method == "POST" && seg == listOf("chat") -> {
+                val task = body.optString("task", "chat").takeIf { it in AiUsageCore.TASKS } ?: "chat"
+                body.remove("task")
+                proxyChat(body.put("stream", true), task)
+            }
+            r.method == "GET" && seg == listOf("usage") -> Response.json(cfg.usageSummary())
+            r.method == "POST" && seg == listOf("usage", "reset") -> { cfg.resetUsage(); Response.ok() }
+            r.method == "POST" && seg == listOf("chain") -> saveChain(body)
             r.method == "POST" && seg == listOf("settings") -> saveSettings(body)
             r.method == "POST" && seg == listOf("key") -> { cfg.key = AiConfig.newKey(); Response.ok() }
             r.method == "POST" && seg == listOf("providers") -> saveProvider(body)
@@ -300,6 +428,7 @@ class Ai(context: Context) {
                 refresh(p).fold({ Response.json(it.toPublic()) }, { Response.error(502, it.message ?: "Couldn't list models") })
             }
             r.method == "POST" && seg.size == 3 && seg[0] == "providers" && seg[2] == "models" -> saveModelVisibility(seg[1], body)
+            r.method == "POST" && seg.size == 3 && seg[0] == "providers" && seg[2] == "prices" -> savePrices(seg[1], body)
             r.method == "DELETE" && seg.size == 2 && seg[0] == "providers" -> {
                 cfg.providers = cfg.providers.filter { it.id != seg[1] }
                 if (cfg.fallback.startsWith(seg[1] + "/")) cfg.fallback = ""
@@ -314,6 +443,38 @@ class Ai(context: Context) {
             r.method == "POST" && seg == listOf("runtime", "remove") -> { llama.remove(); if (cfg.enabled) ServerService.restart(ctx); Response.ok() }
             else -> Response.error(404, "No such AI endpoint")
         }
+    }
+
+    /**
+     * Saves the ordered routing chain per task. Only models that are offered right now are kept:
+     * a removed provider or a hidden model would otherwise leave an entry that can never answer.
+     */
+    private fun saveChain(body: JSONObject): Response {
+        val tasks = body.optJSONObject("tasks") ?: return Response.error(400, "Send the routing chain")
+        val all = models()
+        val known = (0 until all.length()).map { all.getJSONObject(it).getString("id") }.toSet()
+        val saved = JSONObject()
+        for (task in AiUsageCore.TASKS) {
+            val arr = tasks.optJSONArray(task) ?: continue
+            val clean = (0 until arr.length()).mapNotNull { arr.optString(it).takeIf(String::isNotEmpty) }
+                .filter { it in known }.distinct().take(8)
+            if (clean.isNotEmpty()) saved.put(task, JSONArray(clean))
+        }
+        cfg.chain = saved.toString()
+        return Response.json(JSONObject().put("chain", cfg.chain))
+    }
+
+    /** Stores the optional price per million tokens, used to estimate the cost of new requests. */
+    private fun savePrices(id: String, body: JSONObject): Response {
+        val p = cfg.providers.firstOrNull { it.id == id } ?: return Response.error(404, "No such service")
+        val input = body.optDouble("priceIn", p.priceIn)
+        val output = body.optDouble("priceOut", p.priceOut)
+        if (!input.isFinite() || input < 0 || input > 10_000 || !output.isFinite() || output < 0 || output > 10_000) {
+            return Response.error(400, "Prices are dollars per million tokens, between 0 and 10000")
+        }
+        val updated = p.withPrices(input, output)
+        cfg.providers = cfg.providers.map { if (it.id == id) updated else it }
+        return Response.json(updated.toPublic())
     }
 
     private fun saveSettings(body: JSONObject): Response {
@@ -371,7 +532,8 @@ class Ai(context: Context) {
         if (type != "compatible" && key.isEmpty()) return Response.error(400, "Paste an API key")
         if (key.any { it.isISOControl() } || key.length > 512) return Response.error(400, "That key doesn't look right")
         val id = existing?.id ?: AiCore.slug(if (type == "compatible") name else type, cfg.providers.map { it.id })
-        val p = Provider(id, type, name, base, key, existing?.models.orEmpty(), existing?.hidden.orEmpty())
+        val p = Provider(id, type, name, base, key, existing?.models.orEmpty(), existing?.hidden.orEmpty(),
+            existing?.priceIn ?: 0.0, existing?.priceOut ?: 0.0)
         // Check the key works before saving it: listing models is free on every service.
         val listed = refresh(p, save = false).getOrElse { return Response.error(400, "Couldn't connect: ${it.message}") }
         cfg.providers = cfg.providers.filter { it.id != id } + listed

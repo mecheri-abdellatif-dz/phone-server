@@ -131,8 +131,8 @@ is checked; the 1.0.15 ledger below stays as it is.
 
 - **Report:** «اضافة تحكم اكثر في AI و MCP و اضافة موديل omniroute».
 - **Cause:** a provider is a free-form URL/key pair with hand-typed model ids, there is no routing policy, no usage or cost view and no model discovery; MCP exposes tokens, an audit log and a tool catalogue but no per-tool permission matrix and no way to try a tool before trusting it.
-- **Fix:** planned as PLAN-1.1 §7 — provider presets including OmniRoute with `/v1/models` discovery and health, an ordered `local → provider → router` chain with per-task overrides, a usage/cost/latency view and a resumable model download manager; for MCP a read/write/destructive permission matrix per token and client, a tool test console with redacted output, per-client limits and copy-ready configs for Claude Desktop, Cursor, VS Code and opencode.
-- **Status:** Open - tracked as a roadmap item; OmniRoute is not implemented yet.
+- **Fix:** the AI half shipped in 1.0.18: the OmniRoute preset (self-hosted gateway at `http://192.168.1.10:20128/v1`, key required), an ordered routing chain per task stored in `AiConfig.chain` and tried by `Ai.proxyChat` after the requested model, optional per-provider input/output prices that drive the Usage & Cost view (`AiUsageCore`, `GET /api/ai/usage`, `POST /api/ai/usage/reset`, `POST /api/ai/chain`, `POST /api/ai/providers/<id>/prices`), and a model manager that lists downloads with Use and Delete. The MCP half is next: a per-tool permission matrix, a tool test console, per-client limits and copy-ready configs.
+- **Status:** Open - the AI routing/usage work is in 1.0.18 and covered by JVM and Node tests; the MCP permission matrix and test console are not shipped yet.
 
 ### The server stops when the screen turns off on vivo
 

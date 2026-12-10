@@ -276,6 +276,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
     if (method === 'GET' && !action) return send(res, F.aiJson(p));
     if (method === 'GET' && action === 'routines') return send(res, F.routinesJson(p));
     if (method === 'GET' && action === 'briefs') return send(res, p.briefs);
+    if (method === 'GET' && action === 'usage') return send(res, a.usage || {totalRequests: 0, totalTokens: 0, inputTokens: 0, outputTokens: 0, totalCost: 0, avgLatencyMs: 0, errors: 0, byProvider: {}});
     if (method === 'DELETE' && s[0] === 'briefs') { p.briefs = s[1] ? p.briefs.filter(x => x.id !== s[1]) : []; return send(res, ok); }
     if (method === 'DELETE' && s.length === 2) {
       if (s[0] === 'routines') p.routines = p.routines.filter(x => x.id !== s[1]);
@@ -300,6 +301,17 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
       a.loadingUntil = Date.now() + delayMs; return send(res, ok);
     }
     if (action === 'key') { a.key = 'hd-' + F.hex(40); return send(res, ok); }
+    if (action === 'usage/reset') { a.usage = {totalRequests: 0, totalTokens: 0, inputTokens: 0, outputTokens: 0, totalCost: 0, avgLatencyMs: 0, errors: 0, byProvider: {}}; return send(res, ok); }
+    if (action === 'chain') {
+      if (!b.tasks || typeof b.tasks !== 'object') fail(400, 'Send the routing chain');
+      const known = new Set(F.aiModels(p).map(x => x.id)), saved = {};
+      for (const task of ['default', 'chat', 'brief', 'coding']) {
+        const arr = b.tasks[task]; if (!Array.isArray(arr)) continue;
+        const clean = [...new Set(arr.filter(x => typeof x === 'string' && known.has(x)))].slice(0, 8);
+        if (clean.length) saved[task] = clean;
+      }
+      a.chain = JSON.stringify(saved); return send(res, {chain: a.chain});
+    }
     if (action === 'providers') {
       if (!['openai', 'gemini', 'compatible'].includes(b.type)) fail(400, 'Pick a service type');
       if (b.type !== 'compatible' && !b.apiKey) fail(400, 'Paste an API key');
@@ -312,6 +324,14 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
       if (!Array.isArray(b.hidden)) fail(400, 'Send the models to hide');
       provider.hidden = b.hidden.filter(x => provider.models.includes(x));
       if (a.fallback.startsWith(provider.id + '/') && provider.hidden.includes(a.fallback.slice(provider.id.length + 1))) a.fallback = '';
+      return send(res, provider);
+    }
+    if (s[0] === 'providers' && s[2] === 'prices') {
+      const provider = need(a.providers.find(x => x.id === s[1]));
+      for (const k of ['priceIn', 'priceOut']) {
+        if (k in b && (typeof b[k] !== 'number' || !Number.isFinite(b[k]) || b[k] < 0 || b[k] > 10000)) fail(400, 'Prices are dollars per million tokens, between 0 and 10000');
+        if (k in b) provider[k] = b[k];
+      }
       return send(res, provider);
     }
     if (action === 'download') {

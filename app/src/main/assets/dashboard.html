@@ -1650,6 +1650,19 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         <div class="pad" style="border-top:1px solid var(--line)">
           <label class="field">When the model on this phone can't answer (not running, or the phone is too hot)<select id="aiFallback"></select></label>
         </div>
+        <div class="pad" style="border-top:1px solid var(--line)">
+          <div class="row" style="flex-wrap:wrap">
+            <div class="grow"><b data-i18n="ai.chain.title">Routing chain</b>
+              <div class="hint" data-i18n="ai.chain.text">When the model you picked cannot answer, these models are tried in order. Chat uses this chain; the OpenAI API uses it when the caller sends an X-Homedroid-Task header.</div></div>
+            <button class="btn sm" data-act="aiChainSave" data-i18n="common.save">Save</button>
+          </div>
+          <div class="ai-row" style="margin-top:10px">
+            <label class="field"><span data-i18n="ai.chain.task">For</span><select id="aiChainTask"></select></label>
+            <label class="field grow"><span data-i18n="ai.chain.add">Add a model</span><select id="aiChainAdd"></select></label>
+            <div style="align-self:end"><button class="btn" data-act="aiChainAddBtn" data-i18n="ai.chain.addBtn">Add</button></div>
+          </div>
+          <div id="aiChainList"></div>
+        </div>
       </div>
 
       <h2>Usage & Cost</h2>
@@ -4984,7 +4997,7 @@ function addPhone() {
 // ---- AI --------------------------------------------------------------------------------
 // Chats live in this browser only, per phone; the phone keeps no chat history. Each phone
 // has its own list of named sessions, and the old single conversation is migrated on load.
-const aiState = {s: null, ctrl: null, phone: undefined, msgs: [], sessions: [], sid: ''};
+const aiState = {s: null, ctrl: null, phone: undefined, msgs: [], sessions: [], sid: '', chain: null, chainDirty: false, chainS: null};
 const aiKey = () => 'aiChat:' + (node || '');
 const aiSessionsKey = () => 'aiSessions:' + (node || '');
 const aiSessionKey = () => 'aiSession:' + (node || '');
@@ -5206,27 +5219,68 @@ async function renderAi() {
   renderAiCloud(s);
 }
 function renderAiUsage(usage) {
-  // Update summary cards
-  $('#aiUsageRequests').textContent = usage.totalRequests?.toLocaleString() || '—';
-  $('#aiUsageTokens').textContent = usage.totalTokens?.toLocaleString() || '—';
-  $('#aiUsageCost').textContent = usage.totalCost !== undefined ? '$' + usage.totalCost.toFixed(4) : '—';
-  $('#aiUsageLatency').textContent = usage.avgLatencyMs !== undefined ? usage.avgLatencyMs + ' ms' : '—';
-  
-  // Provider breakdown table
-  const tbody = $('#aiUsageBody');
-  if (usage.byProvider) {
-    tbody.innerHTML = Object.entries(usage.byProvider).map(([provider, data]) => `
-      <tr>
-        <td>${esc(provider)}</td>
-        <td>${esc(data.model || '—')}</td>
-        <td>${data.requests?.toLocaleString() || 0}</td>
-        <td>${data.inputTokens?.toLocaleString() || 0} / ${data.outputTokens?.toLocaleString() || 0}</td>
-        <td>$${data.cost !== undefined ? data.cost.toFixed(4) : '—'}</td>
-        <td>${data.avgLatencyMs !== undefined ? data.avgLatencyMs + ' ms' : '—'}</td>
-        <td>${data.errors || 0}</td>
-      </tr>
-    `).join('');
+  const num = x => Number(x || 0).toLocaleString();
+  const money = x => '$' + Number(x || 0).toFixed(4);
+  $('#aiUsageRequests').textContent = num(usage.totalRequests);
+  $('#aiUsageTokens').textContent = num(usage.totalTokens);
+  $('#aiUsageCost').textContent = money(usage.totalCost);
+  $('#aiUsageLatency').textContent = usage.avgLatencyMs ? usage.avgLatencyMs + ' ms' : '—';
+  const rows = usage.byProvider ? Object.values(usage.byProvider) : [];
+  setHTML($('#aiUsageBody'), rows.sort((a, b) => b.requests - a.requests).map(d => `<tr>
+      <td>${esc(d.provider || '—')}</td>
+      <td class="mono">${esc(d.model || '—')}</td>
+      <td>${num(d.requests)}</td>
+      <td>${num(d.inputTokens)} / ${num(d.outputTokens)}</td>
+      <td>${money(d.cost)}</td>
+      <td>${d.avgLatencyMs ? d.avgLatencyMs + ' ms' : '—'}</td>
+      <td>${num(d.errors)}</td>
+    </tr>`).join('') || `<tr><td colspan="7" class="hint">${tx('ai.usageEmpty', 'No requests yet. Chat, a routine or an app using the API appears here.')}</td></tr>`);
+}
+/** The downloaded models, with the one the phone runs and a delete action for the rest. */
+function renderAiModels(s) {
+  const total = s.files.reduce((n, f) => n + f.bytes, 0);
+  $('#aiStorageInfo').textContent = `${s.files.length} ${tx('ai.modelsCount', 'models')} · ${bytes(total)} · ${bytes(s.modelsFree)} ${tx('ai.freeSpace', 'free')}`;
+  setHTML($('#aiModelList'), s.files.map(f => `<div class="item"><span class="ficon">${icon('cpu')}</span>
+      <div class="grow"><div class="name ellipsis">${esc(f.file)}</div><div class="hint">${bytes(f.bytes)}${f.file === s.localModel ? ' · ' + tx('ai.inUse', 'in use') : ''}</div></div>
+      <div class="acts">${f.file === s.localModel ? '' : `<button class="btn ghost sm" data-act="aiUse" data-file="${esc(f.file)}">${tx('ai.use', 'Use')}</button>`}
+      <button class="btn ghost sm icon danger" data-act="aiDelete" data-file="${esc(f.file)}" title="${esc(tx('common.delete', 'Delete'))}" aria-label="${esc(tx('common.delete', 'Delete'))}">${icon('trash')}</button></div></div>`).join('')
+    || `<div class="empty">${icon('cpu')}<div>${tx('ai.noModels', 'No model downloaded yet.')}</div></div>`);
+}
+const AI_TASK_FALLBACK = {default: 'Any request', chat: 'Dashboard chat', brief: 'Routine briefs', coding: 'Coding agents'};
+function aiTaskLabel(t) { return tx('ai.chain.task.' + t, AI_TASK_FALLBACK[t] || t); }
+/** The routing chain editor: an ordered list per task, kept in aiState.chain until Save. */
+function renderAiChain(s) {
+  if (!aiState.chain || !aiState.chainDirty) {
+    try { aiState.chain = JSON.parse(s.chain || '{}'); } catch (e) { aiState.chain = {}; }
   }
+  aiState.chainS = s;
+  const sel = $('#aiChainTask');
+  if (sel && !sel.options.length) {
+    setHTML(sel, s.tasks.map(t => `<option value="${esc(t)}">${esc(aiTaskLabel(t))}</option>`).join(''));
+    sel.onchange = () => drawAiChain();
+  }
+  drawAiChain();
+}
+function drawAiChain() {
+  const s = aiState.chainS, task = $('#aiChainTask')?.value || 'default';
+  const list = aiState.chain[task] || [];
+  setHTML($('#aiChainList'), list.map((m, i) => {
+    const info = s.models.find(x => x.id === m), label = info ? `${info.label} · ${info.name}` : m;
+    return `<div class="item"><span class="badge plain">${i + 1}</span>
+      <div class="grow"><div class="name mono ellipsis">${esc(m)}</div><div class="hint ellipsis">${esc(label)}</div></div>
+      <div class="acts"><button class="btn ghost sm icon" data-act="aiChainUp" data-i="${i}" ${i === 0 ? 'disabled' : ''} title="${esc(tx('ai.chain.up', 'Move up'))}" aria-label="${esc(tx('ai.chain.up', 'Move up'))}">↑</button>
+      <button class="btn ghost sm icon" data-act="aiChainDown" data-i="${i}" ${i === list.length - 1 ? 'disabled' : ''} title="${esc(tx('ai.chain.down', 'Move down'))}" aria-label="${esc(tx('ai.chain.down', 'Move down'))}">↓</button>
+      <button class="btn ghost sm icon danger" data-act="aiChainRemove" data-i="${i}" title="${esc(tx('common.delete', 'Delete'))}" aria-label="${esc(tx('common.delete', 'Delete'))}">${icon('trash')}</button></div></div>`;
+  }).join('') || `<div class="hint">${tx('ai.chain.empty', 'No models yet. The requested model is tried alone.')}</div>`);
+  const taken = new Set(list);
+  setHTML($('#aiChainAdd'), s.models.filter(m => !taken.has(m.id)).map(m => `<option value="${esc(m.id)}">${esc(m.label)} · ${esc(m.name)}</option>`).join(''));
+}
+function aiChainMove(i, by) {
+  const task = $('#aiChainTask').value || 'default', list = aiState.chain[task] || [];
+  const j = i + by;
+  if (j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  aiState.chainDirty = true; drawAiChain();
 }
 function renderAiCloud(s) {
   setHTML($('#aiProviders'), s.providers.map(p => {
@@ -5244,6 +5298,7 @@ function renderAiCloud(s) {
   }
   const cloud = s.models.filter(m => !m.local);
   if (setHTML($('#aiFallback'), `<option value="">${tx('ai.noFallback', "Don't use the cloud: show an error")}</option>` + cloud.map(m => `<option value="${esc(m.id)}">${esc(m.label)} · ${esc(m.name)}</option>`).join('')) || document.activeElement !== $('#aiFallback')) $('#aiFallback').value = s.fallback;
+  renderAiChain(s);
   const host = hostFor(), base = `http://${host.includes(':') ? `[${host}]` : host}:${s.port}/v1`;
   setHTML($('#aiConnect'), !s.enabled ? '<div class="hint">Turn on AI to open the API.</div>' : `
     <div class="hint">Any app that speaks the OpenAI API can use these models: Home Assistant, Open WebUI, scripts. They use this phone's key; your cloud keys stay on the phone.</div>
@@ -5309,6 +5364,7 @@ async function aiManageModels(providerId) {
   const s = aiState.s;
   if (!s?.providers?.length) return toast(tx('ai.noProviders', 'Connect a cloud service first'), true);
   const pending = new Map(s.providers.map(p => [p.id, new Set(p.hidden || [])]));
+  const prices = new Map(s.providers.map(p => [p.id, {input: p.priceIn || 0, output: p.priceOut || 0}]));
   const answer = ask({
     title: tx('ai.manageTitle', 'Models to show'),
     text: tx('ai.manageText', 'Hidden models stay connected but disappear from the chat picker and the fallback list.'),
@@ -5318,16 +5374,24 @@ async function aiManageModels(providerId) {
       <div class="row"><span class="hint grow" id="aiVisCount"></span>
         <button type="button" class="btn ghost sm" id="aiVisAll">${tx('ai.showAll', 'Show all')}</button>
         <button type="button" class="btn ghost sm" id="aiVisNone">${tx('ai.hideAll', 'Hide all')}</button></div>
-      <div id="aiVisList" class="ipcam-stack" style="max-height:45vh;overflow:auto"></div>`,
+      <div id="aiVisList" class="ipcam-stack" style="max-height:45vh;overflow:auto"></div>
+      <div class="ai-row" style="margin-top:10px">
+        <label class="field">${tx('ai.priceIn', 'Input price (USD per 1M tokens)')}<input id="aiPriceIn" type="number" min="0" step="0.01" value="0"></label>
+        <label class="field">${tx('ai.priceOut', 'Output price (USD per 1M tokens)')}<input id="aiPriceOut" type="number" min="0" step="0.01" value="0"></label>
+      </div>
+      <div class="hint">${tx('ai.priceHint', 'Optional: used to estimate cost in Usage & Cost. Leave 0 if you do not know the price.')}</div>`,
   });
   const form = $('#modalForm'), providerSel = $('#aiVisProvider'), filter = $('#aiVisFilter'), list = $('#aiVisList');
   const current = () => s.providers.find(p => p.id === providerSel.value);
   const read = () => {
     const p = current(); if (!p) return;
     pending.set(p.id, new Set([...list.querySelectorAll('input[data-model]')].filter(x => !x.checked).map(x => x.dataset.model)));
+    prices.set(p.id, {input: Math.max(0, +$('#aiPriceIn').value || 0), output: Math.max(0, +$('#aiPriceOut').value || 0)});
   };
   const render = () => {
     const p = current(); if (!p) return;
+    const pr = prices.get(p.id);
+    $('#aiPriceIn').value = pr.input; $('#aiPriceOut').value = pr.output;
     const q = filter.value.trim().toLowerCase();
     const models = p.models.filter(m => !q || m.toLowerCase().includes(q));
     setHTML(list, models.map(m => `<label class="check"><input type="checkbox" data-model="${esc(m)}" ${pending.get(p.id).has(m) ? '' : 'checked'}><span class="mono">${esc(m)}</span></label>`).join('')
@@ -5347,6 +5411,12 @@ async function aiManageModels(providerId) {
     const p = s.providers.find(x => x.id === id), before = new Set(p.hidden || []);
     if (hidden.size === before.size && [...hidden].every(x => before.has(x))) continue;
     try { await api(`ai/providers/${encodeURIComponent(id)}/models`, {method: 'POST', body: {hidden: [...hidden]}}); changed++; }
+    catch (err) { toast(err.message, true); }
+  }
+  for (const [id, price] of prices) {
+    const p = s.providers.find(x => x.id === id);
+    if (!p || (p.priceIn === price.input && p.priceOut === price.output)) continue;
+    try { await api(`ai/providers/${encodeURIComponent(id)}/prices`, {method: 'POST', body: {priceIn: price.input, priceOut: price.output}}); changed++; }
     catch (err) { toast(err.message, true); }
   }
   if (changed) { toast(tx('ai.modelsUpdated', 'Model list updated')); refresh(); }
@@ -5847,6 +5917,27 @@ const ACT = {
   },
   aiManageModels: () => aiManageModels(),
   aiProviderModels: b => aiManageModels(b.dataset.id),
+  aiChainAddBtn() {
+    const task = $('#aiChainTask').value || 'default', id = $('#aiChainAdd').value;
+    if (!id) return;
+    (aiState.chain[task] = aiState.chain[task] || []).push(id);
+    aiState.chainDirty = true; drawAiChain();
+  },
+  aiChainUp(b) { aiChainMove(+b.dataset.i, -1); },
+  aiChainDown(b) { aiChainMove(+b.dataset.i, 1); },
+  aiChainRemove(b) {
+    const task = $('#aiChainTask').value || 'default';
+    (aiState.chain[task] || []).splice(+b.dataset.i, 1);
+    aiState.chainDirty = true; drawAiChain();
+  },
+  async aiChainSave() {
+    try {
+      const r = await api('ai/chain', {method: 'POST', body: {tasks: aiState.chain}});
+      aiState.chain = JSON.parse(r.chain || '{}'); aiState.chainDirty = false;
+      drawAiChain(); toast(tx('ai.chain.saved', 'Routing chain saved'));
+    } catch (e) { toast(e.message, true); }
+  },
+  aiUse: b => run(api('ai/settings', {method: 'POST', body: {localModel: b.dataset.file}}), tx('ai.modelStarted', 'Model started')),
   aiEnable: () => run(api('modules/ai/enable', {method: 'POST'}), 'Turning on AI'),
   aiRuntime: () => run(api('ai/runtime/install', {method: 'POST'}), 'Installing llama.cpp: follow it in Modules'),
   aiBenchmark: () => run(api('ai/benchmark', {method: 'POST'}), 'Benchmarking: the model pauses for a minute or two; follow it in Modules'),

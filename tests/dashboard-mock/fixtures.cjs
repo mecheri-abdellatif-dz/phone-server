@@ -199,10 +199,15 @@ function createPhone({id, name, model, ips, variant = 'self', online = true, and
       localModel: self ? 'qwen2.5-1.5b-instruct-q4_k_m.gguf' : null,
       files: self ? [{file: 'qwen2.5-1.5b-instruct-q4_k_m.gguf', bytes: 1117320736}] : [],
       contextSize: 4096, threads: 0, fallback: self ? 'openai/gpt-4o-mini' : '',
+      chain: self ? JSON.stringify({default: ['openai/gpt-4o-mini'], chat: ['local/qwen2.5-1.5b-instruct-q4_k_m']}) : '{}',
+      usage: self ? {totalRequests: 128, totalTokens: 342000, inputTokens: 260000, outputTokens: 82000, totalCost: 0.42, avgLatencyMs: 940, errors: 3,
+        byProvider: {'OpenAI · gpt-4o-mini': {provider: 'OpenAI', model: 'gpt-4o-mini', requests: 96, inputTokens: 200000, outputTokens: 60000, cost: 0.39, avgLatencyMs: 820, errors: 1},
+          'On this phone · qwen2.5-1.5b-instruct-q4_k_m': {provider: 'On this phone', model: 'qwen2.5-1.5b-instruct-q4_k_m', requests: 32, inputTokens: 60000, outputTokens: 22000, cost: 0.03, avgLatencyMs: 2100, errors: 2}}}
+        : {totalRequests: 0, totalTokens: 0, inputTokens: 0, outputTokens: 0, totalCost: 0, avgLatencyMs: 0, errors: 0, byProvider: {}},
       modelsDir: '/data/user/0/dev.phoneserver/files/ai/models',
       download: null, benchmarking: false,
-      providers: self ? [{id: 'openai', type: 'openai', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', hasKey: true, hidden: ['o4-mini'], models: ['gpt-4o-mini', 'gpt-4.1', 'o4-mini']},
-        {id: 'ollama-desktop', type: 'compatible', name: 'Ollama desktop', baseUrl: 'http://192.168.1.23:11434/v1', hasKey: false, hidden: [], models: ['llama3.1:8b', 'qwen2.5-coder:14b']}] : [],
+      providers: self ? [{id: 'openai', type: 'openai', name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', hasKey: true, hidden: ['o4-mini'], models: ['gpt-4o-mini', 'gpt-4.1', 'o4-mini'], priceIn: 0.15, priceOut: 0.6},
+        {id: 'ollama-desktop', type: 'compatible', name: 'Ollama desktop', baseUrl: 'http://192.168.1.23:11434/v1', hasKey: false, hidden: [], models: ['llama3.1:8b', 'qwen2.5-coder:14b'], priceIn: 0, priceOut: 0}] : [],
       providerPresets: self ? PROVIDER_PRESETS : [],
     },
     routines: self ? [
@@ -452,6 +457,7 @@ function aiJson(p) {
     modelsDirs: [{path: null, label: 'Inside the app'}, {path: '/storage/7A1B-22F0/Android/data/dev.phoneserver/files/models', label: 'SD card'}],
     files: a.files, catalog: cat, download: a.download, providers: a.providers,
     providerPresets: a.providerPresets || [], models: aiModels(p),
+    chain: a.chain || '{}', tasks: ['default', 'chat', 'brief', 'coding'],
   };
 }
 

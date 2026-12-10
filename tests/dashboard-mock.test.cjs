@@ -115,7 +115,7 @@ test('mock serves bundled module logo PNGs on the dashboard origin', async t => 
 });
 test('mock reads every dashboard page with Kotlin-shaped fixtures and independent phones', async t => {
   const f = await fixture(t);
-  for (const route of ['status', 'overview', 'settings', 'modules', 'deploys', 'services', 'job', 'files', 'files/media', 'files/transfers', 'ssh/keys', 'ssh/sessions', 'ssh/history', 'ai', 'ai/routines', 'ai/briefs', 'network', 'network/enabled', 'camera', 'camera/audio', 'cluster', 'wol', 'update', 'tailscale']) {
+  for (const route of ['status', 'overview', 'settings', 'modules', 'deploys', 'services', 'job', 'files', 'files/media', 'files/transfers', 'ssh/keys', 'ssh/sessions', 'ssh/history', 'ai', 'ai/routines', 'ai/briefs', 'ai/usage', 'network', 'network/enabled', 'camera', 'camera/audio', 'cluster', 'wol', 'update', 'tailscale']) {
     const r = await f.request(route); assert.equal(r.status, 200, route); assert.ok(r.data, route);
   }
   const overview = (await f.request('overview')).data;
@@ -296,6 +296,14 @@ test('mock network jobs, AI streaming/downloads/routines and deployments complet
   const ai = (await f.request('ai')).data;
   const chat = await fetch(f.base + '/api/ai/chat', {method: 'POST', headers: {Authorization: 'Bearer demo', 'Content-Type': 'application/json'}, body: JSON.stringify({model: ai.models[0].id, messages: [{role: 'user', content: 'Hello'}]})});
   assert.equal(chat.headers.get('content-type'), 'text/event-stream'); assert.match(await chat.text(), /data: \[DONE\]/);
+  assert.ok((await f.request('ai/usage')).data.totalTokens > 0);
+  const chain = await f.request('ai/chain', 'POST', {tasks: {chat: [ai.models[0].id, 'no/such-model']}});
+  assert.equal(chain.status, 200); assert.equal(chain.data.chain, JSON.stringify({chat: [ai.models[0].id]}));
+  assert.equal((await f.request('ai/chain', 'POST', {})).status, 400);
+  assert.equal((await f.request('ai/providers/openai/prices', 'POST', {priceIn: 1.2, priceOut: 2.5})).data.priceOut, 2.5);
+  assert.equal((await f.request('ai/providers/openai/prices', 'POST', {priceIn: -1})).status, 400);
+  assert.equal((await f.request('ai/usage/reset', 'POST')).status, 200);
+  assert.equal((await f.request('ai/usage')).data.totalRequests, 0);
   assert.equal((await f.request('ai/download', 'POST', {id: 'qwen2.5-0.5b'})).status, 200);
   await waitFor('ai', data => data.download.state === 'done');
   const id = (await f.request('ai/routines')).data.routines[0].id;

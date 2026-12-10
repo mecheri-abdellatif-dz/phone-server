@@ -744,3 +744,42 @@ test('AI model picker filters the visible models and keeps a valid pick', () => 
   ctx.pick();
   assert.match(select.innerHTML, /No model matches this filter/);
 });
+test('AI model manager lists downloads with a Use action for the model that is not running', () => {
+  const start = script.indexOf('function renderAiModels(');
+  const fn = script.slice(start, script.indexOf('\nconst AI_TASK_FALLBACK', start));
+  const nodes = {'#aiStorageInfo': {textContent: ''}, '#aiModelList': {innerHTML: ''}};
+  const ctx = vm.createContext({
+    aiState: {}, $: sel => nodes[sel],
+    setHTML: (el, html) => { el.innerHTML = html; }, bytes: n => `${n} B`, tx: (k, fallback) => fallback,
+    esc: s => String(s ?? ''), icon: () => '<svg></svg>',
+  });
+  vm.runInContext(`${fn}\nthis.render = renderAiModels;`, ctx);
+  ctx.render({files: [{file: 'a.gguf', bytes: 10}, {file: 'b.gguf', bytes: 20}], localModel: 'a.gguf', modelsFree: 100});
+  assert.match(nodes['#aiStorageInfo'].textContent, /2 models/);
+  assert.match(nodes['#aiStorageInfo'].textContent, /100 B free/);
+  assert.match(nodes['#aiModelList'].innerHTML, /b\.gguf/);
+  assert.match(nodes['#aiModelList'].innerHTML, /data-act="aiUse" data-file="b.gguf"/);
+  assert.doesNotMatch(nodes['#aiModelList'].innerHTML, /data-act="aiUse" data-file="a.gguf"/);
+  assert.match(nodes['#aiModelList'].innerHTML, /in use/);
+});
+test('AI routing chain editor renders the saved order and moves entries', () => {
+  const start = script.indexOf('const AI_TASK_FALLBACK');
+  const fn = script.slice(start, script.indexOf('\nfunction renderAiCloud', start));
+  const nodes = {'#aiChainTask': {value: 'chat', options: {length: 0}, onchange: null}, '#aiChainList': {innerHTML: ''}, '#aiChainAdd': {innerHTML: ''}};
+  const ctx = vm.createContext({
+    aiState: {chain: null, chainDirty: false, chainS: null},
+    $: sel => nodes[sel], setHTML: (el, html) => { el.innerHTML = html; },
+    esc: s => String(s ?? ''), tx: (k, fallback) => fallback, icon: () => '<svg></svg>',
+  });
+  vm.runInContext(`${fn}\nthis.render = renderAiChain; this.move = aiChainMove;`, ctx);
+  ctx.render({chain: '{"chat":["p/a","p/b"]}', tasks: ['default', 'chat'],
+    models: [{id: 'p/a', name: 'A', label: 'P'}, {id: 'p/b', name: 'B', label: 'P'}, {id: 'p/c', name: 'C', label: 'P'}]});
+  assert.equal(ctx.aiState.chain.chat.length, 2);
+  assert.match(nodes['#aiChainList'].innerHTML, /p\/a/);
+  assert.match(nodes['#aiChainList'].innerHTML, /p\/b/);
+  assert.match(nodes['#aiChainAdd'].innerHTML, /p\/c/);
+  assert.doesNotMatch(nodes['#aiChainAdd'].innerHTML, /p\/a/);
+  ctx.move(0, 1);
+  assert.equal(JSON.stringify(Array.from(ctx.aiState.chain.chat)), '["p/b","p/a"]');
+  assert.equal(ctx.aiState.chainDirty, true);
+});
