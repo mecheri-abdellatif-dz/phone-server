@@ -1604,6 +1604,11 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
           <label class="field"><span data-i18n="notify.from">From</span><input type="time" id="notifyQuietStart" value="22:00"></label>
           <label class="field"><span data-i18n="notify.to">Until</span><input type="time" id="notifyQuietEnd" value="07:00"></label>
         </div>
+        <div class="ai-row">
+          <label class="field grow"><span data-i18n="notify.webhook">Webhook URL (optional)</span><input id="notifyWebhook" type="url" placeholder="https://example.com/hook" autocomplete="off" spellcheck="false"></label>
+          <label class="field"><span data-i18n="notify.digest">Daily digest at</span><input type="time" id="notifyDigest"></label>
+        </div>
+        <div class="hint" data-i18n="notify.webhookHint">A webhook gets a JSON body (id, title, body, severity, time). The digest sends one summary a day; leave either empty to turn it off.</div>
         <div class="grid" id="notifyEvents"></div>
         <div class="row" style="flex-wrap:wrap"><button class="btn" data-act="notifySave" data-i18n="notify.save">Save</button><span class="hint" id="notifyMsg"></span><div class="grow"></div><button class="btn ghost sm" data-act="notifyRead" data-i18n="notify.read">Mark read</button><button class="btn ghost sm" data-act="notifyClear" data-i18n="notify.clear">Clear history</button></div>
         <div id="notifyHistory"></div>
@@ -5612,6 +5617,8 @@ async function renderNotify() {
   $('#notifyQuiet').checked = !!s.quiet;
   $('#notifyQuietStart').value = s.quietStart;
   $('#notifyQuietEnd').value = s.quietEnd;
+  $('#notifyWebhook').value = s.webhook || '';
+  $('#notifyDigest').value = s.digest || '';
   const channels = ['ntfy', 'telegram'];
   setHTML($('#notifyEvents'), s.events.filter(e => e.id !== 'test').map(e => {
     const on = e.channels || channels;
@@ -6012,7 +6019,8 @@ const ACT = {
       await api('notify/settings', {method: 'POST', body: {
         enabled: $('#notifyEnabled').checked, events, minSeverity: $('#notifyMin').value,
         quiet: $('#notifyQuiet').checked, quietStart: $('#notifyQuietStart').value, quietEnd: $('#notifyQuietEnd').value,
-        cooldownMinutes: +$('#notifyCooldown').value, routes}});
+        cooldownMinutes: +$('#notifyCooldown').value, routes,
+        webhook: $('#notifyWebhook').value, digest: $('#notifyDigest').value}});
       $('#notifyMsg').textContent = tx('notify.saved', 'Saved');
       await renderNotify();
     } catch (e) { $('#notifyMsg').textContent = e.message; }
