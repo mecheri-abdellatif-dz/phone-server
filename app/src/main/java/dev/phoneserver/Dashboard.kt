@@ -35,6 +35,7 @@ class Dashboard(private val ctx: Context) {
     private val mail = Mail(cfg, apps, alpine)
     private val repeater = WifiRepeater.get(ctx)
     private val routines = Routines(ctx, ai)
+    private val notify = Notify(ctx)
     private val databases = Databases(paths, files, apps, deploys, alpine)
     private val mcp = Mcp(ctx, cfg, files, ai) { route(it) }
     private val firewall: Firewall = Firewall(ctx) { domains.apply() }
@@ -55,6 +56,16 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         ai.start()
         solver.start()
         routines.start()
+        notify.start()
+        Jobs.onFinished = { title, error -> Notify.jobFinished(notify, title, error) }
+        AppUpdates.onChecked = { count ->
+            if (count > 0) notify.event(
+                "updates.available",
+                "Phone Server: updates are waiting",
+                "$count installed app${if (count == 1) "" else "s"} can be updated from the dashboard.",
+            )
+        }
+        notify.event("server.started", "Phone Server is online", "The dashboard and its modules are running.")
         domains.start()
         ddns.start()
         repeater.resume()
@@ -67,6 +78,9 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
 
     fun stop() {
         if (phoneInstance === this) phoneInstance = null
+        Jobs.onFinished = null
+        AppUpdates.onChecked = null
+        notify.stop()
         routines.stop()
         repeater.suspend()
         ddns.stop()
@@ -232,6 +246,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             seg.firstOrNull() == "camera" -> cameraRoute(r, seg.drop(1))
             seg.firstOrNull() == "ai" && seg.getOrNull(1) in setOf("routines", "briefs", "speak") -> routines.handle(r, seg.drop(1))
             seg.firstOrNull() == "ai" -> ai.handle(r, seg.drop(1))
+            seg.firstOrNull() == "notify" -> notify.api(r, seg.drop(1))
             seg.firstOrNull() == "wol" -> wol.handle(r, seg.drop(1))
             seg.firstOrNull() == "mail" -> mail.handle(r, seg.drop(1))
             seg.firstOrNull() == "repeater" -> repeater.handle(r, seg.drop(1))

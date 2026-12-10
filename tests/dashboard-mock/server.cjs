@@ -243,6 +243,34 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
     }
     send(res, F.cameraJson(p));
   }
+  function notifyRoute(p, s, method, b, res) {
+    const n = p.notifications, action = s.join('/');
+    if (method === 'GET' && !action) return send(res, F.notifyJson(p));
+    if (method !== 'POST') return false;
+    if (action === 'settings') {
+      if (!Array.isArray(b.events)) fail(400, 'Send the events to keep');
+      if (!/^\d\d:\d\d$/.test(b.quietStart || '') || !/^\d\d:\d\d$/.test(b.quietEnd || '')) fail(400, 'Enter quiet hours as HH:mm');
+      n.enabled = !!b.enabled;
+      n.minSeverity = ['info', 'warning', 'critical'].includes(b.minSeverity) ? b.minSeverity : 'info';
+      n.quiet = !!b.quiet;
+      n.quietStart = b.quietStart; n.quietEnd = b.quietEnd;
+      n.cooldownMinutes = Math.max(0, Math.min(1440, Number(b.cooldownMinutes) || 0));
+      for (const id of Object.keys(n.events)) n.events[id] = b.events.includes(id);
+      return send(res, F.notifyJson(p));
+    }
+    if (action === 'test') {
+      const channels = F.notifyJson(p).channels;
+      if (!channels.ntfy && !channels.telegram) fail(409, 'Configure ntfy or Telegram first, in the routines settings');
+      const results = {};
+      if (channels.ntfy) results.ntfy = 'sent';
+      if (channels.telegram) results.telegram = 'sent';
+      n.history.unshift({id: 'n' + Date.now(), title: 'Phone Server test', body: 'If you can read this, notifications from the phone work.', severity: 'info', at: Date.now(), results, read: false});
+      return send(res, {ok: true, results});
+    }
+    if (action === 'read') { n.history.forEach(h => { h.read = true; }); return send(res, F.notifyJson(p)); }
+    if (action === 'clear') { n.history = []; return send(res, F.notifyJson(p)); }
+    return false;
+  }
   function aiRoute(p, s, method, b, req, res) {
     const a = p.ai, action = s.join('/');
     if (method === 'GET' && !action) return send(res, F.aiJson(p));
@@ -561,6 +589,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
     if (s[0] === 'files' && filesRoute(p, s.slice(1), method, b, raw, req, res, url) !== false) return;
     if (s[0] === 'camera' && await cameraRoute(p, s.slice(1), method, b, req, res, url) !== false) return;
     if (s[0] === 'ai' && aiRoute(p, s.slice(1), method, b, req, res) !== false) return;
+    if (s[0] === 'notify' && notifyRoute(p, s.slice(1), method, b, res) !== false) return;
     if (s[0] === 'network' && networkRoute(p, s.slice(1), method, b, res) !== false) return;
     if (action === 'terminal' && method === 'GET') return send(res, {error: 'WebSocket upgrade required'}, 426);
     unknown(req, res);

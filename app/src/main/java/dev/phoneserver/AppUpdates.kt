@@ -19,6 +19,9 @@ object AppUpdates {
 
     private val onlineCache = ConcurrentHashMap<String, AppUpdatesCore.UpdateInfo>()
     @Volatile var checking = false; private set
+
+    /** Called after a completed check with how many installed apps are outdated; 0 is common. */
+    @Volatile var onChecked: ((Int) -> Unit)? = null
     @Volatile private var lastNetworkCheckMs = 0L
     @Volatile private var mediaStackTargets: Map<Pair<String, String>, AppUpdatesCore.MediaStackTarget>? = null
 
@@ -216,6 +219,10 @@ object AppUpdates {
                     )
                 }
             }
+        }
+        if (completed) {
+            val outdated = installed.count { onlineCache[it.id]?.status == AppUpdatesCore.STATUS_OUTDATED }
+            runCatching { onChecked?.invoke(outdated) }
         }
         return completed
     }

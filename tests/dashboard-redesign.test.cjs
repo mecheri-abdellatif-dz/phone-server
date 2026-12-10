@@ -111,6 +111,18 @@ test('every literal translated key used by the dashboard exists in English', () 
   const missing = [...used].filter(key => !key.endsWith('.') && !known.has(key));
   assert.deepEqual(missing, [], 'these keys would render as their own name');
 });
+test('the notification centre reuses the routine channels and lists every event', () => {
+  assert.match(html, /id="notifyCard"/);
+  assert.match(html, /api\('notify'\)/);
+  assert.match(html, /api\('notify\/settings'/);
+  assert.match(html, /id="notifyEvents"/);
+  const i18n = fs.readFileSync('app/src/main/assets/dashboard-i18n.js', 'utf8');
+  for (const key of ['notify.event.server.started', 'notify.event.job.failed', 'notify.event.updates.available', 'notify.event.battery.low', 'guide.notify.step5.text']) {
+    assert.ok(i18n.includes(`'${key}':`), `${key} is missing from the catalogue`);
+  }
+  assert.match(script, /async function renderNotify\(\)/);
+  assert.match(script, /async notifySave\(\)/);
+});
 test('the update card offers the full update settings form', () => {
   assert.match(script, /id="updatePrefsForm"/);
   assert.match(script, /api\('update\/prefs'/);

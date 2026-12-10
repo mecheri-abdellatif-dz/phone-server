@@ -306,6 +306,23 @@ test('mock network jobs, AI streaming/downloads/routines and deployments complet
   assert.equal((await f.request('deploys', 'POST', {name: 'test', repo: 'https://example.com/test', port: 3300, runtime: 'node', env: {}})).status, 200);
   await waitFor('deploys', data => data.find(d => d.id === 'test')?.commit);
 });
+test('notification settings round-trip, test sends, read and clear', async t => {
+  const f = await fixture(t);
+  const initial = (await f.request('notify')).data;
+  assert.equal(initial.channels.ntfy, true);
+  assert.ok(initial.events.some(e => e.id === 'updates.available' && e.on));
+  const saved = await f.request('notify/settings', 'POST', {enabled: false, events: ['job.failed'], minSeverity: 'critical', quiet: true, quietStart: '21:30', quietEnd: '06:15', cooldownMinutes: 120});
+  assert.equal(saved.status, 200);
+  assert.equal(saved.data.enabled, false);
+  assert.equal(saved.data.quietStart, '21:30');
+  assert.deepEqual(saved.data.events.filter(e => e.on).map(e => e.id), ['job.failed']);
+  assert.equal((await f.request('notify/settings', 'POST', {events: ['job.failed'], quietStart: '25:00'})).status, 400);
+  const test = await f.request('notify/test', 'POST');
+  assert.equal(test.status, 200);
+  assert.equal(test.data.results.ntfy, 'sent');
+  assert.equal((await f.request('notify/read', 'POST')).data.unread, 0);
+  assert.equal((await f.request('notify/clear', 'POST')).data.history.length, 0);
+});
 test('mock refuses to delete a library without the typed confirmation word', async t => {
   const f = await fixture(t);
   for (const [action, body] of [['remove', {deleteData: true, deleteLibrary: true}], ['clear', {deleteLibrary: true}],

@@ -1580,6 +1580,32 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         </form>
       </details>
 
+      <div class="row" style="margin-top:28px"><h2 class="grow" style="margin:0" data-i18n="notify.title">Notifications</h2></div>
+      <p class="hint" style="margin:6px 0 10px" data-i18n="notify.intro">Phone Server can push the events that matter to the ntfy app or a Telegram chat you already use: a failed job, updates waiting, a low battery, or the server coming back. Nothing is sent to anyone else.</p>
+      <div class="card pad stack" id="notifyCard">
+        <div class="row" style="flex-wrap:wrap">
+          <div class="grow"><label class="check"><input type="checkbox" id="notifyEnabled"><b data-i18n="notify.enabled">Send notifications</b></label><div class="hint" id="notifyChannels"></div></div>
+          <button class="btn ghost sm" data-act="guide" data-id="notify"><svg class="i"><use href="#i-book"/></svg><span data-i18n="mod.guide">Guide</span></button>
+          <button class="btn ghost sm" data-act="notifyTest"><span data-i18n="notify.test">Send test</span></button>
+        </div>
+        <div class="ai-row">
+          <label class="field"><span data-i18n="notify.min">Only this severity and above</span>
+            <select id="notifyMin"><option value="info" data-i18n="notify.sev.info">Info</option><option value="warning" data-i18n="notify.sev.warning">Warning</option><option value="critical" data-i18n="notify.sev.critical">Critical</option></select>
+          </label>
+          <label class="field"><span data-i18n="notify.repeat">Repeat at most every</span>
+            <select id="notifyCooldown"><option value="0" data-i18n="notify.off">No wait</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 h</option><option value="360">6 h</option><option value="1440">24 h</option></select>
+          </label>
+        </div>
+        <label class="check"><input type="checkbox" id="notifyQuiet"><span data-i18n="notify.quiet">Quiet hours (critical alerts still arrive)</span></label>
+        <div class="ai-row">
+          <label class="field"><span data-i18n="notify.from">From</span><input type="time" id="notifyQuietStart" value="22:00"></label>
+          <label class="field"><span data-i18n="notify.to">Until</span><input type="time" id="notifyQuietEnd" value="07:00"></label>
+        </div>
+        <div class="grid" id="notifyEvents"></div>
+        <div class="row" style="flex-wrap:wrap"><button class="btn" data-act="notifySave" data-i18n="notify.save">Save</button><span class="hint" id="notifyMsg"></span><div class="grow"></div><button class="btn ghost sm" data-act="notifyRead" data-i18n="notify.read">Mark read</button><button class="btn ghost sm" data-act="notifyClear" data-i18n="notify.clear">Clear history</button></div>
+        <div id="notifyHistory"></div>
+      </div>
+
       <h2>On this phone</h2>
       <div class="card pad ipcam-stack">
         <div id="aiLocalStatus"></div>
@@ -2967,7 +2993,7 @@ async function refresh() {
   try {
     if (tab === 'cluster') await renderCluster();
     else if (tab === 'cameras') await renderWall();
-    else if (tab === 'ai') await renderAi();
+    else if (tab === 'ai') { await renderAi(); await renderNotify(); }
     else {
       const settings = await api('settings');
       if (my !== seq || !authed) return;
@@ -3337,7 +3363,8 @@ function modRunBtn(x, busy) {
 
 // One guide entry point: the in-dashboard steps when they exist, otherwise the video page.
 function modGuideBtn(x) {
-  if (GUIDES[x.id]) return `<button class="btn ghost sm" data-act="guide" data-id="${esc(x.id)}">${icon('book')}${esc(tx('mod.guide', 'Guide'))}</button>`;
+  const id = x.id === 'ntfy' && GUIDES.notify ? 'notify' : x.id;
+  if (GUIDES[id]) return `<button class="btn ghost sm" data-act="guide" data-id="${esc(id)}">${icon('book')}${esc(tx('mod.guide', 'Guide'))}</button>`;
   return VIDEO_GUIDES[x.id] ? `<a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/${VIDEO_GUIDES[x.id]}/" target="_blank" rel="noopener">${icon('book')}${esc(tx('mod.guide', 'Guide'))}</a>` : '';
 }
 function modCard(x) {
@@ -3725,6 +3752,19 @@ const GUIDES = {
       <ul><li>Failover needs a second phone that is awake and reachable.</li>
       <li>Data that was only on the failed phone is not copied automatically.</li>
       <li>Test with your real modules before depending on it.</li></ul>`},
+  ]},
+  notify: {get title() { return typeof tx === 'function' ? tx('guide.notify.title', 'Send notifications to your phone') : 'Send notifications to your phone'; }, steps: [
+    {get title() { return typeof tx === 'function' ? tx('guide.notify.step1.title', 'What you need') : 'What you need'; }, html: () => `
+      <p>${tx('guide.notify.step1.text', 'An ntfy app on your phone (Android or iOS) or a Telegram account, and Phone Server reachable at home or over Tailscale. Nothing else: both services are free for personal use and the phone talks to them directly.')}</p>`},
+    {get title() { return typeof tx === 'function' ? tx('guide.notify.step2.title', 'Connect ntfy') : 'Connect ntfy'; }, html: () => `
+      <p>${tx('guide.notify.step2.text', 'Install ntfy, subscribe to a long random topic, then paste the server (https://ntfy.sh unless you host your own), the same topic and an access token if your server needs one. Save, then press Send test.')}</p>
+      <p class="hint">${tx('guide.notify.step2.hint', 'Use a hard-to-guess topic: anyone who knows it can read it on a public server.')}</p>`},
+    {get title() { return typeof tx === 'function' ? tx('guide.notify.step3.title', 'Connect Telegram') : 'Connect Telegram'; }, html: () => `
+      <p>${tx('guide.notify.step3.text', 'Open @BotFather, send /newbot, choose a name and username, and copy the token. Send any message to your new bot, then ask @userinfobot for your chat id. Paste both here and save.')}</p>`},
+    {get title() { return typeof tx === 'function' ? tx('guide.notify.step4.title', 'Choose what is sent') : 'Choose what is sent'; }, html: () => `
+      <p>${tx('guide.notify.step4.text', 'Pick the events, the minimum severity and how often a repeat may arrive. Quiet hours silence info and warnings; critical alerts such as a failed job always arrive.')}</p>`},
+    {get title() { return typeof tx === 'function' ? tx('guide.notify.step5.title', 'Check and troubleshoot') : 'Check and troubleshoot'; }, html: () => `
+      <p>${tx('guide.notify.step5.text', 'Send test writes one entry per channel in the history. HTTP 403 on ntfy usually means the topic is reserved or the token is missing; chat not found on Telegram means you have not messaged the bot first.')}</p>`},
   ]},
   mcp: {title: 'Connect an AI assistant over MCP', steps: [
     {title: 'What MCP gives you', html: () => `
@@ -5360,6 +5400,33 @@ function renderRoutines(s, data, briefs) {
     $('#rtSettings').dataset.loaded = '1';
   }
 }
+// ---- Notification Intelligence -----------------------------------------------------------
+function notifyResults(results) {
+  return Object.entries(results || {}).map(([k, v]) => {
+    if (v === 'sent') return k + ': ' + tx('notify.sent', 'sent');
+    if (String(v).startsWith('failed')) return k + ': ' + tx('notify.failed', 'failed') + String(v).slice(6);
+    return k + ': ' + v;
+  }).join(' · ');
+}
+async function renderNotify() {
+  const s = await api('notify');
+  const ch = [s.channels.ntfy ? 'ntfy' : '', s.channels.telegram ? 'Telegram' : ''].filter(Boolean);
+  setHTML($('#notifyChannels'), ch.length
+    ? tx('notify.channelsOn', 'Sending through') + ': ' + ch.map(esc).join(' · ')
+    : tx('notify.noChannels', 'No channel set yet: add an ntfy topic or a Telegram bot in the routines settings above.'));
+  $('#notifyEnabled').checked = !!s.enabled;
+  $('#notifyMin').value = s.minSeverity;
+  $('#notifyCooldown').value = String(s.cooldownMinutes);
+  if (!$('#notifyCooldown').value) $('#notifyCooldown').value = '30';
+  $('#notifyQuiet').checked = !!s.quiet;
+  $('#notifyQuietStart').value = s.quietStart;
+  $('#notifyQuietEnd').value = s.quietEnd;
+  setHTML($('#notifyEvents'), s.events.filter(e => e.id !== 'test').map(e => `<label class="check"><input type="checkbox" data-notify-event="${esc(e.id)}" ${e.on ? 'checked' : ''}><span>${esc(tx('notify.event.' + e.id, e.id))}</span> <span class="hint">${esc(tx('notify.sev.' + e.severity, e.severity))}</span></label>`).join(''));
+  const rows = s.history || [];
+  setHTML($('#notifyHistory'), rows.length
+    ? `<div class="hint" style="margin-top:8px">${tx('notify.recent', 'Recent notifications')}</div>` + rows.map(h => `<div class="item"><div class="grow"><div class="name">${esc(h.title)}</div><div class="hint">${esc(h.body)}</div><div class="hint">${new Date(h.at).toLocaleString()} · ${esc(notifyResults(h.results))}</div></div>${h.read ? '' : `<span class="badge starting">${tx('notify.new', 'New')}</span>`}</div>`).join('')
+    : `<div class="hint">${tx('notify.empty', 'Nothing has been sent yet. Press Send test to check the channel.')}</div>`);
+}
 /** Phone ids to names, for "speak on": "self" is the phone being managed. */
 function phoneName() {
   const names = {self: node ? cluster?.members.find(m => m.id === node)?.name || 'this phone' : 'this phone'};
@@ -5708,6 +5775,31 @@ const ACT = {
   rtSpeak(b) { const x = rt.briefs.find(y => y.id === b.dataset.id); run(api('ai/speak', {method: 'POST', body: {text: x.text}}), 'Reading it aloud on the phone'); },
   rtDeleteBrief: b => run(api(`ai/briefs/${encodeURIComponent(b.dataset.id)}`, {method: 'DELETE'})),
   async rtClearBriefs() { if (await ask({title: 'Delete all briefs?', confirm: 'Delete', danger: true})) run(api('ai/briefs', {method: 'DELETE'}), 'Cleared'); },
+  async notifySave() {
+    const events = [...document.querySelectorAll('[data-notify-event]')].filter(x => x.checked).map(x => x.dataset.notifyEvent);
+    $('#notifyMsg').textContent = tx('notify.saving', 'Saving…');
+    try {
+      await api('notify/settings', {method: 'POST', body: {
+        enabled: $('#notifyEnabled').checked, events, minSeverity: $('#notifyMin').value,
+        quiet: $('#notifyQuiet').checked, quietStart: $('#notifyQuietStart').value, quietEnd: $('#notifyQuietEnd').value,
+        cooldownMinutes: +$('#notifyCooldown').value}});
+      $('#notifyMsg').textContent = tx('notify.saved', 'Saved');
+      await renderNotify();
+    } catch (e) { $('#notifyMsg').textContent = e.message; }
+  },
+  async notifyTest() {
+    try {
+      const r = await api('notify/test', {method: 'POST'});
+      toast(tx('notify.testSent', 'Test sent') + ': ' + notifyResults(r.results));
+      await renderNotify();
+    } catch (e) { toast(e.message, true); }
+  },
+  async notifyRead() { await api('notify/read', {method: 'POST'}); await renderNotify(); },
+  async notifyClear() {
+    if (await ask({title: tx('notify.clearTitle', 'Clear the notification history?'), confirm: tx('notify.clear', 'Clear history'), danger: true})) {
+      await api('notify/clear', {method: 'POST'}); await renderNotify();
+    }
+  },
   rtAddSource(b) { $('#rtSources').insertAdjacentHTML('beforeend', sourceRow({type: b.dataset.type})); $('#modalForm')._sync(); },
   rtDropSource(b) { b.closest('[data-src]').remove(); $('#modalForm')._sync(); },
   async rtPlace(b) {

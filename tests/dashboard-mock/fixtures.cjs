@@ -223,6 +223,14 @@ function createPhone({id, name, model, ips, variant = 'self', online = true, and
         delivery: {speak: 'sent', ntfy: 'sent'}},
       {id: String(now() - 3 * DAY), routine: 'm8k2q2', name: 'Inbox skim', time: now() - 3 * DAY, seconds: 4, error: 'IMAP login failed: authentication failed'},
     ] : [],
+    notifications: {
+      enabled: self, minSeverity: 'info', quiet: false, quietStart: '22:00', quietEnd: '07:00', cooldownMinutes: 30,
+      events: {'server.started': true, 'job.done': false, 'job.failed': true, 'updates.available': true, 'battery.low': true},
+      history: self ? [
+        {id: 'n1', title: 'Phone Server: updates are waiting', body: '2 installed apps can be updated from the dashboard.', severity: 'warning', at: now() - 2 * 3600_000, results: {ntfy: 'sent'}, read: false},
+        {id: 'n2', title: 'Phone Server is online', body: 'The dashboard and its modules are running.', severity: 'info', at: now() - 26 * 3600_000, results: {ntfy: 'sent', telegram: 'sent'}, read: true},
+      ] : [],
+    },
     wol: self ? [
       {id: 'a1b2c3d4e5f6', name: 'Gaming PC', mac: '3c:7c:3f:12:34:56', host: '192.168.1.40', broadcast: ''},
       {id: 'b2c3d4e5f6a1', name: 'NAS', mac: '00:11:32:aa:bb:cc', host: '192.168.1.10', broadcast: '192.168.1.255'},
@@ -450,6 +458,17 @@ function aiJson(p) {
 function routinesJson(p) {
   return {routines: p.routines.map(r => ({...r, nextRun: nextRun(r.schedule), running: p.routineRunning === r.id})), settings: p.routineSettings};
 }
+function notifyJson(p) {
+  const n = p.notifications, sev = {'server.started': 'info', 'job.done': 'info', 'job.failed': 'critical', 'updates.available': 'warning', 'battery.low': 'warning'};
+  return {
+    enabled: n.enabled, minSeverity: n.minSeverity, quiet: n.quiet, quietStart: n.quietStart, quietEnd: n.quietEnd,
+    cooldownMinutes: n.cooldownMinutes,
+    events: Object.entries(n.events).map(([id, on]) => ({id, severity: sev[id] || 'info', on})),
+    channels: {ntfy: !!p.routineSettings?.ntfy?.topic, telegram: !!p.routineSettings?.telegram?.hasToken && !!p.routineSettings?.telegram?.chat},
+    unread: n.history.filter(h => !h.read).length,
+    history: n.history,
+  };
+}
 function nextRun(s) {
   if (s.type === 'interval') return now() + (s.hours || 3) * 3600_000 - (now() % ((s.hours || 3) * 3600_000));
   const [h, m] = String(s.time || '08:00').split(':').map(Number);
@@ -591,6 +610,6 @@ module.exports = {
   ASSETS, VERSION, CORE, AI_CATALOG, now, rand, pick, hex, clamp,
   createPhone, createCluster, startJob, installLines, bump, walk, treeSize,
   status, services, serviceList, daemon, modules, job, deploys, deployJson, settings, logs, tailscaleJson,
-  aiJson, aiModels, aiAlias, routinesJson, nextRun, wolJson, networkJson, cameraJson, cameraState, updateJson, updatePrefsJson,
+  aiJson, aiModels, aiAlias, routinesJson, notifyJson, nextRun, wolJson, networkJson, cameraJson, cameraState, updateJson, updatePrefsJson,
   frame, pcm, wav, crc32, serviceNames,
 };
