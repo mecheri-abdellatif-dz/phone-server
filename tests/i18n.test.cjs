@@ -168,6 +168,8 @@ test("website locale routes expose a scalable language selector", () => {
     ["site/faq/index.html", 'lang="en"', 'href="/pt-br/faq/"'],
     ["site/pt-br/index.html", 'lang="pt-BR"', 'href="/"'],
     ["site/pt-br/faq/index.html", 'lang="pt-BR"', 'href="/faq/"'],
+    ["site/ar/index.html", 'lang="ar"', 'href="/"'],
+    ["site/ar/faq/index.html", 'lang="ar"', 'href="/faq/"'],
   ];
   for (const [file, language, alternate] of pages) {
     const html = read(path.join(root, file));
