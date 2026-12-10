@@ -52,3 +52,105 @@ test('IPv6 addresses are bracketed in app links', () => {
   t.run("cluster = {members: [{id: 'n', address: 'fe80::1'}]}; node = 'n'");
   assert.equal(t.run("appUrl(8080)"), 'http://[fe80::1]:8080');
 });
+
+// --- Professional HA cluster dashboard -------------------------------------------------------
+const i18n = fs.readFileSync('app/src/main/assets/dashboard-i18n.js', 'utf8');
+const {createMockServer} = require('./dashboard-mock/server.cjs');
+
+async function withMock(t, run) {
+  const server = createMockServer({log: () => {}});
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  return run(`http://127.0.0.1:${server.address().port}`);
+}
+
+test('member cards expose heartbeat age, round-trip time, version and health', () => {
+  const start = html.indexOf('function memberCard(');
+  const card = html.slice(start, html.indexOf('\n}\n', start));
+  assert.match(card, /data-member=/);
+  for (const key of ['ha.fact.health', 'ha.fact.heartbeat', 'ha.fact.rtt', 'ha.fact.version'])
+    assert.ok(card.includes(key), `member card shows ${key}`);
+  assert.match(html, /function healthState\(m, c, hb\)/);
+});
+
+test('the cluster page shows quorum and witness state', () => {
+  assert.match(html, /id="clConsensus"/);
+  assert.match(html, /function consensusPanel\(c, s\)/);
+  for (const key of ['ha.consensus.quorum', 'ha.consensus.leader', 'ha.consensus.witness'])
+    assert.ok(html.includes(key), `consensus panel shows ${key}`);
+});
+
+test('each HA app shows owner, term, sync state and RPO', () => {
+  const start = html.indexOf('const appCard = a =>');
+  const card = html.slice(start, html.indexOf('\n  };\n', start));
+  assert.match(card, /ha\.app\.owner/);
+  assert.match(card, /ha\.app\.termLabel/);
+  assert.match(card, /ha\.app\.syncLabel/);
+  assert.match(card, /ha\.app\.rpoLabel/);
+  assert.match(card, /syncLabel\(h\?\.sync\)/);
+  assert.match(card, /rpoText\(h\?\.rpo\)/);
+});
+
+test('the cluster page offers Sync, Migrate, Fail over and Rollback', () => {
+  for (const act of ['haSync', 'haMigrate', 'haFailover', 'haRollback'])
+    assert.ok(html.includes(`data-act="${act}"`), `${act} button exists`);
+  assert.match(html, /async haRollback\(b\)/);
+  assert.match(html, /rollback: 1/);
+});
+
+test('a live lease and failover timeline is rendered', () => {
+  assert.match(html, /id="clTimelineBox"/);
+  assert.match(html, /function renderClusterTimeline\(s\)/);
+  for (const key of ['ha.timeline.title', 'ha.timeline.promote', 'ha.timeline.failover', 'ha.timeline.rollback'])
+    assert.ok(html.includes(key), `timeline uses ${key}`);
+  assert.match(html, /s\?\.timeline/);
+});
+
+test('the cluster network tools sit on the same page', () => {
+  assert.match(html, /id="clNetBox"/);
+  assert.match(html, /function renderClusterNetwork\(c\)/);
+  assert.match(html, /data-act="clNetRun"/);
+  for (const key of ['ha.net.ping', 'ha.net.traceroute', 'ha.net.speed', 'ha.net.reach'])
+    assert.ok(html.includes(key), `network tools include ${key}`);
+});
+
+test('the new cluster copy is translated in every catalogue', () => {
+  for (const key of [
+    'ha.fact.health', 'ha.fact.heartbeat', 'ha.fact.rtt', 'ha.fact.version',
+    'ha.consensus.quorum', 'ha.consensus.witness', 'ha.timeline.title', 'ha.timeline.rollback',
+    'ha.app.syncLabel', 'ha.app.rpoLabel', 'ha.app.rollback', 'ha.net.title', 'ha.net.ping', 'ha.net.reach'
+  ]) {
+    const hits = i18n.split(`'${key}':`).length - 1;
+    assert.equal(hits, 3, `${key} must exist in en, ar and pt-BR`);
+  }
+});
+
+test('GET /api/ha carries sync, RPO, witness and the timeline', async t => {
+  await withMock(t, async base => {
+    // Turn on one HA app so the status carries per-app sync and RPO facts.
+    await fetch(base + '/api/ha', {method: 'POST', headers: {Authorization: 'Bearer demo', 'Content-Type': 'application/json'},
+      body: JSON.stringify({id: 'jellyfin', on: true})});
+    const res = await fetch(base + '/api/ha', {headers: {Authorization: 'Bearer demo'}});
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.ok(Array.isArray(body.timeline) && body.timeline.length >= 1, 'timeline is exposed');
+    assert.ok('witness' in body && 'witnessPhone' in body, 'witness state is exposed');
+    const app = body.apps[0];
+    assert.ok(app, 'at least one HA app');
+    for (const f of ['sync', 'rpo', 'lastSync', 'snapshotSize'])
+      assert.ok(f in app, `app exposes ${f}`);
+  });
+});
+
+test('POST /api/ha rollback is accepted and lands in the timeline', async t => {
+  await withMock(t, async base => {
+    const res = await fetch(base + '/api/ha', {
+      method: 'POST', headers: {Authorization: 'Bearer demo', 'Content-Type': 'application/json'},
+      body: JSON.stringify({id: 'jellyfin', rollback: 1}),
+    });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.ok(body.apps, 'rollback returns the status payload');
+    assert.equal(body.timeline[0].kind, 'rollback');
+  });
+});
