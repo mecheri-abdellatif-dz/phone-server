@@ -187,9 +187,9 @@ test('module update shares the install progress job and rejects overlapping work
 test('app updater lists every release and installs a chosen older one', async t => {
   const f = await fixture(t);
   const view = (await f.request('update')).data;
-  assert.equal(view.version, '1.0.15');
-  assert.deepEqual(view.releases.map(r => r.version), ['1.0.15', '1.0.14', '1.0.13']);
-  assert.equal(view.latest.version, '1.0.15');
+  assert.equal(view.version, '1.0.16');
+  assert.deepEqual(view.releases.map(r => r.version), ['1.0.16', '1.0.14', '1.0.13']);
+  assert.equal(view.latest.version, '1.0.16');
   assert.equal(view.available, false);
   assert.equal((await f.request('update/install?version=1.0.13', 'POST')).status, 200);
   assert.equal((await f.request('update/install?version=1.0.13', 'POST')).status, 409);
@@ -208,7 +208,7 @@ test('a download-only update waits until it is installed', async t => {
   await sleep(50);
   const done = (await f.request('update')).data;
   assert.equal(done.ready, false);
-  assert.equal(done.version, '1.0.15');
+  assert.equal(done.version, '1.0.16');
 });
 test('update preferences round-trip with recommended defaults', async t => {
   const f = await fixture(t);

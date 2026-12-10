@@ -29,7 +29,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "homedroid-desktop"
+name = "phone-server-desktop"
 version = "0.9.6"
 dependencies = [
  "libc",
@@ -42,7 +42,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "homedroid-vcam"
+name = "phone-server-vcam"
 version = "0.9.6"
 dependencies = [
  "windows",

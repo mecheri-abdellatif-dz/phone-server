@@ -1,6 +1,6 @@
 name: Desktop
 
-# Homedroid Desktop (desktop/): checks on every change, release binaries on v* tags.
+# Phone Server Desktop (desktop/): checks on every change, release binaries on v* tags.
 on:
   push:
     branches: ["**"]
@@ -98,17 +98,17 @@ jobs:
           RUSTFLAGS="-C linker=rust-lld -C link-self-contained=yes" \
             cargo build --release --target ${{ matrix.target }}
           mkdir -p dist
-          cp target/${{ matrix.target }}/release/homedroid-desktop dist/
+          cp target/${{ matrix.target }}/release/phone-server-desktop dist/
           cp README.md dist/
-          tar -C dist -czf homedroid-desktop-$TAG-${{ matrix.platform }}.tar.gz .
+          tar -C dist -czf phone-server-desktop-$TAG-${{ matrix.platform }}.tar.gz .
 
       - name: Build Windows
         if: startsWith(matrix.platform, 'windows')
         run: |
           cargo build --release --workspace
           mkdir -p dist
-          cp target/release/homedroid-desktop.exe target/release/homedroid_vcam.dll README.md dist/
-          cd dist && 7z a -tzip ../homedroid-desktop-$TAG-${{ matrix.platform }}.zip .
+          cp target/release/phone-server-desktop.exe target/release/phone_server_vcam.dll README.md dist/
+          cd dist && 7z a -tzip ../phone-server-desktop-$TAG-${{ matrix.platform }}.zip .
 
       - name: Build macOS universal
         if: startsWith(matrix.platform, 'macos')
@@ -117,18 +117,18 @@ jobs:
           cargo build --release --target aarch64-apple-darwin
           cargo build --release --target x86_64-apple-darwin
           mkdir -p dist
-          lipo -create -output dist/homedroid-desktop \
-            target/aarch64-apple-darwin/release/homedroid-desktop \
-            target/x86_64-apple-darwin/release/homedroid-desktop
+          lipo -create -output dist/phone-server-desktop \
+            target/aarch64-apple-darwin/release/phone-server-desktop \
+            target/x86_64-apple-darwin/release/phone-server-desktop
           cp README.md dist/
-          tar -C dist -czf homedroid-desktop-$TAG-${{ matrix.platform }}.tar.gz .
+          tar -C dist -czf phone-server-desktop-$TAG-${{ matrix.platform }}.tar.gz .
 
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.platform }}
           path: |
-            desktop/homedroid-desktop-*.tar.gz
-            desktop/homedroid-desktop-*.zip
+            desktop/phone-server-desktop-*.tar.gz
+            desktop/phone-server-desktop-*.zip
 
   publish:
     needs: build

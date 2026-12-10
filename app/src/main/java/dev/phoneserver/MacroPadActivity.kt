@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import android.Manifest
 import android.animation.ObjectAnimator
@@ -434,7 +434,7 @@ class MacroPadActivity : MobileActivity() {
         }
     }
     private fun pairing() {
-        val code = desktop.issueCode(); val sheet = design.sheet("Pair a computer", "Keep Homedroid's server running on this phone")
+        val code = desktop.issueCode(); val sheet = design.sheet("Pair a computer", "Keep Phone Server running on this phone")
         val label = design.text(code.getString("code"), TypeStyle.HeadlineSmall, design.p.primary).apply {
             textSize = 52f; letterSpacing = 0.15f; gravity = Gravity.CENTER; setTextIsSelectable(true)
         }

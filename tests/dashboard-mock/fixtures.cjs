@@ -11,7 +11,7 @@ const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 
 const ASSETS = path.resolve(__dirname, '../../app/src/main/assets');
-const VERSION = '1.0.15';
+const VERSION = '1.0.16';
 const now = () => Date.now();
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -169,10 +169,10 @@ function createPhone({id, name, model, ips, variant = 'self', online = true, and
       },
     },
     update: {state: 'idle', error: null, done: 0, total: 0, checkedAt: Math.floor(now() / 1000) - 1200,
-      latest: {version: '1.0.15', published: '2026-12-08T10:12:00Z', apk: 'phone-server-1.0.15-arm64-v8a.apk', size: 58_912_331,
+      latest: {version: '1.0.16', published: '2026-12-08T10:12:00Z', apk: 'phone-server-1.0.16-arm64-v8a.apk', size: 58_912_331,
         notes: 'Reliable restart after a reboot\nPer-app HA with automatic failover\nPhone app control, open or stop any app\nClearer firewall with presets and simulation'},
       releases: [
-        {version: '1.0.15', published: '2026-12-08T10:12:00Z', apk: 'phone-server-1.0.15-arm64-v8a.apk', size: 58_912_331, prerelease: false, notes: 'Reboot recovery, per-app HA, phone app control'},
+        {version: '1.0.16', published: '2026-12-08T10:12:00Z', apk: 'phone-server-1.0.16-arm64-v8a.apk', size: 58_912_331, prerelease: false, notes: 'Reboot recovery, per-app HA, phone app control'},
         {version: '1.0.14', published: '2026-12-07T09:00:00Z', apk: 'phone-server-1.0.14-arm64-v8a.apk', size: 58_800_000, prerelease: false, notes: 'Previous release'},
         {version: '1.0.13', published: '2026-12-01T09:00:00Z', apk: 'phone-server-1.0.13-arm64-v8a.apk', size: 58_700_000, prerelease: false, notes: 'Older release'},
       ]},

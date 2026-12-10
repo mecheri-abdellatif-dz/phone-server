@@ -326,7 +326,7 @@
     } catch (e) { toast(e.message, true); }
   }
 
-  function renderInvite() {
+  async function renderInvite() {
     inviteCodeEl.textContent = room.code.match(/.{1,3}/g).join(' ');
     copyCodeBtn.hidden = false; refreshCodeBtn.hidden = false;
     // Generate QR
@@ -416,7 +416,7 @@
       } else if (msg.type === 'cancelled') {
         es.close(); toast(dt('share.cancelled', 'Transfer cancelled'), true); resetAll();
       } else if (msg.type === 'signal') {
-        handleSignal(msg);
+        handleSignal(msg).catch(e => console.error('Signal handling failed:', e));
       }
     };
     es.onerror = () => es.close();
@@ -511,7 +511,7 @@
       }
     };
     dc.onerror = e => { console.error('DC error', e); };
-    dc.onmessage = e => handleDataChannelMessage(e.data);
+    dc.onmessage = e => handleDataChannelMessage(e.data).catch(err => console.error('Data channel message failed:', err));
   }
 
   async function sendSignal(msg) {
@@ -523,7 +523,7 @@
     } catch (e) { console.error('Signal send failed:', e); }
   }
 
-  function handleSignal(msg) {
+  async function handleSignal(msg) {
     if (msg.type === 'offer' && !isHost) {
       peerConn.setRemoteDescription(new RTCSessionDescription(msg));
       const answer = await peerConn.createAnswer();
@@ -565,7 +565,7 @@
     }
   }
 
-  function handleDataChannelMessage(data) {
+  async function handleDataChannelMessage(data) {
     const buf = data instanceof ArrayBuffer ? data : (data instanceof Blob ? await data.arrayBuffer() : null);
     if (!buf) return;
     const view = new DataView(buf);

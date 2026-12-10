@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -22,11 +22,11 @@ import java.net.URL
 
 /**
  * Updates the app from the web dashboard: downloads the APK for this phone's CPU from the
- * latest GitHub release (or takes one uploaded from the browser), checks it is Homedroid
+ * latest GitHub release (or takes one uploaded from the browser), checks it is Phone Server
  * signed with the same key, and hands it to PackageInstaller.
  *
  * Android asks for confirmation on the phone (a notification opens the prompt), except on
- * Android 12 and later once Homedroid itself installed the version being replaced.
+ * Android 12 and later once Phone Server itself installed the version being replaced.
  */
 object Updater {
     private const val REPO = "mecheri-abdellatif-dz/phone-server"
@@ -390,7 +390,7 @@ object Updater {
         val conn = URL(url).openConnection() as HttpURLConnection
         conn.connectTimeout = 15_000
         conn.readTimeout = 30_000
-        conn.setRequestProperty("User-Agent", "Homedroid/${installed(ctx).versionName}")
+        conn.setRequestProperty("User-Agent", "PhoneServer/${installed(ctx).versionName}")
         conn.setRequestProperty("Accept", if ("api.github.com" in url) "application/vnd.github+json" else "application/octet-stream")
         if (conn.responseCode != 200) throw IOException("${conn.responseCode} from ${URL(url).host}")
         return conn
@@ -446,7 +446,7 @@ object Updater {
 
         /**
          * Android won't let a background app open the prompt itself, so a notification does;
-         * if the Homedroid screen is open, the prompt appears straight away.
+         * if the Phone Server screen is open, the prompt appears straight away.
          */
         private fun askOnPhone(ctx: Context, confirm: Intent) {
             confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -590,7 +590,7 @@ class ClusterReceiver : BroadcastReceiver() {
 }
 
 /**
- * Finds other Homedroid phones on the local network with mDNS (_homedroid._tcp), and keeps
+ * Finds other Phone Server phones on the local network with mDNS (_homedroid._tcp), and keeps
  * members' addresses current when their IP changes. Searches only on demand, briefly.
  */
 class Discovery(private val ctx: Context, private val cluster: Cluster) {
@@ -610,7 +610,7 @@ class Discovery(private val ctx: Context, private val cluster: Cluster) {
 
     fun advertise() = main.post {
         val info = NsdServiceInfo().apply {
-            serviceName = "Homedroid ${cluster.name}".take(60)
+            serviceName = "Phone Server ${cluster.name}".take(60)
             serviceType = TYPE
             port = ClusterState.PORT
             setAttribute("id", cluster.state.id)
@@ -669,7 +669,7 @@ class Discovery(private val ctx: Context, private val cluster: Cluster) {
                         val id = i.attributes["id"]?.toString(Charsets.UTF_8)
                         val host = i.host?.hostAddress
                         if (id != null && Peer.ID.matches(id) && host != null && Peer.validHost(host) && id != cluster.state.id) {
-                            found[id] = Found(id, i.serviceName.removePrefix("Homedroid "), host, i.port, System.currentTimeMillis())
+                            found[id] = Found(id, i.serviceName.removePrefix("Phone Server ").removePrefix("Homedroid "), host, i.port, System.currentTimeMillis())
                             cluster.onDiscovered(id, host, i.port)
                         }
                         resolveNext()

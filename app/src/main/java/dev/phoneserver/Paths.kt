@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import android.content.Context
 import android.system.ErrnoException
@@ -22,7 +22,7 @@ class Paths(ctx: Context) {
     val www = File(home, "www")
     val tmp: File = ctx.cacheDir
     val caddyfile = File(etc, "Caddyfile")
-    /** Caddy snippets Homedroid manages, imported at the end of [caddyfile]. */
+    /** Caddy snippets Phone Server manages, imported at the end of [caddyfile]. */
     val caddyDir = File(etc, "Caddyfile.d")
     val hostKey = File(etc, "ssh_host_ed25519_key")
     val authorizedKeys = File(home, ".ssh/authorized_keys")

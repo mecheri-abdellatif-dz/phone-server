@@ -3,6 +3,37 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.16
+
+- **Rebrand finished:** the phone app, dashboard, desktop companion, site, issue templates and
+  guides use the Phone Server name. Old protocol ids (`X-Homedroid-*`, `_homedroid._tcp`,
+  `homedroid-*` theme aliases and data paths) keep working, and the desktop companion reads its
+  pre-rename config once so existing pairings survive.
+- **Dashboard navigation rebuilt:** seven sidebar groups, breadcrumbs, a command palette, recent
+  pages, a mobile tab bar and redirects for every old hash.
+- **Direct Share 2.0:** browser-to-browser transfers with binary framing, resumable transfers
+  through IndexedDB, SHA-256 verification and a fallback link.
+- **Phone control:** launchable apps, 24-hour screen time, power, Shizuku and device
+  administration in one page.
+- **AI usage and cost:** per-provider tokens, cost and latency, with a reset action.
+- **Model manager:** downloaded GGUF files, disk usage and delete.
+- **HA replication encryption:** every chunk is sealed with AES-256-GCM before it leaves the
+  phone; delta sync is unchanged.
+- **Screenshots:** every dashboard capture is regenerated from the current build for the README
+  and site.
+
+## 1.0.15
+
+- **Restart that survives:** the server returns after a reboot, quick boot or update, and a
+  15-minute watchdog restarts it if Android stops the service.
+- **Phone control:** every launchable app with Open, Limit, Stop and Info, plus 24-hour screen
+  time after Usage access is granted.
+- **HA ownership:** each app stays on the chosen phone, moves to another online member after
+  90 seconds without an answer, and moves back when the chosen phone returns. Leaving a cluster
+  tells every member first.
+- **Updates and screens:** installed modules are grouped under Updates, Running and Stopped, with
+  clearer update actions.
+
 ## 1.0.14
 
 - **Device administrator (optional):** activate it from the phone or the dashboard, then lock the

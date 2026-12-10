@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import android.content.Context
 import android.net.ConnectivityManager
@@ -267,7 +267,7 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
         shim.writeText(
             """
             |#!/bin/sh
-            |# Written by Homedroid on every start; edits are overwritten.
+            |# Written by Phone Server on every start; edits are overwritten.
             |case " ${'$'}* " in
             |*_v4l2m2m*) ;;
             |*) exec /usr/lib/jellyfin-ffmpeg/ffmpeg "${'$'}@" ;;

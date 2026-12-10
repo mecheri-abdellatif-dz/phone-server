@@ -27,10 +27,9 @@ churn: many branches, pull requests and tags created by a bot in a short time.
 Rules from now on:
 
 - **No per-commit releases.** Follow the batch rule above.
-- **No bot-created pull request storms.** The upstream sync opens at most one pull request and
-  leaves it alone while it is open (`.github/workflows/sync-upstream.yml`).
-- **No scheduled job more often than daily.** The sync runs once a day; nothing else is
-  scheduled.
+- **No bot-created pull request storms.** Automation opens at most one pull request at a time
+  and leaves it alone while it is open.
+- **No scheduled job more often than daily.** Nothing else is scheduled.
 - **Releases are built and published manually** (see below) until Actions is restored. This
   also means the API sees a handful of requests per release, not per commit.
 - Prefer **one organisation or account** with a normal, human-like activity pattern over
@@ -57,7 +56,7 @@ Creating an organisation needs the `admin:org` scope, which the local token does
 1. <https://github.com/account/organizations/new> → Free plan.
 2. Name it (for example `mecheri-labs`), use the maintainer's e-mail for billing.
 3. **Settings → General → Danger Zone → Transfer** on the repository, to the new organisation.
-4. Re-add the repository secrets there: `HOMEDROID_KEYSTORE_B64`, `HOMEDROID_KEYSTORE_PASSWORD`,
+4. Re-add the repository secrets there: `PHONE_SERVER_KEYSTORE_B64`, `PHONE_SERVER_KEYSTORE_PASSWORD`,
    `HOMEDROID_KEY_ALIAS`, `HOMEDROID_KEY_PASSWORD`, `SYNC_TOKEN`.
 5. Change `REPO` in `Updater.kt` to the new `owner/name`, and release once from there.
 
@@ -87,5 +86,5 @@ Kept here so they survive across sessions:
   full RTL/phone-fit pass.
 - **Two-phone HA validation**: single-active start/stop and its short failover outage are
   implemented and unit-tested; the run with both phones is still to do (`docs/HA-TESTING.md`).
-- **Website deployment**: GitHub Pages is disabled on the fork and the public URL returns 404;
-  site changes are in git but not published yet.
+- **Website deployment**: GitHub Pages must be enabled for the repository; site changes are in
+  git and deploy from `my-main` when the Pages workflow runs.

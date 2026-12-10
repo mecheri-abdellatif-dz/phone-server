@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import android.content.Context
 import org.json.JSONArray
@@ -244,7 +244,7 @@ object FirewallCore {
 
 /**
  * IP allow and deny rules (firewall.json). "dashboard" rules are enforced by the dashboard's
- * own HTTP server; "web" rules go into the Homedroid-managed Caddy config via [onWebChange].
+ * own HTTP server; "web" rules go into the Phone Server-managed Caddy config via [onWebChange].
  */
 class Firewall(private val ctx: Context, private val onWebChange: () -> String?) {
     private val file = File(ctx.filesDir, "firewall.json")

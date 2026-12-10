@@ -3,8 +3,8 @@
 This plan turns the 8 December 2026 report into shippable work. It is grounded in the current
 code, not a wish list: every section names the files, APIs and tests that change.
 
-- **Product name:** Phone Server. **Maintainer:** Mecheri Abdellatif. **Original author:** Sudipta
-  Goswami. One spelling and one credit everywhere (Android, dashboard, site, README, notifications,
+- **Product name:** Phone Server. **Maintainer and author:** Mecheri Abdellatif. One spelling and
+  one credit everywhere (Android, dashboard, site, README, notifications,
   About, APK metadata).
 - **One release:** **1.1** ships navigation and the design system, Direct Share 2.0, the Phone
   Control Center, real HA with replication and hot migration, AI/MCP with OmniRoute, Dock 2.0 and
@@ -123,10 +123,10 @@ SVG sprite pruned to used icons.
 
 ### 3.3 Identity
 
-- Strings: `Phone Server`, `Mecheri Abdellatif` (maintainer), `Sudipta Goswami` (original author).
+- Strings: `Phone Server`, `Mecheri Abdellatif` (maintainer and author).
 - Apply to: launcher label, notification channel, IPCam, Direct Share, Dock, About, APK
   `applicationLabel`, site metadata/JSON-LD, README, release notes, MCP server name.
-- About shows both credits and links; no “Homedroid” in user-visible copy.
+- About shows the maintainer credit and links; no “Homedroid” in user-visible copy.
 - Add `tests/identity.test.cjs` that rejects user-visible `Homedroid`/`homedroid` in assets,
   resources and site while allowing internal ids/paths.
 

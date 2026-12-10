@@ -167,8 +167,8 @@ is checked; the 1.0.15 ledger below stays as it is.
 ### GitHub identity, screenshots and language reporting need review
 
 - **Report:** «ايضا في GitHub يوجد تحديث لغة راجعه . ايضا في صفحة ال GitHub غير متوافقة مع تطبيقي صور لا تنتمي الى تطبيقي. يجب مراجعة repo كاملة خاصة الصور و مطابقته مع التطبيق الحالي و التعريف و المحتويات».
-- **Cause:** inherited upstream screenshots and metadata have not all been audited against the Phone Server product; language classification also needs an explicit generated/vendor policy.
-- **Fix:** dashboard/phone screenshots were recaptured from the current mock and identity was aligned (Phone Server naming, author credit to Mecheri Abdellatif with upstream Sudipta Goswami, Desktop eyebrow, JSON-LD author, stale 0.9.6 copy); `.gitattributes` marks docs/site as documentation and vendor/native trees as vendored so GitHub reports the Kotlin app truthfully.
+- **Cause:** inherited screenshots and metadata have not all been audited against the Phone Server product; language classification also needs an explicit generated/vendor policy.
+- **Fix:** dashboard/phone screenshots were recaptured from the current mock and identity was aligned (Phone Server naming, author credit to Mecheri Abdellatif, Desktop eyebrow, JSON-LD author, stale 0.9.6 copy); `.gitattributes` marks docs/site as documentation and vendor/native trees as vendored so GitHub reports the Kotlin app truthfully.
 - **Status:** Fixed - verified: the site is live at the repository Pages URL with the 1.0.15 copy and author credit, and the release carries the recaptured images; GitHub language stats update from `.gitattributes` on the next report.
 
 ### Phone-application control is incomplete and screens are disorganised

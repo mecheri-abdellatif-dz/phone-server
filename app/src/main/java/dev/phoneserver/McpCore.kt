@@ -1,4 +1,4 @@
-﻿package dev.phoneserver
+package dev.phoneserver
 
 import org.json.JSONArray
 import org.json.JSONException
@@ -115,7 +115,7 @@ object McpCore {
     private const val NAME = "^[A-Za-z0-9._-]{1,64}$"
 
     val TOOLS = listOf(
-        Tool("get_status", "Phone status", "Battery, temperature, memory, storage, CPU load, uptime and addresses of the Homedroid phone.", schema()),
+        Tool("get_status", "Phone status", "Battery, temperature, memory, storage, CPU load, uptime and addresses of the Phone Server phone.", schema()),
         Tool("list_services", "List services", "Every service the supervisor runs, with its state and restart count.", schema()),
         Tool("get_service_logs", "Service logs", "The last lines a service wrote.", schema(
             "name" to string("Service name, from list_services", NAME, 64),
@@ -138,7 +138,7 @@ object McpCore {
         Tool("wake_on_lan", "Wake on LAN", "Wakes a saved Wake on LAN device by its name or id.", schema(
             "device" to string("Device name or id, as saved in Wake on LAN", maxLength = 64), required = listOf("device")), write = true),
         Tool("network_info", "Network info", "The phone's network interfaces and addresses, and how the dashboard is reachable (Tailscale, Cloudflare Tunnel).", schema()),
-        Tool("list_updates", "List updates", "Whether a newer Homedroid build is available, and which installed modules have updates.", schema()),
+        Tool("list_updates", "List updates", "Whether a newer Phone Server build is available, and which installed modules have updates.", schema()),
         Tool("get_diagnostics", "Diagnostics", "Checks the installed native binaries (is tailscaled patched?) and the exact command/env the supervisor uses. For debugging.", schema()),
         Tool("get_settings", "Settings", "The saved dashboard settings: ports, autostart, language and the update preferences.", schema()),
         Tool("get_jobs", "Jobs", "The job running now (install, update, deploy): title, progress and recent lines.", schema()),

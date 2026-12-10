@@ -53,14 +53,14 @@ jobs:
 
       - name: Build signed APKs
         env:
-          HOMEDROID_KEYSTORE_B64: ${{ secrets.HOMEDROID_KEYSTORE_B64 }}
-          HOMEDROID_KEYSTORE_PASSWORD: ${{ secrets.HOMEDROID_KEYSTORE_PASSWORD }}
-          HOMEDROID_KEY_ALIAS: ${{ secrets.HOMEDROID_KEY_ALIAS }}
-          HOMEDROID_KEY_PASSWORD: ${{ secrets.HOMEDROID_KEY_PASSWORD }}
+          PHONE_SERVER_KEYSTORE_B64: ${{ secrets.PHONE_SERVER_KEYSTORE_B64 || secrets.HOMEDROID_KEYSTORE_B64 }}
+          PHONE_SERVER_KEYSTORE_PASSWORD: ${{ secrets.PHONE_SERVER_KEYSTORE_PASSWORD || secrets.HOMEDROID_KEYSTORE_PASSWORD }}
+          PHONE_SERVER_KEY_ALIAS: ${{ secrets.PHONE_SERVER_KEY_ALIAS || secrets.HOMEDROID_KEY_ALIAS }}
+          PHONE_SERVER_KEY_PASSWORD: ${{ secrets.PHONE_SERVER_KEY_PASSWORD || secrets.HOMEDROID_KEY_PASSWORD }}
         run: |
-          test -n "$HOMEDROID_KEYSTORE_B64" || { echo "signing secrets are missing" >&2; exit 1; }
-          echo "$HOMEDROID_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
-          export HOMEDROID_KEYSTORE="$RUNNER_TEMP/release.jks"
+          test -n "$PHONE_SERVER_KEYSTORE_B64" || { echo "signing secrets are missing" >&2; exit 1; }
+          echo "$PHONE_SERVER_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          export PHONE_SERVER_KEYSTORE="$RUNNER_TEMP/release.jks"
           ./gradlew --no-daemon testDebugUnitTest lintDebug assembleRelease
           rm -f "$RUNNER_TEMP/release.jks"
 

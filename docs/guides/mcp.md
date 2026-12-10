@@ -34,7 +34,7 @@ Replace `192.168.1.20` with the phone's address and `hdm_…` with your token.
 ### Claude Code
 
 ```sh
-claude mcp add --transport http homedroid http://192.168.1.20:8800/mcp \
+claude mcp add --transport http phone-server http://192.168.1.20:8800/mcp \
   --header "Authorization: Bearer hdm_…"
 ```
 
@@ -47,11 +47,11 @@ add it to `claude_desktop_config.json` through the `mcp-remote` bridge:
 ```json
 {
   "mcpServers": {
-    "homedroid": {
+    "phone-server": {
       "command": "npx",
       "args": ["-y", "mcp-remote", "http://192.168.1.20:8800/mcp", "--allow-http",
-               "--header", "Authorization: Bearer ${HOMEDROID_MCP_TOKEN}"],
-      "env": { "HOMEDROID_MCP_TOKEN": "hdm_…" }
+               "--header", "Authorization: Bearer ${PHONE_SERVER_MCP_TOKEN}"],
+      "env": { "PHONE_SERVER_MCP_TOKEN": "hdm_…" }
     }
   }
 }
@@ -64,7 +64,7 @@ add it to `claude_desktop_config.json` through the `mcp-remote` bridge:
 ```json
 {
   "mcpServers": {
-    "homedroid": {
+    "phone-server": {
       "url": "http://192.168.1.20:8800/mcp",
       "headers": { "Authorization": "Bearer hdm_…" }
     }
@@ -79,13 +79,13 @@ add it to `claude_desktop_config.json` through the `mcp-remote` bridge:
 ```json
 {
   "inputs": [
-    { "type": "promptString", "id": "homedroid-token", "description": "Phone Server MCP token", "password": true }
+    { "type": "promptString", "id": "phone-server-token", "description": "Phone Server MCP token", "password": true }
   ],
   "servers": {
-    "homedroid": {
+    "phone-server": {
       "type": "http",
       "url": "http://192.168.1.20:8800/mcp",
-      "headers": { "Authorization": "Bearer ${input:homedroid-token}" }
+      "headers": { "Authorization": "Bearer ${input:phone-server-token}" }
     }
   }
 }
