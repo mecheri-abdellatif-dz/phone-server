@@ -75,6 +75,7 @@ no earlier request is silently dropped.
 
 ## MCP (AI control) & OpenCode
 - [x] Core tools (status, services, modules, deploys, files, diagnostics, settings, jobs, audit, updates, module_action, restart_server, emergency).
+- [x] OpenCode module (1.0.18): npm `opencode-ai` installed from the musl platform package with SHA-512 verification, a generated password, a browser UI on port 4096, and the developer workspace mounted at `/mnt/homedroid/projects`; the reusable `npm` update driver reads `/opt/opencode/version` and checks `registry.npmjs.org`, with JVM and schema tests. On-phone install and a real model/tool call still need a check.
 - [x] Developer workspace: list/read/write/patch/search, `run_command` in Alpine, `git`; optional shared projects folder.
 - [x] MCP card shows the real Tailscale `.ts.net` address (direct HTTP port when Serve is off) instead of a `<your-tailnet>` placeholder; `run_command` defaults to `scratch` and accepts `timeout` (1.0.11).
 - [x] Resources + prompts (projects, README, services, modules; review_changes, fix_failing_tests).

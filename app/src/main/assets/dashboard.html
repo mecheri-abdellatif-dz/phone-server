@@ -3101,7 +3101,7 @@ const MODULE_LOGOS = new Set([
   'radarr', 'seerr', 'sonarr', 'stalwart', 'syncthing', 'tailscale', 'vaultwarden',
 ]);
 const MODULE_GLYPHS = new Map([
-  ['ai', 'sparkle'], ['aria2', 'download'], ['camera', 'camera'], ['network', 'net'],
+  ['ai', 'sparkle'], ['aria2', 'download'], ['camera', 'camera'], ['network', 'net'], ['opencode', 'terminal'],
   ['repeater', 'wifi'], ['solver', 'shield'], ['ssh', 'terminal'], ['tunnel', 'cloud'],
   ['web', 'globe'], ['wol', 'power'],
 ]);
@@ -3765,6 +3765,19 @@ const GUIDES = {
       <p>${tx('guide.notify.step4.text', 'Pick the events, the minimum severity and how often a repeat may arrive. Quiet hours silence info and warnings; critical alerts such as a failed job always arrive.')}</p>`},
     {get title() { return typeof tx === 'function' ? tx('guide.notify.step5.title', 'Check and troubleshoot') : 'Check and troubleshoot'; }, html: () => `
       <p>${tx('guide.notify.step5.text', 'Send test writes one entry per channel in the history. HTTP 403 on ntfy usually means the topic is reserved or the token is missing; chat not found on Telegram means you have not messaged the bot first.')}</p>`},
+  ]},
+  opencode: {get title() { return typeof tx === 'function' ? tx('guide.opencode.title', 'Run OpenCode on your phone') : 'Run OpenCode on your phone'; }, steps: [
+    {get title() { return typeof tx === 'function' ? tx('guide.opencode.step1.title', 'Install the module') : 'Install the module'; }, html: () => `
+      <p>${tx('guide.opencode.step1.text', 'Open Modules → AI → OpenCode and press Install. It needs a 64-bit phone (arm64) or the x86_64 build; the download is about 230 MB and is verified against the npm registry before it is unpacked.')}</p>`},
+    {get title() { return typeof tx === 'function' ? tx('guide.opencode.step2.title', 'Open the web UI') : 'Open the web UI'; }, html: () => `
+      <p>${tx('guide.opencode.step2.text', 'Press Open on the OpenCode card, or browse to port 4096 on the phone address. The username is opencode; the password was generated on the phone. Press Connection details on the card to read it.')}</p>
+      <p class="hint">${tx('guide.opencode.step2.hint', 'Treat this password like an SSH key: anyone with it can edit your projects and run commands on the phone.')}</p>`},
+    {get title() { return typeof tx === 'function' ? tx('guide.opencode.step3.title', 'Pick a project') : 'Pick a project'; }, html: () => `
+      <p>${tx('guide.opencode.step3.text', 'OpenCode starts in /mnt/homedroid/projects, the same workspace as SSH and MCP. Create a project in the dashboard, or point Settings → Developer workspace at a shared folder so the agent sees the files you already edit.')}</p>`},
+    {get title() { return typeof tx === 'function' ? tx('guide.opencode.step4.title', 'Connect a model') : 'Connect a model'; }, html: () => `
+      <p>${tx('guide.opencode.step4.text', 'In OpenCode settings add a provider key (OpenAI, Anthropic, OpenRouter and others), or use the local llama.cpp server with base URL http://127.0.0.1:8090/v1 and no key. Pick a model that supports tool calls, or the agent cannot edit files or run commands.')}</p>`},
+    {get title() { return typeof tx === 'function' ? tx('guide.opencode.step5.title', 'Keep it private and updated') : 'Keep it private and updated'; }, html: () => `
+      <p>${tx('guide.opencode.step5.text', 'Reach the UI over the LAN or Tailscale; do not publish port 4096 on the internet. The Modules card shows when a newer npm release exists and Update installs it without touching /var/lib/opencode. Uninstalling keeps your projects.')}</p>`},
   ]},
   mcp: {title: 'Connect an AI assistant over MCP', steps: [
     {title: 'What MCP gives you', html: () => `

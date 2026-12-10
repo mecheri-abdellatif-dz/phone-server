@@ -62,7 +62,15 @@ Choose the highest-priority driver that works cleanly inside unrooted Android/pr
    - Set `UV_LINK_MODE=copy` (because `proot` fakes hard links).
    - Reads `.dist-info/METADATA` and `pyvenv.cfg` locally, and checks `https://pypi.org/pypi/<package>/json` filtering releases by `requires_python` against the venv's Python version.
 
-5. **`manual` (Explicit escape hatch)**
+5. **`npm` (Node tools and prebuilt npm binaries)**
+   ```json
+   "update": { "kind": "npm", "package": "<npm-package>", "file": "/opt/<app>/version" }
+   ```
+   - Checks `https://registry.npmjs.org/<package>/latest` in the background and compares its `version` with the stamp in `"file"`.
+   - The install script must verify the registry `dist.integrity` (SHA-512), unpack atomically beside the existing directory, and write `"file"` **last** only after the binary is in place (as OpenCode does).
+   - When the runtime comes from a platform package (`<package>-linux-<arch>-musl`), keep `"package"` as the main package whose version is recorded, so the driver compares like with like.
+
+6. **`manual` (Explicit escape hatch)**
    ```json
    "update": { "kind": "manual" }
    ```
@@ -72,7 +80,7 @@ Choose the highest-priority driver that works cleanly inside unrooted Android/pr
 
 1. **Never** add per-app `if (app.id == ...)` branches in `AppUpdates.kt`, `Dashboard.kt`, or `ServerService.kt`.
 2. **Never** report `"current"` (`Up to date`) unless the installed version/stamp was actually verified against the target.
-3. If multiple apps share a new ecosystem (for example, npm or Cargo), implement a new reusable driver in `AppUpdatesCore.kt` + `AppUpdates.kt`, unit-test it in `AppUpdatesCoreTest.kt`, and add its schema rules to `tests/apps-update.test.cjs`.
+3. If multiple apps share a new ecosystem (for example, Cargo or a Go module runner), implement a new reusable driver in `AppUpdatesCore.kt` + `AppUpdates.kt`, unit-test it in `AppUpdatesCoreTest.kt`, and add its schema rules to `tests/apps-update.test.cjs`.
 4. If the app is a one-off whose upstream version cannot be safely verified on-device, declare `"update": { "kind": "manual" }` so users still have manual **Update** access without false warnings or broken `Update all` runs.
 
 ## Update Execution & UI Rules

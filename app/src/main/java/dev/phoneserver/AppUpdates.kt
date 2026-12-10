@@ -11,11 +11,11 @@ import java.util.concurrent.ConcurrentHashMap
  * Resolves update status for installed catalog apps without blocking dashboard polling.
  *
  * Pinned apps (`oci`, `stamp`) and `manual` apps are evaluated locally in memory; online apps
- * (`apk`, `pypi`) are checked asynchronously and cached for [CHECK_EVERY_MS].
+ * (`apk`, `pypi`, `npm`) are checked asynchronously and cached for [CHECK_EVERY_MS].
  */
 object AppUpdates {
     private const val CHECK_EVERY_MS = 6 * 3600_000L
-    private val ONLINE_KINDS = setOf("apk", "pypi")
+    private val ONLINE_KINDS = setOf("apk", "pypi", "npm")
 
     private val onlineCache = ConcurrentHashMap<String, AppUpdatesCore.UpdateInfo>()
     @Volatile var checking = false; private set
@@ -43,6 +43,10 @@ object AppUpdates {
             "pypi" -> onlineCache[app.id] ?: AppUpdatesCore.UpdateInfo(
                 status = if (checking) AppUpdatesCore.STATUS_CHECKING else AppUpdatesCore.STATUS_UNKNOWN,
                 installedVersion = readPypiInstalled(alpine, spec).first,
+            )
+            "npm" -> onlineCache[app.id] ?: AppUpdatesCore.UpdateInfo(
+                status = if (checking) AppUpdatesCore.STATUS_CHECKING else AppUpdatesCore.STATUS_UNKNOWN,
+                installedVersion = AppUpdatesCore.readNpmInstalled(alpine.root, spec.file),
             )
             else -> AppUpdatesCore.UpdateInfo(AppUpdatesCore.STATUS_UNKNOWN, checkedAt = nowSec)
         }
@@ -82,6 +86,7 @@ object AppUpdates {
                 val instVer = prev?.installedVersion ?: when (app.update.kind) {
                     "apk" -> app.update.packages.firstOrNull()?.let { apkInstalled[it] }
                     "pypi" -> readPypiInstalled(alpine, app.update).first
+                    "npm" -> AppUpdatesCore.readNpmInstalled(alpine.root, app.update.file)
                     else -> null
                 }
                 onlineCache[app.id] = AppUpdatesCore.UpdateInfo(
@@ -183,11 +188,12 @@ object AppUpdates {
             }
         }
 
+        val versionName = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }
+            .getOrNull().orEmpty().ifEmpty { "unknown" }
+        val userAgent = "PhoneServer/$versionName"
+
         val pypiApps = installed.filter { it.update.kind == "pypi" }
         if (pypiApps.isNotEmpty()) {
-            val versionName = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }
-                .getOrNull().orEmpty().ifEmpty { "unknown" }
-            val userAgent = "PhoneServer/$versionName"
             for (app in pypiApps) {
                 val (instVer, pyVer) = readPypiInstalled(alpine, app.update)
                 val pkg = app.update.packageName
@@ -218,6 +224,38 @@ object AppUpdates {
                         checkedAt = nowSec,
                     )
                 }
+            }
+        }
+        val npmApps = installed.filter { it.update.kind == "npm" }
+        for (app in npmApps) {
+            val instVer = AppUpdatesCore.readNpmInstalled(alpine.root, app.update.file)
+            val pkg = app.update.packageName
+            if (pkg == null || app.update.file == null) {
+                onlineCache[app.id] = AppUpdatesCore.UpdateInfo(AppUpdatesCore.STATUS_UNKNOWN, instVer, checkedAt = nowSec)
+                continue
+            }
+            try {
+                val conn = (URL("https://registry.npmjs.org/${AppUpdatesCore.npmRegistryPath(pkg)}/latest").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 15_000
+                    readTimeout = 30_000
+                    setRequestProperty("User-Agent", userAgent)
+                    setRequestProperty("Accept", "application/json")
+                }
+                try {
+                    if (conn.responseCode != 200) throw IOException("npm returned HTTP ${conn.responseCode}")
+                    val body = conn.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
+                    onlineCache[app.id] = AppUpdatesCore.checkNpm(instVer, body, nowSec)
+                } finally {
+                    conn.disconnect()
+                }
+            } catch (e: Exception) {
+                val reason = e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName
+                onlineCache[app.id] = AppUpdatesCore.UpdateInfo(
+                    status = AppUpdatesCore.STATUS_ERROR,
+                    installedVersion = instVer,
+                    error = reason,
+                    checkedAt = nowSec,
+                )
             }
         }
         if (completed) {

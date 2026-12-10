@@ -8,7 +8,7 @@ class AppsTest {
     @Test fun parsesRealCatalogWithValidUpdateSpecs() {
         val file = listOf(File("src/main/assets/apps.json"), File("app/src/main/assets/apps.json")).first(File::isFile)
         val catalog = Apps.parse(file.readText())
-        assertEquals(25, catalog.size)
+        assertEquals(26, catalog.size)
 
         val byId = catalog.associateBy { it.id }
         assertEquals("apk", byId.getValue("jellyfin").update.kind)
@@ -80,6 +80,18 @@ class AppsTest {
         assertEquals("pypi", ha.kind)
         assertEquals("homeassistant", ha.packageName)
         assertEquals("/opt/homeassistant", ha.venv)
+
+        val opencode = byId.getValue("opencode")
+        assertEquals("ai", opencode.category)
+        assertEquals(4096, opencode.port)
+        assertEquals(listOf("arm64", "amd64"), opencode.arches)
+        assertEquals("npm", opencode.update.kind)
+        assertEquals("opencode-ai", opencode.update.packageName)
+        assertEquals("/opt/opencode/version", opencode.update.file)
+        assertEquals("opencode", opencode.connection?.username)
+        assertTrue(opencode.install.contains("sha512"))
+        assertTrue(opencode.run.any { "OPENCODE_PASSWORD=$(cat /var/lib/opencode/password)" in it })
+        assertTrue(opencode.run.any { "/mnt/homedroid/projects" in it })
 
         val vw = byId.getValue("vaultwarden")
         assertEquals(8000, vw.port)

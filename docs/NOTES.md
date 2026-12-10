@@ -17,6 +17,14 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.18 — 10 December 2026
+
+### OpenCode module
+- **Report:** «أضف وحدة OpenCode أو أي وكيل برمجة بالذكاء الاصطناعي إن أمكن».
+- **Cause:** Phone Server exposed its developer workspace over MCP, but running OpenCode itself required a second computer; there was no coding-agent module on the phone and no way for the dashboard to install or update one.
+- **Fix:** the catalog gains an `opencode` module under AI: it installs the musl npm build for `arm64`/`amd64`, verifies the registry SHA-512, writes `/opt/opencode/version` last, generates `/var/lib/opencode/password`, and runs `opencode serve` on port 4096 with the developer workspace at `/mnt/homedroid/projects`. The module card shows the generated login through **Connection details** and a five-step guide (EN/AR/PT-BR) explains the first model and security. A reusable `npm` update driver (`AppUpdatesCore.checkNpm`) checks `registry.npmjs.org/<package>/latest` and is covered by JVM and Node schema tests. `docs/guides/opencode.md` now documents both the on-phone module and the existing external MCP setup.
+- **Status:** Fixed — needs device check: Kotlin compilation, JVM tests and the dashboard/i18n/Node checks pass; installing the module, signing in and running one tool call with a real model still need a phone.
+
 ## 1.0.17 — 10 December 2026
 
 ### Server stopped as soon as it started on Android 14+
