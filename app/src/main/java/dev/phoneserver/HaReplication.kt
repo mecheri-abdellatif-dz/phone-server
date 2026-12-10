@@ -137,7 +137,7 @@ object HaReplication {
                 path = relPath,
                 size = file.length(),
                 mtime = file.lastModified(),
-                mode = 0o644,
+                mode = 420, // 0o644
                 chunks = chunks,
                 hash = hash
             )
@@ -342,28 +342,39 @@ object HaReplication {
     fun createSnapshot(ctx: Context, appId: String, dataDir: File): File {
         val manifest = createManifest(ctx, appId, dataDir)
         val snapshotFile = File(snapshotsDir(ctx), "${appId}_${System.currentTimeMillis()}.snapshot.gz")
+        
+        // Build JSON first
+        val manifestJson = JSONObject()
+            .put("appId", manifest.appId)
+            .put("created", manifest.created)
+            .put("totalSize", manifest.totalSize)
+            .put("files", JSONObject().apply {
+                manifest.files.forEach { (path, entry) ->
+                    put(path, JSONObject()
+                        .put("path", entry.path)
+                        .put("size", entry.size)
+                        .put("mtime", entry.mtime)
+                        .put("hash", entry.hash)
+                    )
+                }
+            })
+        
+        val chunksArray = JSONArray()
+        manifest.files.values.flatMap { it.chunks }.forEach { ref ->
+            val chunkFile = File(chunksDir(ctx), ref.hash)
+            val data = chunkFile.readBytes()
+            if (sha256(data) != ref.hash) throw IOException("Chunk hash mismatch in snapshot")
+            chunksArray.put(JSONObject()
+                .put("hash", ref.hash)
+                .put("data", android.util.Base64.encodeToString(data, android.util.Base64.NO_WRAP))
+            )
+        }
+        
+        val json = JSONObject()
+            .put("manifest", manifestJson)
+            .put("chunks", chunksArray)
+        
         GZIPOutputStream(FileOutputStream(snapshotFile)).use { gz ->
-            val json = JSONObject()
-                .put("manifest", JSONObject()
-                    .put("appId", manifest.appId)
-                    .put("created", manifest.created)
-                    .put("totalSize", manifest.totalSize)
-                    .put("files", JSONObject().apply {
-                        manifest.files.forEach { (path, entry) ->
-                            put(path, JSONObject()
-                                .put("path", entry.path)
-                                .put("size", entry.size)
-                                .put("mtime", entry.mtime)
-                                .put("hash", entry.hash)
-                            )
-                        }
-                    })
-                .put("chunks", manifest.files.values.flatMap { it.chunks }.map { ref ->
-                    val chunkFile = File(chunksDir(ctx), ref.hash)
-                    val data = chunkFile.readBytes()
-                    if (sha256(data) != ref.hash) throw IOException("Chunk hash mismatch in snapshot")
-                    JSONObject().put("hash", ref.hash).put("data", android.util.Base64.encodeToString(data, android.util.Base64.NO_WRAP))
-                })
             gz.write(json.toString().toByteArray())
         }
         return snapshotFile
@@ -380,7 +391,9 @@ object HaReplication {
             dataDir.mkdirs()
 
             // Write chunks
-            obj.getJSONArray("chunks").forEach { chunkObj ->
+            val chunksArray = obj.getJSONArray("chunks")
+            for (i in 0 until chunksArray.length()) {
+                val chunkObj = chunksArray.getJSONObject(i)
                 val hash = chunkObj.getString("hash")
                 val data = android.util.Base64.decode(chunkObj.getString("data"), android.util.Base64.NO_WRAP)
                 if (sha256(data) != hash) throw IOException("Chunk hash mismatch: $hash")
@@ -424,8 +437,11 @@ object HaReplication {
                 entry.chunks.forEach { referenced.add(it.hash) }
             }
         }
-        chunksDir(ctx).listFiles()?.forEach { file ->
-            if (file.name !in referenced) file.delete()
+        val chunkFiles = chunksDir(ctx).listFiles()
+        if (chunkFiles != null) {
+            for (file in chunkFiles) {
+                if (file.name !in referenced) file.delete()
+            }
         }
     }
 
@@ -436,7 +452,8 @@ object HaReplication {
             ?.sortedByDescending { it.lastModified() }
             ?: return
 
-        snapshots.drop(keep).forEach { file ->
+        val toDelete = snapshots.drop(keep)
+        for (file in toDelete) {
             if (file.nameWithoutExtension !in pinned) file.delete()
         }
     }

@@ -167,7 +167,7 @@ class Config(ctx: Context) {
         set(v) = secrets.put("tailscale_authkey", v)
 
     var tailscaleHostname: String
-        get() = prefs.getString("tailscale_hostname", null) ?: "homedroid"
+        get() = prefs.getString("tailscale_hostname", null) ?: "phone-server"
         set(v) = prefs.edit().putString("tailscale_hostname", v).apply()
 
     var tailscaleExitNode: Boolean
@@ -451,7 +451,7 @@ class Config(ctx: Context) {
     // Dock 2.0
     private var _dockLayout: String? = null
     var dockLayout: String
-        get() = getDockLayout()
+        get() = computeDockLayout()
         set(v) {
             _dockLayout = v
             prefs.edit().putString("dock_layout", v).apply()
@@ -460,14 +460,14 @@ class Config(ctx: Context) {
     // HA Replication
     private var _lastReplicationSync: Long = 0
     var lastReplicationSync: Long
-        get() = getLastReplicationSync()
+        get() = computeLastReplicationSync()
         set(v) {
             _lastReplicationSync = v
             prefs.edit().putLong("last_replication_sync", v).apply()
         }
     private var _replicationInterval: Int = 0
     var replicationInterval: Int
-        get() = getReplicationInterval()
+        get() = computeReplicationInterval()
         set(v) {
             _replicationInterval = v
             prefs.edit().putInt("replication_interval", v).apply()
@@ -476,14 +476,14 @@ class Config(ctx: Context) {
     // AI Routing
     private var _aiRoutingChain: String? = null
     var aiRoutingChain: String
-        get() = getAiRoutingChain()
+        get() = computeAiRoutingChain()
         set(v) {
             _aiRoutingChain = v
             prefs.edit().putString("ai_routing_chain", v).apply()
         }
     private var _aiTaskOverrides: String? = null
     var aiTaskOverrides: String
-        get() = getAiTaskOverrides()
+        get() = computeAiTaskOverrides()
         set(v) {
             _aiTaskOverrides = v
             prefs.edit().putString("ai_task_overrides", v).apply()
@@ -492,26 +492,25 @@ class Config(ctx: Context) {
     // Automation
     private var _automationRules: String? = null
     var automationRules: String
-        get() = getAutomationRules()
+        get() = computeAutomationRules()
         set(v) {
             _automationRules = v
             prefs.edit().putString("automation_rules", v).apply()
         }
     private var _automationVars: String? = null
     var automationVars: String
-        get() = getAutomationVars()
+        get() = computeAutomationVars()
         set(v) {
             _automationVars = v
             prefs.edit().putString("automation_vars", v).apply()
         }
 
     // Helper functions for Config properties
-    private fun getDockLayout(): String {
-        val stored = prefs.getString("dock_layout")
+    @Suppress("UNUSED_PARAMETER")
+    private fun computeDockLayout(): String {
+        val stored = prefs.getString("dock_layout", "")
         var result: String? = _dockLayout
-        if (result == null) {
-            result = stored
-        }
+        if (result == null) result = stored
         if (result == null) {
             val defaultLayout = Dock2.defaultLayout()
             val json = defaultLayout.toJson()
@@ -520,65 +519,41 @@ class Config(ctx: Context) {
         return result ?: ""
     }
 
-    private fun getLastReplicationSync(): Long {
-        if (_lastReplicationSync != 0L) {
-            return _lastReplicationSync
-        }
+    private fun computeLastReplicationSync(): Long {
+        if (_lastReplicationSync != 0L) return _lastReplicationSync
         return prefs.getLong("last_replication_sync", 0)
     }
 
-    private fun getReplicationInterval(): Int {
-        if (_replicationInterval != 0) {
-            return _replicationInterval
-        }
+    private fun computeReplicationInterval(): Int {
+        if (_replicationInterval != 0) return _replicationInterval
         return prefs.getInt("replication_interval", 3600)
     }
 
-    private fun getAiRoutingChain(): String {
-        val stored = prefs.getString("ai_routing_chain")
+    private fun computeAiRoutingChain(): String {
+        val stored = prefs.getString("ai_routing_chain", "")
         var result: String? = _aiRoutingChain
-        if (result == null) {
-            result = stored
-        }
-        if (result == null) {
-            result = ""
-        }
+        if (result == null) result = stored
         return result ?: ""
     }
 
-    private fun getAiTaskOverrides(): String {
-        val stored = prefs.getString("ai_task_overrides")
+    private fun computeAiTaskOverrides(): String {
+        val stored = prefs.getString("ai_task_overrides", "")
         var result: String? = _aiTaskOverrides
-        if (result == null) {
-            result = stored
-        }
-        if (result == null) {
-            result = ""
-        }
+        if (result == null) result = stored
         return result ?: ""
     }
 
-    private fun getAutomationRules(): String {
-        val stored = prefs.getString("automation_rules")
+    private fun computeAutomationRules(): String {
+        val stored = prefs.getString("automation_rules", "")
         var result: String? = _automationRules
-        if (result == null) {
-            result = stored
-        }
-        if (result == null) {
-            result = ""
-        }
+        if (result == null) result = stored
         return result ?: ""
     }
 
-    private fun getAutomationVars(): String {
-        val stored = prefs.getString("automation_vars")
+    private fun computeAutomationVars(): String {
+        val stored = prefs.getString("automation_vars", "")
         var result: String? = _automationVars
-        if (result == null) {
-            result = stored
-        }
-        if (result == null) {
-            result = ""
-        }
+        if (result == null) result = stored
         return result ?: ""
     }
 

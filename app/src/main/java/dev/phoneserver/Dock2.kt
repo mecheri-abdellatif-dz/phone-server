@@ -68,7 +68,8 @@ object Dock2 {
             .put("enabled", enabled)
     }
 
-    fun Tile.fromJson(json: JSONObject): Tile = Tile(
+    // Factory functions for deserialization
+    fun tileFromJson(json: JSONObject): Tile = Tile(
         id = json.getString("id"),
         type = json.getString("type"),
         config = json.optJSONObject("config") ?: JSONObject(),
@@ -77,6 +78,14 @@ object Dock2 {
         w = json.optInt("w", 1),
         h = json.optInt("h", 1),
         enabled = json.optBoolean("enabled", true)
+    )
+
+    fun dimScheduleFromJson(json: JSONObject): DimSchedule = DimSchedule(
+        enabled = json.optBoolean("enabled", false),
+        dimStart = json.optString("dimStart", "22:00"),
+        dimEnd = json.optString("dimEnd", "07:00"),
+        dimLevel = json.optInt("dimLevel", 20),
+        onlyWhenCharging = json.optBoolean("onlyWhenCharging", true)
     )
 
     /** Tile library — available tiles with metadata */
@@ -164,15 +173,24 @@ object Dock2 {
             .put("proximityWake", proximityWake)
     }
 
-    fun DockLayout.fromJson(json: JSONObject): DockLayout = DockLayout(
-        mode = json.optString("mode", MODE_CLOCK),
-        gridSize = json.optString("gridSize", LAYOUT_2x2),
-        tiles = json.optJSONArray("tiles")?.map { Tile.fromJson(it.getJSONObject()) } ?: emptyList(),
-        burnInShift = json.optBoolean("burnInShift", true),
-        dimSchedule = json.optJSONObject("dimSchedule")?.let { DimSchedule.fromJson(it) },
-        faceWake = json.optBoolean("faceWake", false),
-        proximityWake = json.optBoolean("proximityWake", false)
-    )
+    fun dockLayoutFromJson(json: JSONObject): DockLayout {
+        val tiles = mutableListOf<Tile>()
+        val tilesArray = json.optJSONArray("tiles")
+        if (tilesArray != null) {
+            for (i in 0 until tilesArray.length()) {
+                tiles.add(tileFromJson(tilesArray.getJSONObject(i)))
+            }
+        }
+        return DockLayout(
+            mode = json.optString("mode", MODE_CLOCK),
+            gridSize = json.optString("gridSize", LAYOUT_2x2),
+            tiles = tiles,
+            burnInShift = json.optBoolean("burnInShift", true),
+            dimSchedule = json.optJSONObject("dimSchedule")?.let { dimScheduleFromJson(it) },
+            faceWake = json.optBoolean("faceWake", false),
+            proximityWake = json.optBoolean("proximityWake", false)
+        )
+    }
 
     data class DimSchedule(
         val enabled: Boolean = false,
@@ -201,18 +219,10 @@ object Dock2 {
         }
     }
 
-    fun DimSchedule.fromJson(json: JSONObject): DimSchedule = DimSchedule(
-        enabled = json.optBoolean("enabled", false),
-        dimStart = json.optString("dimStart", "22:00"),
-        dimEnd = json.optString("dimEnd", "07:00"),
-        dimLevel = json.optInt("dimLevel", 20),
-        onlyWhenCharging = json.optBoolean("onlyWhenCharging", true)
-    )
-
     /** Load layout from Config */
     fun loadLayout(cfg: Config): DockLayout {
         return try {
-            DockLayout.fromJson(JSONObject(cfg.dockLayout))
+            dockLayoutFromJson(JSONObject(cfg.dockLayout))
         } catch (_: Exception) {
             defaultLayout()
         }

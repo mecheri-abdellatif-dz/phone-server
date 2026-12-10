@@ -57,6 +57,13 @@ object Power {
             .put("charging", charging)
     }
 
+    /** Checks if the device is currently charging. */
+    fun charging(ctx: Context): Boolean {
+        val intent = ctx.registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        return intent?.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1) ==
+            android.os.BatteryManager.BATTERY_STATUS_CHARGING
+    }
+
     /**
      * Saves [id] and applies it. Core changes are immediate; privileged ones need Shizuku.
      * Returns the new status plus the list of parts that could not be applied.
