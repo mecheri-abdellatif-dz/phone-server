@@ -3953,6 +3953,10 @@ git push -u origin main</pre>`},
       <li>Ads served from the same servers as the content (YouTube, for example) can't be blocked by DNS.</li>
       <li>Some apps and browsers use their own encrypted DNS and skip AdGuard Home. Turn that off in the browser's settings if you want it filtered too.</li>
       <li>Encrypted DNS from AdGuard Home (DNS-over-HTTPS on 8443, DNS-over-TLS on 8854) reuses the Tailscale certificate. Open the AdGuard card and press <b>Encrypted DNS</b>; see its setup guide for the certificate steps and the Funnel limitation.</li></ul>`},
+    {title: 'DHCP: why the phone cannot hand out addresses', html: () => `
+      <p>AdGuard Home can also be a DHCP server, but a DHCP server must answer on UDP port <span class="mono">67</span>, and Android does not let an app use ports below 1024 without root. This phone has no root, so DHCP is left off on purpose — Phone Server never pretends it works.</p>
+      <p>The reliable setup keeps <b>your router as the DHCP server</b> and AdGuard Home as the <b>DNS</b> server: on the router, hand out this phone as the DNS server (see the previous page) and reserve the phone's address so it never moves. Every device on the network still gets ad blocking, without a DHCP server on the phone.</p>
+      <p>Only a rooted phone could listen on 67; Phone Server does not ask for root.</p>`},
   ]},
   vaultwarden: {title: 'Use Bitwarden with Vaultwarden', steps: [
     {title: 'Why Bitwarden requires HTTPS', html: () => `
