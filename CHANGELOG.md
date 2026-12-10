@@ -25,6 +25,8 @@ What changed in each Phone Server release, newest first. Each release also has f
   latency, the model count and the error.
 - **No more process death on an interrupted run.** Reading a child process's output no longer lets
   an `InterruptedIOException` escape the thread and kill the app when a run is stopped or restarted.
+- **Faster control panel.** The dashboard HTTP server gzips the page, its scripts and JSON when the
+  browser asks (~900 KB shrinks to ~150 KB on the wire), so the panel stops downloading ~1 MB.
 
 ## 1.0.19
 
