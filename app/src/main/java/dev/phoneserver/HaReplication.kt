@@ -1,17 +1,28 @@
 package dev.phoneserver
 
 import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
+import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
+import java.security.Key
+import java.security.KeyStore
 import java.security.MessageDigest
+import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
 
 /**
  * HA Replication Engine — content-addressed chunk store with delta sync.
@@ -100,7 +111,61 @@ object HaReplication {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    /** Split file into chunks, return chunk refs and store chunks */
+    // ===== Encryption (AES-GCM) =====
+    private const val REPLICATION_KEYSTORE = "HaReplicationKeyStore"
+    private const val REPLICATION_KEY_ALIAS = "HaReplicationAESKey"
+    private const val AES_GCM_NONCE_LENGTH = 12 // 96-bit nonce for GCM
+    private const val AES_GCM_TAG_LENGTH = 16 // 128-bit auth tag
+
+    /** Get or generate the AES-GCM secret key from Android Keystore */
+    private fun getOrCreateReplicationKey(ctx: Context): SecretKey {
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        
+        if (!keyStore.containsAlias(REPLICATION_KEY_ALIAS)) {
+            val keyGenerator = KeyGenerator.getInstance(
+                KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore"
+            )
+            keyGenerator.init(
+                KeyGenParameterSpec.Builder(REPLICATION_KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setKeySize(256)
+                    .setUserAuthenticationRequired(false)
+                    .build()
+            )
+            keyGenerator.generateKey()
+        }
+        
+        val entry = keyStore.getEntry(REPLICATION_KEY_ALIAS, null) as KeyStore.SecretKeyEntry
+        return entry.secretKey
+    }
+
+    /** Encrypt data with AES-GCM using the replication key */
+    private fun encryptChunk(ctx: Context, plaintext: ByteArray): ByteArray {
+        val key = getOrCreateReplicationKey(ctx)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        val nonce = ByteArray(AES_GCM_NONCE_LENGTH)
+        SecureRandom().nextBytes(nonce)
+        val gcmSpec = GCMParameterSpec(AES_GCM_TAG_LENGTH * 8, nonce)
+        cipher.init(Cipher.ENCRYPT_MODE, key, gcmSpec)
+        val ciphertext = cipher.doFinal(plaintext)
+        // Prepend nonce to ciphertext: [nonce(12)][ciphertext]
+        return ByteBuffer.allocate(nonce.size + ciphertext.size).put(nonce).put(ciphertext).array()
+    }
+
+    /** Decrypt data with AES-GCM using the replication key */
+    private fun decryptChunk(ctx: Context, ciphertextWithNonce: ByteArray): ByteArray {
+        val key = getOrCreateReplicationKey(ctx)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        // Extract nonce from first 12 bytes
+        val nonce = ciphertextWithNonce.copyOfRange(0, AES_GCM_NONCE_LENGTH)
+        val ciphertext = ciphertextWithNonce.copyOfRange(AES_GCM_NONCE_LENGTH, ciphertextWithNonce.size)
+        val gcmSpec = GCMParameterSpec(AES_GCM_TAG_LENGTH * 8, nonce)
+        cipher.init(Cipher.DECRYPT_MODE, key, gcmSpec)
+        return cipher.doFinal(ciphertext)
+    }
+
+    /** Split file into chunks, return chunk refs and store encrypted chunks */
     fun chunkFile(ctx: Context, file: File, relPath: String): List<ChunkRef> {
         val refs = mutableListOf<ChunkRef>()
         val digest = MessageDigest.getInstance("SHA-256")
@@ -113,7 +178,8 @@ object HaReplication {
                 val hash = sha256(chunkData)
                 val chunkFile = File(chunksDir(ctx), hash)
                 if (!chunkFile.exists()) {
-                    FileOutputStream(chunkFile).use { it.write(chunkData) }
+                    val encrypted = encryptChunk(ctx, chunkData)
+                    FileOutputStream(chunkFile).use { it.write(encrypted) }
                 }
                 digest.update(chunkData)
                 refs.add(ChunkRef(hash, read.toLong(), offset))
@@ -313,6 +379,18 @@ object HaReplication {
         }
     }
 
+    /** Read and decrypt a chunk from local storage */
+    fun readChunk(ctx: Context, hash: String): ByteArray? {
+        val chunkFile = File(chunksDir(ctx), hash)
+        if (!chunkFile.exists()) return null
+        val encrypted = chunkFile.readBytes()
+        return try {
+            decryptChunk(ctx, encrypted)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     /** Request missing chunks from peer */
     fun requestChunks(ctx: Context, appId: String, needed: List<String>, peerChunkProvider: (String) -> ByteArray?): Int {
         var received = 0
@@ -321,7 +399,9 @@ object HaReplication {
             if (!chunkFile.exists()) {
                 val data = peerChunkProvider(hash)
                 if (data != null && sha256(data) == hash) {
-                    FileOutputStream(chunkFile).use { it.write(data) }
+                    // Encrypt before storing locally
+                    val encrypted = encryptChunk(ctx, data)
+                    FileOutputStream(chunkFile).use { it.write(encrypted) }
                     received++
                 }
             }
@@ -362,11 +442,18 @@ object HaReplication {
         val chunksArray = JSONArray()
         manifest.files.values.flatMap { it.chunks }.forEach { ref ->
             val chunkFile = File(chunksDir(ctx), ref.hash)
-            val data = chunkFile.readBytes()
-            if (sha256(data) != ref.hash) throw IOException("Chunk hash mismatch in snapshot")
+            val encryptedData = chunkFile.readBytes()
+            // Verify the encrypted data can be decrypted (optional integrity check)
+            // The hash in the manifest is of the plaintext, so we verify by decrypting
+            val decrypted = try {
+                decryptChunk(ctx, encryptedData)
+            } catch (e: Exception) {
+                throw IOException("Failed to decrypt chunk ${ref.hash}: ${e.message}")
+            }
+            if (sha256(decrypted) != ref.hash) throw IOException("Chunk hash mismatch in snapshot")
             chunksArray.put(JSONObject()
                 .put("hash", ref.hash)
-                .put("data", android.util.Base64.encodeToString(data, android.util.Base64.NO_WRAP))
+                .put("data", android.util.Base64.encodeToString(encryptedData, android.util.Base64.NO_WRAP))
             )
         }
         
@@ -390,14 +477,21 @@ object HaReplication {
             val dataDir = getAppDataDir(ctx, appId)
             dataDir.mkdirs()
 
-            // Write chunks
+            // Write chunks (encrypted data stored as-is in snapshot)
             val chunksArray = obj.getJSONArray("chunks")
             for (i in 0 until chunksArray.length()) {
                 val chunkObj = chunksArray.getJSONObject(i)
                 val hash = chunkObj.getString("hash")
-                val data = android.util.Base64.decode(chunkObj.getString("data"), android.util.Base64.NO_WRAP)
-                if (sha256(data) != hash) throw IOException("Chunk hash mismatch: $hash")
-                FileOutputStream(File(chunksDir(ctx), hash)).use { it.write(data) }
+                val encryptedData = android.util.Base64.decode(chunkObj.getString("data"), android.util.Base64.NO_WRAP)
+                // Verify the encrypted data can be decrypted
+                val decrypted = try {
+                    decryptChunk(ctx, encryptedData)
+                } catch (e: Exception) {
+                    throw IOException("Failed to decrypt chunk $hash: ${e.message}")
+                }
+                if (sha256(decrypted) != hash) throw IOException("Chunk hash mismatch: $hash")
+                // Store encrypted data directly
+                FileOutputStream(File(chunksDir(ctx), hash)).use { it.write(encryptedData) }
             }
 
             // Restore files
