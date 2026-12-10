@@ -73,7 +73,7 @@ function dbFiles() {
     {root: 'alpine', rootLabel: 'Alpine (app settings and databases)', path: 'home/homeassistant/.config/home-assistant_v2.db', name: 'home-assistant_v2.db', size: 184 * 1048576, walSize: 4 * 1048576, modified: now - 40000, wal: true, app: 'Home Assistant', inUse: true, key: 'ha'},
     {root: 'alpine', rootLabel: 'Alpine (app settings and databases)', path: 'var/lib/jellyfin/data/library.db', name: 'library.db', size: 96 * 1048576, walSize: 0, modified: now - 3600000, wal: false, app: 'Jellyfin', inUse: true, key: 'jf'},
     {root: 'alpine', rootLabel: 'Alpine (app settings and databases)', path: 'srv/my-blog/data/app.sqlite', name: 'app.sqlite', size: 2.4 * 1048576, walSize: 32768, modified: now - 86400000, wal: true, app: 'my-blog', inUse: false, key: 'blog'},
-    {root: 'homedroid', rootLabel: 'Cellar documents', path: 'docs.sqlite', name: 'docs.sqlite', size: 28672, walSize: 0, modified: now - 7200000, wal: false, app: null, inUse: false, key: 'docs'},
+    {root: 'homedroid', rootLabel: 'Phone Server documents', path: 'docs.sqlite', name: 'docs.sqlite', size: 28672, walSize: 0, modified: now - 7200000, wal: false, app: null, inUse: false, key: 'docs'},
   ];
 }
 const sqlOf = t => `CREATE TABLE ${t.name} (${t.cols.map(c => `${c.name} ${c.type}${c.pk ? ' PRIMARY KEY' : ''}${c.notnull ? ' NOT NULL' : ''}`).join(', ')}${t.fks.map(([f, to]) => `, FOREIGN KEY (${f}) REFERENCES ${to}`).join('')})`;
@@ -177,7 +177,7 @@ function targetOk(t) {
   if (!t) return 'Choose where the domain points';
   if (t.type === 'deploy' || t.type === 'app') return /^[a-z0-9][a-z0-9-]{0,63}$/.test(t.id || '') ? null : `Choose a ${t.type === 'app' ? 'app' : 'deployment'}`;
   if (t.type === 'static') return !t.path || t.path.split('/').every(p => /^[A-Za-z0-9._~@+-]+$/.test(p) && p !== '.' && p !== '..') ? null : 'The folder must be inside ~/www, like "blog"';
-  if (t.type === 'port') return Number.isInteger(t.port) && t.port >= 1 && t.port <= 65535 && ![8080, 8800, 8801].includes(t.port) ? null : "Enter the local port the service listens on (not 8080, 8800 or 8801, Cellar's own)";
+  if (t.type === 'port') return Number.isInteger(t.port) && t.port >= 1 && t.port <= 65535 && ![8080, 8800, 8801].includes(t.port) ? null : "Enter the local port the service listens on (not 8080, 8800 or 8801, Phone Server's own)";
   return `Unknown target type "${String(t.type).slice(0, 20)}"`;
 }
 function domainsState() {
@@ -504,13 +504,13 @@ function macroRoute(x, H, route, method, b, res, send, raw, url, ctx = {}) {
     if (['page', 'profile', 'back'].includes(k.action.kind)) return send(res, {ok: true, navigation: k.action});
     if (k.action.kind === 'http') { if (/REPLACE_ME/.test(k.action.url)) fail(409, 'HTTP 404'); return send(res, {ok: true}); }
     const target = k.computer || k.action.computer, list = target ? dk.computers.filter(c => c.id === target) : dk.computers.filter(c => c.online);
-    if (!list.length || list.some(c => !c.online)) fail(409, 'Computer is offline; open Cellar Desktop');
-    if (k.action.kind === 'command') fail(409, 'Commands are turned off in Cellar Desktop (Allow commands)');
+    if (!list.length || list.some(c => !c.online)) fail(409, 'Computer is offline; open Phone Server Desktop');
+    if (k.action.kind === 'command') fail(409, 'Commands are turned off in Phone Server Desktop (Allow commands)');
     return send(res, {ok: true});
   }
   if (route === 'desktop/pair' && method === 'POST') {
     const code = dk.code = {code: String(Math.floor(Math.random() * 1e6)).padStart(6, '0'), expires: Date.now() + 300000};
-    // Demo behaviour: someone types the code into Cellar Desktop a few seconds later and the computer appears (once per code).
+    // Demo behaviour: someone types the code into Phone Server Desktop a few seconds later and the computer appears (once per code).
     if (ctx.later) ctx.later(() => {
       if (dk.code !== code || dk.computers.some(c => c.id === 'c-demo-pair')) return;
       dk.computers.push({id: 'c-demo-pair', name: 'MacBook Air', os: 'macos', online: true, lastSeen: Date.now()}); dk.code = null;
@@ -615,7 +615,7 @@ function mailDns(x, p) {
 function mailCheck(x, p) {
   const s = x.mail.setup || fail(409, 'Answer the setup questions first'), up = mailPhase(x, p) === 'ready', c = [];
   const add = (id, group, title, status, detail, fix = '') => c.push({id, group, title, status, detail, fix});
-  if (up) add('server', 'server', 'Mail server is running', 'ok', 'Stalwart answers on port 8825.'); else add('server', 'server', 'Mail server is running', 'fail', 'Stalwart isn\'t answering yet (starting). The first start takes a minute or two.', 'Make sure the server is started in the Cellar app and the Mail server module is on. Look at its log for errors.');
+  if (up) add('server', 'server', 'Mail server is running', 'ok', 'Stalwart answers on port 8825.'); else add('server', 'server', 'Mail server is running', 'fail', 'Stalwart isn\'t answering yet (starting). The first start takes a minute or two.', 'Make sure the server is started in the Phone Server app and the Mail server module is on. Look at its log for errors.');
   for (const [port, name, pub] of [[2525, 'SMTP', 25], [2587, 'Submission', 587], [4650, 'Submission over TLS', 465], [9930, 'IMAP over TLS', 993]]) add('port-' + port, 'ports', `${name} on port ${port} (public ${pub})`, up ? 'ok' : 'fail', up ? 'Listening on the phone.' : 'Nothing is listening.', up ? '' : 'Wait for the server to finish starting, or check its log.');
   if (x.mail.certInstalled) add('tls', 'tls', 'Certificate on the IMAP port', 'ok', `Issued for ${s.hostname}, valid until 2027-02-14.`);
   else add('tls', 'tls', 'Certificate on the IMAP port', 'warn', 'Self-signed. Mail apps will ask you to trust it, and other mail servers can\'t verify it (most accept that).', `Install a certificate for ${s.hostname} with the Mail page's certificate form.`);
@@ -714,7 +714,7 @@ const RP_INSTRUCTIONS = (addr, ssid, pass) => {
     os('Command line and apps with their own setting', `export http_proxy=http://${addr}:8282 https_proxy=http://${addr}:8282`, `curl --socks5-hostname ${addr}:8284 https://example.com`, 'Firefox: Settings > Network Settings > Manual proxy, or SOCKS Host ' + addr + ' port 8284 with SOCKS v5 and "Proxy DNS when using SOCKS v5" on.')];
 };
 function repeaterState() {
-  return {enabled: false, state: 'off', message: '', name: 'DIRECT-hd-Cellar', passphrase: 'k3Fm-9tQw-Zx7R', band: 'auto', allowLan: false, permission: true, supported: true, stationKept: true,
+  return {enabled: false, state: 'off', message: '', name: 'DIRECT-hd-Phone Server', passphrase: 'k3Fm-9tQw-Zx7R', band: 'auto', allowLan: false, permission: true, supported: true, stationKept: true,
     clients: [], traffic: {bytesUp: 0, bytesDown: 0, connections: 0, totalConnections: 0}, timer: null};
 }
 const escapeWifi = s => s.replace(/([\;,:"])/g, '\\$1');
@@ -735,7 +735,7 @@ function repeaterRoute(x, rest, method, b, res, send, ctx) {
   const r = x.repeater, H = x.pageHelpers, later = ctx.later;
   if (rest[0] === '_mock' && method === 'POST') {
     const {state, clients, ...more} = b; Object.assign(r, more);
-    if (state) { r.state = state; r.enabled = !['off', 'unsupported'].includes(state); r.message = {needs_permission: 'Allow "Nearby devices" in the Cellar app (Settings, Wi-Fi repeater) so the phone can create the network.', unsupported: 'This phone doesn\'t support Wi-Fi Direct, which the repeater needs.',
+    if (state) { r.state = state; r.enabled = !['off', 'unsupported'].includes(state); r.message = {needs_permission: 'Allow "Nearby devices" in the Phone Server app (Settings, Wi-Fi repeater) so the phone can create the network.', unsupported: 'This phone doesn\'t support Wi-Fi Direct, which the repeater needs.',
       error: 'Android couldn\'t create the network. Make sure Wi-Fi is on.', waiting: 'Android closed the Wi-Fi network (Wi-Fi was turned off, or another app took Wi-Fi Direct).', starting: 'Creating the Wi-Fi network…'}[state] || ''; if (state === 'unsupported') r.supported = false; if (state === 'needs_permission') r.permission = false; }
     if (clients !== undefined) r.clients = clients; else if (state === 'running') r.clients = [{name: 'Sudipta\'s Pixel 7', mac: '9a:3f:21:c4:7b:08'}, {name: 'MacBook Air', mac: '4e:11:b9:60:d2:5c'}];
     if (state === 'off' || state === 'running') r.traffic = {bytesUp: 0, bytesDown: 0, connections: 0, totalConnections: 0};
@@ -755,7 +755,7 @@ function repeaterRoute(x, rest, method, b, res, send, ctx) {
     if (b.enabled) {
       r.enabled = true;
       if (!r.supported) { r.state = 'unsupported'; fail(409, 'This phone doesn\'t support Wi-Fi Direct, which the repeater needs.'); }
-      if (!r.permission) { r.state = 'needs_permission'; fail(409, 'Allow "Nearby devices" in the Cellar app (Settings, Wi-Fi repeater) so the phone can create the network.'); }
+      if (!r.permission) { r.state = 'needs_permission'; fail(409, 'Allow "Nearby devices" in the Phone Server app (Settings, Wi-Fi repeater) so the phone can create the network.'); }
       r.state = 'starting'; r.message = 'Creating the Wi-Fi network…';
       r.timer = later(() => { r.state = 'running'; r.message = ''; r.traffic = {bytesUp: 0, bytesDown: 0, connections: 0, totalConnections: 0}; r.clients = [{name: 'Sudipta\'s Pixel 7', mac: '9a:3f:21:c4:7b:08'}, {name: 'MacBook Air', mac: '4e:11:b9:60:d2:5c'}]; }, 1500);
     } else { r.enabled = false; r.state = 'off'; r.message = ''; r.clients = []; }
@@ -774,7 +774,7 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
   if (area === 'docs') return docsRoute(x, rest, method, b, url, res, send);
   if (area === 'domains' && rest[0] === 'services') {
     const services = [
-      {id: 'dashboard', name: 'Cellar dashboard', host: 'dashboard.home.arpa', url: 'http://dashboard.home.arpa:8800', port: 8800},
+      {id: 'dashboard', name: 'Phone Server dashboard', host: 'dashboard.home.arpa', url: 'http://dashboard.home.arpa:8800', port: 8800},
       {id: 'jellyfin', name: 'Jellyfin', host: 'jellyfin.home.arpa', url: 'http://jellyfin.home.arpa:8096', port: 8096},
       {id: 'adguard', name: 'AdGuard Home', host: 'adguard.home.arpa', url: 'http://adguard.home.arpa:3000', port: 3000},
     ];
@@ -812,7 +812,7 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
     });
     if (method === 'GET' && rest[0] === 'apps') return send(res, {access: true, apps: [
       {name: 'Chrome', package: 'com.android.chrome', time: '1 h 12 min', system: false},
-      {name: 'Cellar', package: 'dev.phoneserver', time: '18 min', system: false},
+      {name: 'Phone Server', package: 'dev.phoneserver', time: '18 min', system: false},
       {name: 'System UI', package: 'com.android.systemui', time: '42 min', system: true}]});
     if (method === 'POST' && rest[0] === 'apply') {
       if (!['extreme', 'balanced', 'saver', 'max'].includes(b.profile)) fail(400, 'Choose a real power profile');
@@ -823,7 +823,7 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
       if (!/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/.test(b.package || '')) fail(400, 'That is not an Android package name');
       return send(res, {ok: true, package: b.package, action: b.action});
     }
-    if (method === 'POST' && rest[0] === 'usage') return send(res, {message: 'Allow Usage access for Cellar on the phone'});
+    if (method === 'POST' && rest[0] === 'usage') return send(res, {message: 'Allow Usage access for Phone Server on the phone'});
     return false;
   }
   if (area === 'shizuku') {
@@ -922,14 +922,14 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
         screens: [{id: 'vivo-startup', label: 'vivo: background start-up'},
           {id: 'battery-list', label: 'Android battery optimisation'}, {id: 'app-details', label: 'App info'}]});
       if (method === 'POST') {
-        if (b.action === 'exempt') return send(res, {message: 'Posted a notification on the phone: allow Cellar to ignore battery optimisation.'});
+        if (b.action === 'exempt') return send(res, {message: 'Posted a notification on the phone: allow Phone Server to ignore battery optimisation.'});
         if (b.action === 'open') return send(res, {message: `Posted a notification on the phone: open ${b.id}`});
         fail(400, 'Unknown action');
       }
     }
     if (rest[0] === 'apps' && method === 'GET') return send(res, {access: true, count: 4, apps: [
       {name: 'Chrome', package: 'com.android.chrome', ms: 4320000, time: '1 h 12 min', system: false},
-      {name: 'Cellar', package: 'dev.phoneserver', ms: 1080000, time: '18 min', system: false},
+      {name: 'Phone Server', package: 'dev.phoneserver', ms: 1080000, time: '18 min', system: false},
       {name: 'Photos', package: 'com.google.android.apps.photos', ms: 0, time: null, system: false},
       {name: 'Settings', package: 'com.android.settings', ms: 0, time: null, system: true}]});
     if (rest[0] === 'admin') {

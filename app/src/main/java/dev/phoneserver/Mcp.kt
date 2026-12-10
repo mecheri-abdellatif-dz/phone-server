@@ -192,7 +192,7 @@ class Mcp(
             }
             else -> return null
         }
-        return JSONObject().put("description", "Cellar prompt")
+        return JSONObject().put("description", "Phone Server prompt")
             .put("messages", JSONArray().put(JSONObject().put("role", "user")
                 .put("content", JSONObject().put("type", "text").put("text", text))))
     }
@@ -653,7 +653,7 @@ class Mcp(
         private const val MAX_PENDING = 20
         private const val PENDING_MS = 3600_000L
         private const val AUDIT_BYTES = 512 * 1024L
-        private const val AGENT_PROMPT = "You are the assistant of Cellar, a home server running on an Android phone. " +
+        private const val AGENT_PROMPT = "You are the assistant of Phone Server, a home server running on an Android phone. " +
             "Use the tools to look things up instead of guessing, and keep answers short. Tools that change something " +
             "(restarts, redeploys, wake on LAN) only run after the user approves them in the dashboard: say what you queued."
     }

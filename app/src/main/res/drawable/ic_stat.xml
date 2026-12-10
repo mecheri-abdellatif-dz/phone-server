@@ -1,9 +1,10 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
     android:viewportWidth="256" android:viewportHeight="256">
-    <!-- Notification small icon: the Cellar arch, a white silhouette. -->
-    <path android:pathData="M98,204 V154 A30,36 0 0 1 158,154 V204"
-        android:strokeColor="#FFFFFFFF" android:strokeWidth="18" android:strokeLineCap="round" android:fillColor="#00000000"/>
-    <path android:pathData="M104,150 H152 A6,6 0 0 1 158,156 A6,6 0 0 1 152,162 H104 A6,6 0 0 1 98,156 A6,6 0 0 1 104,150 Z M104,180 H152 A6,6 0 0 1 158,186 A6,6 0 0 1 152,192 H104 A6,6 0 0 1 98,186 A6,6 0 0 1 104,180 Z"
+    <!-- Notification small icon: the house that serves, a white silhouette. -->
+    <path android:pathData="M97.9,79.1 A32,32 0 0 1 158.1,79.1" android:strokeColor="#FFFFFFFF" android:strokeWidth="14" android:strokeLineCap="round" android:fillColor="#00000000"/>
+    <path android:pathData="M110.15,83.5 A19,19 0 0 1 145.85,83.5" android:strokeColor="#FFFFFFFF" android:strokeWidth="14" android:strokeLineCap="round" android:fillColor="#00000000"/>
+    <path android:pathData="M86,128 L128,94 L170,128" android:strokeColor="#FFFFFFFF" android:strokeWidth="18" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+    <path android:pathData="M101,136 H155 A7,7 0 0 1 162,143 V159 A7,7 0 0 1 155,166 H101 A7,7 0 0 1 94,159 V143 A7,7 0 0 1 101,136 Z M101,172 H155 A7,7 0 0 1 162,179 V195 A7,7 0 0 1 155,202 H101 A7,7 0 0 1 94,195 V179 A7,7 0 0 1 101,172 Z"
         android:fillColor="#FFFFFFFF"/>
 </vector>

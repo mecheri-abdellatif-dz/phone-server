@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>Cellar</title>
+<title>Phone Server</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <script data-theme-init>/* Paint the saved theme before first render; the Appearance script applies everything else. */
 try {
@@ -44,8 +44,8 @@ try { if (window.DashboardI18n) { window.DashboardI18n.init(); } } catch (_) {}<
   --k-audio-bg: color-mix(in srgb, var(--k-audio) 14%, var(--surface)); --k-archive-bg: color-mix(in srgb, var(--k-archive) 14%, var(--surface));
   --chart-1: var(--accent); --chart-2: var(--ok); --chart-3: var(--warn); --chart-4: var(--bad);
 }
-:root, [data-skin="homedroid-light"] { color-scheme: light; --bg: #f8f5f1; --surface: #ffffff; --surface-2: #fbf8f4; --line: #e7ded4; --line-2: #7d7568; --text: #1c1a17; --text-2: #4a4640; --muted: #5f5a52; --accent: #8a4b0f; --on-accent: #ffffff; --ok: #137035; --warn: #a84b08; --bad: #c62828; --on-danger: #ffffff; --code: #f3efe9; --term-bg: #16181d; --term-fg: #e8eaf0; }
-[data-skin="homedroid-dark"] { color-scheme: dark; --bg: #120d09; --surface: #1b1410; --surface-2: #221a14; --line: #3a2c20; --line-2: #8a7761; --text: #f4efe8; --text-2: #c3b8a8; --muted: #a89a86; --accent: #e9b872; --on-accent: #1a1206; --ok: #4ade80; --warn: #fbbf24; --bad: #f87171; --on-danger: #101114; --code: #14100c; --term-bg: #120d09; --term-fg: #f4efe8; }
+:root, [data-skin="homedroid-light"] { color-scheme: light; --bg: #f6f7f9; --surface: #ffffff; --surface-2: #fafbfc; --line: #e3e6eb; --line-2: #7d879a; --text: #15171c; --text-2: #4b5261; --muted: #596375; --accent: #4f46e5; --on-accent: #ffffff; --ok: #137035; --warn: #a84b08; --bad: #c62828; --on-danger: #ffffff; --code: #f1f3f6; --term-bg: #16181d; --term-fg: #e8eaf0; }
+[data-skin="homedroid-dark"] { color-scheme: dark; --bg: #101114; --surface: #18191e; --surface-2: #1e2026; --line: #30333d; --line-2: #6b7485; --text: #f0f1f5; --text-2: #b4bac6; --muted: #a0a8b8; --accent: #a6a2ff; --on-accent: #0a0d14; --ok: #4ade80; --warn: #fbbf24; --bad: #f87171; --on-danger: #101114; --code: #10131a; --term-bg: #101114; --term-fg: #f0f1f5; }
 [data-skin="oled"] { color-scheme: dark; --bg: #000000; --surface: #0b0b0d; --surface-2: #111114; --line: #25262c; --line-2: #6c6f7a; --text: #e8e9ee; --text-2: #aeb2bd; --muted: #9a9fac; --accent: #8cb4ff; --on-accent: #000000; --ok: #4ade80; --warn: #fbbf24; --bad: #ff7b7b; --on-danger: #000000; --code: #050506; --term-bg: #000000; --term-fg: #e8e9ee; }
 [data-skin="midnight"] { color-scheme: dark; --bg: #0a0f1f; --surface: #111a33; --surface-2: #16213f; --line: #26335a; --line-2: #6c7ba6; --text: #e9eeff; --text-2: #b3bfe0; --muted: #9eacd1; --accent: #7fa6ff; --on-accent: #06102a; --ok: #5be0a0; --warn: #ffc24d; --bad: #ff8585; --on-danger: #0a0f1f; --code: #0b1226; --term-bg: #0a0f1f; --term-fg: #e9eeff; }
 [data-skin="forest"] { color-scheme: dark; --bg: #0d1411; --surface: #141f1a; --surface-2: #19281f; --line: #28392f; --line-2: #6d8a78; --text: #e8f2ec; --text-2: #b0c6b8; --muted: #9bb2a3; --accent: #6fdc9a; --on-accent: #06180e; --ok: #6fdc9a; --warn: #f2c04b; --bad: #ff8a80; --on-danger: #0d1411; --code: #0a100d; --term-bg: #0a100d; --term-fg: #e8f2ec; }
@@ -1352,8 +1352,8 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
 
 <div id="loginView" class="login hidden">
   <form class="card" id="loginForm">
-    <div class="brand"><img src="/favicon.svg" alt="">Cellar</div>
-    <div class="muted">Enter the dashboard password shown in the Cellar app on your phone.</div>
+    <div class="brand"><img src="/favicon.svg" alt="">Phone Server</div>
+    <div class="muted">Enter the dashboard password shown in the Phone Server app on your phone.</div>
     <label class="field">Password<input id="password" type="password" autocomplete="current-password" required></label>
     <div id="loginError" class="hint" style="color:var(--bad)"></div>
     <button class="btn primary" type="submit" style="height:38px">Log in</button>
@@ -1363,7 +1363,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
 <div id="appView" class="shell hidden">
   <button id="navBackdrop" class="nav-backdrop" aria-label="Close navigation" tabindex="-1" hidden></button>
   <aside class="side" id="sidebar" aria-label="Main navigation" tabindex="-1">
-    <div class="brand"><img src="/favicon.svg" alt=""><span class="brand-name">Cellar</span><button class="btn ghost icon side-close" id="navClose" aria-label="Close navigation"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="brand"><img src="/favicon.svg" alt=""><span class="brand-name">Phone Server</span><button class="btn ghost icon side-close" id="navClose" aria-label="Close navigation"><svg class="i"><use href="#i-x"/></svg></button></div>
     <label class="nodesel hidden" data-nodewrap><span class="sr">Phone</span><select data-nodesel aria-label="Phone to manage"></select></label>
     <nav class="nav" aria-label="Sections">
       <!-- How to add a page, step 2: put one <a data-tab> inside the .ng-items of the right group (or add a new .ng group).
@@ -1430,7 +1430,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
   </aside>
   <header class="top">
     <button class="btn ghost icon" id="navToggle" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><svg class="i"><use href="#i-menu"/></svg></button>
-    <div class="brand"><img src="/favicon.svg" alt="">Cellar</div>
+    <div class="brand"><img src="/favicon.svg" alt="">Phone Server</div>
     <button class="btn ghost icon" id="sidebarCollapse" aria-label="Collapse sidebar" aria-expanded="true" aria-controls="sidebar"><svg class="i"><use href="#i-chev-right"/></svg></button>
     <span class="context-label">Workspace <b>/</b></span>
     <label class="nodesel hidden" data-nodewrap><select data-nodesel aria-label="Phone to manage"></select></label>
@@ -1581,7 +1581,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       </details>
 
       <div class="row" style="margin-top:28px"><h2 class="grow" style="margin:0" data-i18n="notify.title">Notifications</h2></div>
-      <p class="hint" style="margin:6px 0 10px" data-i18n="notify.intro">Cellar can push the events that matter to the ntfy app or a Telegram chat you already use: a failed job, updates waiting, a low battery, or the server coming back. Nothing is sent to anyone else.</p>
+      <p class="hint" style="margin:6px 0 10px" data-i18n="notify.intro">Phone Server can push the events that matter to the ntfy app or a Telegram chat you already use: a failed job, updates waiting, a low battery, or the server coming back. Nothing is sent to anyone else.</p>
       <div class="card pad stack" id="notifyCard">
         <div class="row" style="flex-wrap:wrap">
           <div class="grow"><label class="check"><input type="checkbox" id="notifyEnabled"><b data-i18n="notify.enabled">Send notifications</b></label><div class="hint" id="notifyChannels"></div></div>
@@ -1769,7 +1769,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
 
     <section data-view="updates" class="hidden">
       <div class="page-head">
-        <div class="grow"><h1>Updates</h1><div class="sub">Everything that can update: Cellar itself and every installed module. Each update keeps your settings and data.</div></div>
+        <div class="grow"><h1>Updates</h1><div class="sub">Everything that can update: Phone Server itself and every installed module. Each update keeps your settings and data.</div></div>
         <button class="btn ghost sm" type="button" data-act="guide" data-id="updates"><svg class="i"><use href="#i-book"/></svg>How updates work</button>
       </div>
       <div class="card pad ipcam-stack" id="updateBox"><div class="skeleton" style="width:40%"></div></div>
@@ -1982,7 +1982,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
             <div class="hint" style="margin:12px 0" data-i18n="share.step2.or">or</div>
             <div class="card" style="margin-top:8px">
               <h3 style="margin:0 0 8px" data-i18n="share.step2.invite">Invite code</h3>
-              <p class="hint" data-i18n="share.step2.inviteHint">Share this 6-digit code or the QR code. The other device opens the link or enters the code on their Cellar.</p>
+              <p class="hint" data-i18n="share.step2.inviteHint">Share this 6-digit code or the QR code. The other device opens the link or enters the code on their Phone Server.</p>
               <div class="qr-box" id="qrBox" hidden></div>
               <div class="code" id="inviteCode" aria-live="polite"></div>
               <button class="btn" type="button" id="copyCodeBtn" hidden data-i18n="share.copy">Copy code</button>
@@ -2174,7 +2174,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       <h2 style="margin-top:0">Your computers</h2>
       <div id="dkComputers"><div class="card pad"><div class="skeleton" style="width:50%"></div></div></div>
       <div class="card pad" style="margin-top:16px"><div class="row" style="align-items:flex-start;gap:12px"><svg class="i" style="margin-top:3px;color:var(--accent)"><use href="#i-camera"/></svg><div><b>Use the phone as a webcam</b>
-        <div class="hint" style="margin-top:4px">Pair a computer, then on the phone open <b>MacroPads</b> → <b>Your computers</b> and choose <b>Enable Desktop webcam</b> (it asks for camera permission and keeps a notification while it is ready). Then pick the phone as the camera in Cellar Desktop. Stop IPCam capture first: only one of them can use the camera at a time. The webcam can’t be turned on from this dashboard because the phone has to grant camera access itself.</div></div></div></div>
+        <div class="hint" style="margin-top:4px">Pair a computer, then on the phone open <b>MacroPads</b> → <b>Your computers</b> and choose <b>Enable Desktop webcam</b> (it asks for camera permission and keeps a notification while it is ready). Then pick the phone as the camera in Phone Server Desktop. Stop IPCam capture first: only one of them can use the camera at a time. The webcam can’t be turned on from this dashboard because the phone has to grant camera access itself.</div></div></div></div>
       <h2>MacroPads deck</h2>
       <div id="mpEditor"><div class="card pad"><div class="skeleton" style="height:240px"></div></div></div>
     </section>
@@ -2431,8 +2431,8 @@ addEventListener('scroll', closeMenu, true);
 // tests/dashboard-prefs.test.cjs can run it on its own. Rendering is in "Appearance" below.
 const PREFS_V = 1, PREFS_MAX_BYTES = 256 * 1024;
 const SKINS = [
-  {id: 'homedroid-dark', name: 'Cellar Dark', dark: true, bg: '#120d09', surface: '#1b1410', text: '#f4efe8', accent: '#e9b872'},
-  {id: 'homedroid-light', name: 'Cellar Light', dark: false, bg: '#f8f5f1', surface: '#ffffff', text: '#1c1a17', accent: '#8a4b0f'},
+  {id: 'homedroid-dark', name: 'Phone Server Dark', dark: true, bg: '#101114', surface: '#18191e', text: '#f0f1f5', accent: '#a6a2ff'},
+  {id: 'homedroid-light', name: 'Phone Server Light', dark: false, bg: '#f6f7f9', surface: '#ffffff', text: '#15171c', accent: '#4f46e5'},
   {id: 'oled', name: 'OLED Black', dark: true, bg: '#000000', surface: '#0b0b0d', text: '#e8e9ee', accent: '#8cb4ff'},
   {id: 'midnight', name: 'Midnight Blue', dark: true, bg: '#0a0f1f', surface: '#111a33', text: '#e9eeff', accent: '#7fa6ff'},
   {id: 'forest', name: 'Forest', dark: true, bg: '#0d1411', surface: '#141f1a', text: '#e8f2ec', accent: '#6fdc9a'},
@@ -3326,7 +3326,7 @@ async function showBackup() {
       try {
         await saveDownload('phone-server-backup.psbackup',
           () => fetch(apiBase() + 'backup/file', {headers: {'X-Homedroid-Request': '1'}}),
-          [{description: 'Cellar backup', accept: {'application/octet-stream': ['.psbackup', '.bin']}}]);
+          [{description: 'Phone Server backup', accept: {'application/octet-stream': ['.psbackup', '.bin']}}]);
       } catch (e) { toast(e.message, true); }
     };
   };
@@ -3673,16 +3673,16 @@ const GUIDES = {
       <li><b>Limit</b> moves a background app to Android's rare standby bucket.</li>
       <li><b>Stop</b> force-stops it. Its data is kept.</li>
       <li><b>Info</b> opens the app's Android settings for permissions and notifications.</li></ul>
-      <p>Screen time needs <b>Usage access</b>: press <b>Allow usage access</b>, then open the notification on the phone and allow Cellar. Limit and Stop need Shizuku to be reliable; without it Android may only reclaim the app later.</p>`},
+      <p>Screen time needs <b>Usage access</b>: press <b>Allow usage access</b>, then open the notification on the phone and allow Phone Server. Limit and Stop need Shizuku to be reliable; without it Android may only reclaim the app later.</p>`},
     {title: 'Add the device administrator (optional)', html: () => `
-      <p>A device administrator lets Cellar lock the screen, erase the phone or reset its lock-screen password when you ask from the dashboard. It is off until you activate it.</p>
-      <ol><li>On the phone, open Cellar → <b>Settings → Device administrator</b>, or press <b>Activate on the phone</b> in the dashboard.</li>
+      <p>A device administrator lets Phone Server lock the screen, erase the phone or reset its lock-screen password when you ask from the dashboard. It is off until you activate it.</p>
+      <ol><li>On the phone, open Phone Server → <b>Settings → Device administrator</b>, or press <b>Activate on the phone</b> in the dashboard.</li>
       <li>Android shows its own confirmation screen. Read it and approve.</li>
       <li>Come back to <b>Phone control → Device administrator</b>: the badge changes to <b>Administrator on</b>.</li></ol>
-      <p>Erasing needs the word <span class="mono">ERASE</span> typed first and a second confirmation, so a stray tap cannot wipe the phone. Without the administrator the rest of Cellar works unchanged.</p>
+      <p>Erasing needs the word <span class="mono">ERASE</span> typed first and a second confirmation, so a stray tap cannot wipe the phone. Without the administrator the rest of Phone Server works unchanged.</p>
       <p><b>Device owner</b> is a stronger mode for some policies; it only works on a factory-reset phone with no accounts, using the <span class="mono">adb shell dpm set-device-owner</span> command shown on the card.</p>`},
     {title: 'Add Shizuku only if you want shell actions', html: () => `
-      <p>Shizuku is optional. It gives Cellar the few actions Android reserves for ADB, without root: real force-stop, standby buckets, battery saver, brightness, fixed performance and silent APK updates.</p>
+      <p>Shizuku is optional. It gives Phone Server the few actions Android reserves for ADB, without root: real force-stop, standby buckets, battery saver, brightness, fixed performance and silent APK updates.</p>
       <ol><li>Install Shizuku from its official site.</li>
       <li>Start it. On Android 11+ it can start itself with <b>Wireless debugging</b>; older phones need one ADB command, shown on the card.</li>
       <li>Open <b>Phone control → Shizuku</b> and press <b>Grant permission</b>. Approve Shizuku's own dialog.</li></ol>
@@ -3696,20 +3696,20 @@ const GUIDES = {
   ]},
   shizuku: {title: 'Set up Shizuku (optional)', steps: [
     {title: 'What Shizuku is', html: () => `
-      <p>Shizuku runs a small shell service over ADB or root and lets apps use it with your permission. Cellar uses it for actions Android normally reserves for a computer: force-stop, standby buckets, some power settings and silent updates.</p>
+      <p>Shizuku runs a small shell service over ADB or root and lets apps use it with your permission. Phone Server uses it for actions Android normally reserves for a computer: force-stop, standby buckets, some power settings and silent updates.</p>
       <p>It is optional and needs no root. Nothing leaves the phone.</p>`},
     {title: 'Install and start it', html: () => `
       <ol><li>Install Shizuku from ${ext('https://shizuku.rikka.app/download/', 'shizuku.rikka.app')}.</li>
       <li>Open Shizuku and follow its setup. On Android 11+ enable <b>Wireless debugging</b> in Developer options and let Shizuku start itself.</li>
       <li>On older Android, connect the phone to a computer once and run the command Shizuku shows, or the one on the Phone control card.</li></ol>`},
-    {title: 'Grant Cellar permission', html: () => `
+    {title: 'Grant Phone Server permission', html: () => `
       <p>Open <b>Phone control → Shizuku</b>. When the card says <b>Permission needed</b>, press <b>Grant permission</b> and approve Shizuku's dialog.</p>
       <p>If the card says <b>Stopped</b>, press <b>Open Shizuku</b>, start the service, then return and press <b>Check again</b>.</p>`},
     {title: 'What it unlocks (and the fallback)', html: () => `
       <ul><li><b>App use</b>: real force-stop and standby limits.</li>
       <li><b>Power profiles</b>: Android battery saver, brightness and fixed performance.</li>
       <li><b>Updates</b>: silent APK installs, without the system confirmation dialog.</li></ul>
-      <p>Without Shizuku, Cellar still serves, installs updates through Android's installer and falls back to normal app APIs. The dashboard marks the privileged part as pending instead of reporting success.</p>`},
+      <p>Without Shizuku, Phone Server still serves, installs updates through Android's installer and falls back to normal app APIs. The dashboard marks the privileged part as pending instead of reporting success.</p>`},
     {title: 'Keep it working', html: () => `
       <ul><li>Shizuku stops after a reboot unless Wireless debugging can restart it. Open it once after a restart.</li>
       <li>If you revoke the permission, the card returns to <b>Permission needed</b>; grant it again.</li>
@@ -3724,7 +3724,7 @@ const GUIDES = {
       <li>Press <b>Save full backup…</b> and choose a folder. Android's picker is used, so the file can go to internal storage, an SD card or a cloud folder.</li>
       <li>Watch the percentage. Large module libraries take longer; keep the app in the foreground.</li></ol>`},
     {title: 'Restore it', html: () => `
-      <ol><li>On the new or repaired phone, install Cellar and open <b>Settings → Backup &amp; restore</b>.</li>
+      <ol><li>On the new or repaired phone, install Phone Server and open <b>Settings → Backup &amp; restore</b>.</li>
       <li>Press <b>Restore from a file…</b> and pick the backup.</li>
       <li>Missing modules are installed, their data is written back and the server restarts. You do not register the phone again.</li></ol>
       <p>Test a restore on a spare phone before relying on the backup for a real move.</p>`},
@@ -3755,11 +3755,11 @@ const GUIDES = {
       <p>The leader is shown on the Cluster page and in the dock strip; the label updates when leadership moves.</p>`},
     {title: 'Only one active copy (optional)', html: () => `
       <p>By default a follower keeps its copy of an HA app running and is only promoted after a failover. Turn on <b>Only one active copy</b> if two copies answering at once is a problem: every follower then stops its copy, so only the leader serves the app.</p>
-      <p>Cellar remembers which apps it stopped this way. It starts them again when the phone becomes the leader, when you turn single-active off, or when the phone leaves the cluster, so an app is never left stopped for good.</p>
+      <p>Phone Server remembers which apps it stopped this way. It starts them again when the phone becomes the leader, when you turn single-active off, or when the phone leaves the cluster, so an app is never left stopped for good.</p>
       <p>The trade-off is a short outage during failover: the next phone has to start the app.</p>`},
     {title: 'Test a failover', html: () => `
       <ol><li>Confirm one phone is the leader.</li>
-      <li>Stop Cellar on that phone, or turn the phone off.</li>
+      <li>Stop Phone Server on that phone, or turn the phone off.</li>
       <li>Wait for the timeout. Another online phone becomes the leader.</li>
       <li>Start the first phone again. It rejoins as a follower; there should never be two leaders.</li></ol>`},
     {title: 'Limits', html: () => `
@@ -3769,7 +3769,7 @@ const GUIDES = {
   ]},
   notify: {get title() { return typeof tx === 'function' ? tx('guide.notify.title', 'Send notifications to your phone') : 'Send notifications to your phone'; }, steps: [
     {get title() { return typeof tx === 'function' ? tx('guide.notify.step1.title', 'What you need') : 'What you need'; }, html: () => `
-      <p>${tx('guide.notify.step1.text', 'An ntfy app on your phone (Android or iOS) or a Telegram account, and Cellar reachable at home or over Tailscale. Nothing else: both services are free for personal use and the phone talks to them directly.')}</p>`},
+      <p>${tx('guide.notify.step1.text', 'An ntfy app on your phone (Android or iOS) or a Telegram account, and Phone Server reachable at home or over Tailscale. Nothing else: both services are free for personal use and the phone talks to them directly.')}</p>`},
     {get title() { return typeof tx === 'function' ? tx('guide.notify.step2.title', 'Connect ntfy') : 'Connect ntfy'; }, html: () => `
       <p>${tx('guide.notify.step2.text', 'Install ntfy, subscribe to a long random topic, then paste the server (https://ntfy.sh unless you host your own), the same topic and an access token if your server needs one. Save, then press Send test.')}</p>
       <p class="hint">${tx('guide.notify.step2.hint', 'Use a hard-to-guess topic: anyone who knows it can read it on a public server.')}</p>`},
@@ -3828,7 +3828,7 @@ const GUIDES = {
   ]},
   'encrypted-dns': {title: 'Serve DNS over HTTPS and TLS', steps: [
     {title: 'What you get', html: () => `
-      <p>AdGuard Home can answer DNS over HTTPS (DoH) and DNS over TLS (DoT), and serve its admin page over HTTPS. Cellar reuses the certificate Tailscale issues for the phone's <span class="mono">.ts.net</span> name, so no separate domain or certificate is needed.</p>
+      <p>AdGuard Home can answer DNS over HTTPS (DoH) and DNS over TLS (DoT), and serve its admin page over HTTPS. Phone Server reuses the certificate Tailscale issues for the phone's <span class="mono">.ts.net</span> name, so no separate domain or certificate is needed.</p>
       <p>Inside the phone: HTTPS and DoH on <span class="mono">8443</span>, DoT on <span class="mono">8854</span>. Plain DNS on <span class="mono">1053</span> keeps working.</p>`},
     {title: 'Before you start', html: () => `
       <ul><li>AdGuard Home is installed and running.</li>
@@ -3866,7 +3866,7 @@ const GUIDES = {
       <li>Copy the command and keep only the long part after <span class="mono">--token</span>. It starts with <span class="mono">eyJ</span>.</li>
       <li>Leave the page open; you'll come back to add hostnames.</li></ol>
       <p class="hint">The token works like a password for the tunnel. If it leaks, open the tunnel in Cloudflare and refresh its token.</p>`},
-    {title: 'Turn it on in Cellar', img: 'tunnel-on.png', html: () => `
+    {title: 'Turn it on in Phone Server', img: 'tunnel-on.png', html: () => `
       <p>In <b>Modules</b>, switch on <b>Cloudflare Tunnel</b>, paste the token and click <b>Turn on</b>.</p>
       <p>Within a few seconds the module shows <b>running</b>, and in Cloudflare the connector appears and the tunnel turns <b>Healthy</b>. Click <b>Next</b> there.</p>`},
     {title: 'Publish an app', html: () => `
@@ -3884,19 +3884,19 @@ const GUIDES = {
     {title: 'What you get', html: () => `
       <p>Tailscale puts the phone on your private network (your <b>tailnet</b>). From your laptop or other phone you can open every app at <span class="mono">http://phone:&lt;port&gt;</span> and SSH to <span class="mono">phone</span>, from anywhere, without publishing anything on the internet.</p>
       <ul><li>No port forwarding; works on mobile data and behind CGNAT.</li>
-      <li>Cellar runs Tailscale in userspace mode: it needs no root and doesn't take the phone's VPN slot, so other VPN apps keep working.</li>
+      <li>Phone Server runs Tailscale in userspace mode: it needs no root and doesn't take the phone's VPN slot, so other VPN apps keep working.</li>
       <li>The free Personal plan is enough.</li></ul>`},
     {title: 'Install Tailscale on your other devices', html: () => `
       <ol><li>Create an account at ${ext('https://login.tailscale.com/start', 'tailscale.com')} (Google, Microsoft, GitHub or Apple login).</li>
       <li>Install ${ext('https://tailscale.com/download', 'Tailscale')} on the computers and phones you'll connect <i>from</i>, and sign in with the same account.</li></ol>
-      <p class="hint">You don't need the Tailscale app on the Cellar phone; Cellar brings its own.</p>`},
+      <p class="hint">You don't need the Tailscale app on the Phone Server phone; Phone Server brings its own.</p>`},
     {title: 'Choose how the phone logs in', html: () => `
-      <p><b>Log-in link (easiest):</b> leave the auth key empty. Cellar shows a <b>Log in to Tailscale</b> button; open it, sign in and click <b>Connect</b>.</p>
+      <p><b>Log-in link (easiest):</b> leave the auth key empty. Phone Server shows a <b>Log in to Tailscale</b> button; open it, sign in and click <b>Connect</b>.</p>
       <p><b>Auth key (no clicking, good for rebuilding the phone):</b></p>
       <ol><li>In the ${ext('https://login.tailscale.com/admin/settings/keys', 'admin console, Settings → Keys')}, click <b>Generate auth key</b>.</li>
       <li>Leave <b>Reusable</b> and <b>Ephemeral</b> off. Turn on <b>Pre-approved</b> if your tailnet requires device approval.</li>
       <li>Copy the key (<span class="mono">tskey-auth-…</span>). It is only shown once.</li></ol>`},
-    {title: 'Turn it on in Cellar', img: 'tailscale-settings.png', html: () => `
+    {title: 'Turn it on in Phone Server', img: 'tailscale-settings.png', html: () => `
       <p>In <b>Modules</b>, switch on <b>Tailscale</b>. Pick a device name (it becomes the phone's address), paste the auth key or leave it empty, and click <b>Turn on</b>. Other options can wait; you can change them any time under <b>Settings</b>.</p>`},
     {title: 'Log in', img: 'tailscale-login.png', html: () => `
       <p>Without an auth key, the card shows <b>Log in to Tailscale</b>. Open it, sign in, and click <b>Connect</b>. A few seconds later the card shows <b>Connected</b> with the phone's <span class="mono">100.x.y.z</span> address and its name.</p>
@@ -3918,7 +3918,7 @@ const GUIDES = {
     {title: 'Create the admin account', html: () => `<p>Click <b>Open</b> on the Gitea card. The first account you register becomes the administrator, so pick a strong password.</p>`},
     {title: 'Push your first repository', html: () => `<p>Create a repository in the web page, then from a computer on the same network:</p><pre class="mono">git remote add origin http://${esc(lanIp())}:13000/phone-server/REPO.git
 git push -u origin main</pre>`},
-    {title: 'Keep it updated', html: () => `<p>Gitea comes from Alpine, so it updates with Cellar and from <b>Modules</b> like every other app. Its data stays in <span class="mono">/var/lib/homedroid-gitea</span>.</p>`}
+    {title: 'Keep it updated', html: () => `<p>Gitea comes from Alpine, so it updates with Phone Server and from <b>Modules</b> like every other app. Its data stays in <span class="mono">/var/lib/homedroid-gitea</span>.</p>`}
   ]},
   adguard: {title: 'Block ads with AdGuard Home', steps: [
     {title: 'How it works', html: () => `
@@ -3933,7 +3933,7 @@ git push -u origin main</pre>`},
       <ol><li>Turn on the <b>Tailscale</b> module and connect the phone.</li>
       <li>In the ${ext('https://login.tailscale.com/admin/dns', 'Tailscale admin console, DNS')}, under <b>Nameservers</b> choose <b>Add nameserver → Custom</b> and enter the phone's Tailscale address${tsIp() ? `: <span class="mono">${esc(tsIp())}</span>` : ' (100.x.y.z, shown on the Tailscale card)'}.</li>
       <li>Turn on <b>Override DNS servers</b>.</li></ol>
-      <p>Every device with Tailscale on now blocks ads. Cellar's Tailscale passes port 53 on to AdGuard Home's 1053, so nothing else needs a port. The query log shows these devices as <span class="mono">127.0.0.1</span>.</p>`},
+      <p>Every device with Tailscale on now blocks ads. Phone Server's Tailscale passes port 53 on to AdGuard Home's 1053, so nothing else needs a port. The query log shows these devices as <span class="mono">127.0.0.1</span>.</p>`},
     {title: 'Your whole home network', html: () => `
       <p>This needs a router that can send DNS to another server <b>and port</b>. Most ISP routers only take an address, which always means port 53 and won't work.</p>
       <ul><li><b>OpenWrt</b> or anything with dnsmasq: <span class="mono">server=${esc(lanIp())}#1053</span> and <span class="mono">no-resolv</span>.</li>
@@ -3951,7 +3951,7 @@ git push -u origin main</pre>`},
       <p>Vaultwarden listens on loopback (<span class="mono">127.0.0.1:8000</span>) so passwords and admin logins never travel over unencrypted LAN HTTP. Bitwarden Web Vault (<span class="mono">2026.10.1</span>) and all Bitwarden apps strictly require <span class="mono">https://</span> — even <span class="mono">http://localhost:8000</span> is rejected with <i>Insecure URL not allowed</i>.</p>
       <ul><li><b>Option A — Cloudflare Tunnel (recommended):</b> persistent, trusted <span class="mono">https://vault.example.com</span> for Bitwarden mobile, desktop, browser extensions and web vault anywhere.</li>
       <li><b>Option B — Tailscale Serve (private, no domain needed):</b> private tailnet <span class="mono">https://</span> address.</li>
-      <li><b>Option C — Loopback HTTPS test with Cellar’s Caddy (disposable test credentials only):</b> over SSH or ADB (not the default HTTP web terminal), run:<pre class="mono">caddy reverse-proxy --from https://127.0.0.1:8443 --to http://127.0.0.1:8000 --internal-certs --disable-redirects</pre>then forward via SSH (<span class="mono">ssh -L 8443:127.0.0.1:8443 -p ${sshPort()} ${esc(lanIp())}</span>) or <span class="mono">adb forward tcp:8443 tcp:8443</span> and open <span class="mono">https://127.0.0.1:8443</span>. Never accept an unverified LAN certificate warning for real passwords (verify Caddy’s root CA first or use Option A / B; mobile apps need Option A or B).</li></ul>`},
+      <li><b>Option C — Loopback HTTPS test with Phone Server’s Caddy (disposable test credentials only):</b> over SSH or ADB (not the default HTTP web terminal), run:<pre class="mono">caddy reverse-proxy --from https://127.0.0.1:8443 --to http://127.0.0.1:8000 --internal-certs --disable-redirects</pre>then forward via SSH (<span class="mono">ssh -L 8443:127.0.0.1:8443 -p ${sshPort()} ${esc(lanIp())}</span>) or <span class="mono">adb forward tcp:8443 tcp:8443</span> and open <span class="mono">https://127.0.0.1:8443</span>. Never accept an unverified LAN certificate warning for real passwords (verify Caddy’s root CA first or use Option A / B; mobile apps need Option A or B).</li></ul>`},
     {title: 'Option A: HTTPS with Cloudflare Tunnel', html: () => `
       <p>This gives official Bitwarden apps on iOS, Android, desktop and browsers a trusted certificate without self-signed warnings:</p>
       <ol><li>Set up and turn on <b>Cloudflare Tunnel</b> in <b>Modules</b> (see its setup guide).</li>
@@ -3964,7 +3964,7 @@ git push -u origin main</pre>`},
       <li>In the ${ext('https://login.tailscale.com/admin/dns', 'Tailscale admin console, DNS')}, enable both <b>MagicDNS</b> and <b>HTTPS Certificates</b>.</li>
       <li>Over SSH or terminal, expose loopback port 8000 over HTTPS:<pre class="mono">tailscale serve --bg --https=8443 http://127.0.0.1:8000</pre></li></ol>
       <p>Your vault is now at <span class="mono">https://${esc(tsDns() || 'phone.<tailnet>.ts.net')}:8443</span> for devices on your tailnet.</p>
-      <p class="hint">When Tailscale's <i>HTTPS address for this dashboard</i> is <b>Off</b> or <b>Tailnet</b>, Cellar runs <span class="mono">serve reset</span> / <span class="mono">funnel reset</span> on server restarts or app installs and restores only the dashboard route, clearing port <span class="mono">8443</span>. After a restart, re-run <span class="mono">tailscale serve --bg --https=8443 http://127.0.0.1:8000</span> (do not run a reset command), or use Cloudflare Tunnel for persistent HTTPS.</p>`},
+      <p class="hint">When Tailscale's <i>HTTPS address for this dashboard</i> is <b>Off</b> or <b>Tailnet</b>, Phone Server runs <span class="mono">serve reset</span> / <span class="mono">funnel reset</span> on server restarts or app installs and restores only the dashboard route, clearing port <span class="mono">8443</span>. After a restart, re-run <span class="mono">tailscale serve --bg --https=8443 http://127.0.0.1:8000</span> (do not run a reset command), or use Cloudflare Tunnel for persistent HTTPS.</p>`},
     {title: 'Create your account and lock down signups', html: () => `
       <ol><li>Open your private (or Access-protected) <span class="mono">https://...</span> Vaultwarden URL and click <b>Create account</b> with a strong master password.</li>
       <li>Connect over <b>SSH</b> (<span class="mono">ssh -p ${sshPort()} ${esc(lanIp())}</span>, then <span class="mono">alpine</span>), <b>ADB</b>, or an <b>HTTPS dashboard</b> — avoid the default <span class="mono">http://</span> web terminal, because <span class="mono">ws://</span> sends terminal output over the LAN unencrypted — and read your initial admin token:<pre class="mono">cat /var/lib/vaultwarden/.admin-token</pre></li>
@@ -3979,7 +3979,7 @@ git push -u origin main</pre>`},
     {title: 'Backups and good to know', html: () => `
       <ul><li>All vault data lives in <span class="mono">/var/lib/vaultwarden</span> inside Alpine (<span class="mono">db.sqlite3</span>, <span class="mono">rsa_key.pem</span>, <span class="mono">attachments</span>, <span class="mono">config.json</span>). Use <b>Tools → Export vault</b> (password-protected JSON) regularly and keep a copy off the phone.</li>
       <li>No email server is configured by default, so password hints and email verification stay off unless you add SMTP settings in <span class="mono">/admin</span>.</li>
-      <li>Remember your master password: neither Vaultwarden nor Cellar can reset it without losing your encrypted vault.</li>
+      <li>Remember your master password: neither Vaultwarden nor Phone Server can reset it without losing your encrypted vault.</li>
       <li>Once you have saved the initial admin token safely, delete <span class="mono">/var/lib/vaultwarden/.admin-token</span> inside <span class="mono">alpine</span> (<span class="mono">rm -f /var/lib/vaultwarden/.admin-token</span>). More in ${ext('https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/docs/guides/vaultwarden.md', 'the Vaultwarden guide')}.</li></ul>`},
   ]},
 };
@@ -4748,7 +4748,7 @@ function memberCard(m) {
       <div class="grow"><div class="title ellipsis">${esc(m.name)}</div>
         <span class="badge ${h.state}">${h.label}</span></div></div>
       <button class="btn ghost sm danger" data-act="removeNode" data-id="${esc(m.id)}" data-name="${esc(m.name)}">${icon('trash')}</button></div>
-    <div class="hint">${esc(m.model)} · <span class="mono">${esc(m.address || 'address unknown')}</span>${s ? ` · Cellar ${esc(s.version)}` : ''}</div>
+    <div class="hint">${esc(m.model)} · <span class="mono">${esc(m.address || 'address unknown')}</span>${s ? ` · Phone Server ${esc(s.version)}` : ''}</div>
     <div class="hint mono">${h.since}</div>
     <div class="hint mono">RTT: ${rttDisplay} · Last seen: ${lastSeenDisplay}</div>
     ${stats}
@@ -4793,10 +4793,10 @@ async function renderCluster() {
     <span class="badge ${state}">${dt('ha.cluster.' + state, state === 'ok' ? 'Healthy' : state === 'warn' ? 'At risk' : 'No majority')}</span></div>`);
   setHTML($('#clSelf'), `<div class="row" style="flex-wrap:wrap;gap:6px 14px">
       <div class="grow"><div class="ipcam-title">${esc(self.name)}</div>
-        <div class="hint">${esc(self.model)} · Cellar ${esc(self.version)} · ${self.ips.map(ip => `<span class="mono">${esc(ip)}</span>`).join(', ') || 'no network'} · certificate <span class="mono">${esc(self.fingerprint)}…</span></div></div>
+        <div class="hint">${esc(self.model)} · Phone Server ${esc(self.version)} · ${self.ips.map(ip => `<span class="mono">${esc(ip)}</span>`).join(', ') || 'no network'} · certificate <span class="mono">${esc(self.fingerprint)}…</span></div></div>
       <button class="btn sm" data-act="renameNode">${icon('edit')}Rename</button></div>`);
   setHTML($('#clMembers'), c.members.map(memberCard).join('') || `<div class="card empty" style="grid-column:1/-1">${icon('cluster')}
-      <div>No other phones yet. Install Cellar on another phone on this network and add it here.</div>
+      <div>No other phones yet. Install Phone Server on another phone on this network and add it here.</div>
       <div style="margin-top:12px"><button class="btn primary" data-act="addPhone">${icon('plus')}Add a phone</button></div></div>`);
   $('#clLeave').classList.toggle('hidden', !c.members.length);
   await renderPlacement(c);
@@ -4973,7 +4973,7 @@ function addPhone() {
   const dlg = $('#modal'), form = $('#modalForm');
   form.innerHTML = `<div class="dlg-head"><h3 id="modalTitle">Add a phone</h3></div>
     <div class="dlg-body">
-      <div class="hint">On the other phone, install Cellar and start its server. Keep both phones on the same network (or the same tailnet).</div>
+      <div class="hint">On the other phone, install Phone Server and start its server. Keep both phones on the same network (or the same tailnet).</div>
       <div class="found" id="foundList"></div>
       <label class="field">Or enter its address<input name="value" placeholder="192.168.1.20" autocomplete="off" spellcheck="false"></label>
       <div class="notice">${icon('alert')}<span>Phones in a cluster fully control each other. Anyone who can log in to one phone's dashboard can manage all of them, so give every phone a strong password.</span></div>
@@ -4983,7 +4983,7 @@ function addPhone() {
     const list = (cluster?.discovered || []).filter(f => !f.member);
     setHTML($('#foundList'), list.map(f => `<button type="button" data-act="pairFound" data-address="${esc(f.address.includes(':') ? `[${f.address}]` : f.address)}:${f.port}">
         <span class="ficon">${icon('cluster')}</span><span class="grow"><b>${esc(f.name)}</b><br><span class="hint mono">${esc(f.address)}</span></span>${icon('plus')}</button>`).join('')
-      || `<div class="row hint">${cluster?.discovering ? '<span class="spinner"></span>Looking for phones on this network…' : 'No other phones found automatically. Enter the address shown in its Cellar app.'}</div>`);
+      || `<div class="row hint">${cluster?.discovering ? '<span class="spinner"></span>Looking for phones on this network…' : 'No other phones found automatically. Enter the address shown in its Phone Server app.'}</div>`);
   };
   draw();
   const timer = setInterval(() => loadCluster().then(draw), 2500);
@@ -5173,7 +5173,7 @@ async function renderAi() {
     ? `<div class="notice">${icon('alert')}<span>Models can't run on this phone's CPU in this build. Connect a cloud service below; everything else works.</span></div>`
     : !s.runtimeInstalled
       ? `<div class="notice info wrap">${icon('download')}<span>Install llama.cpp to run models on this phone, on its GPU where it can (a ${bytes(s.runtimeBytes)} download).</span><button class="btn primary sm" data-act="aiRuntime">Install</button>${fromFile}</div>`
-      : `${s.runtimeOutdated ? `<div class="notice info wrap" style="margin-bottom:10px">${icon('sparkle')}<span>This Cellar version comes with a newer llama.cpp.</span><button class="btn primary sm" data-act="aiRuntime">Update</button>${fromFile}</div>` : ''}
+      : `${s.runtimeOutdated ? `<div class="notice info wrap" style="margin-bottom:10px">${icon('sparkle')}<span>This Phone Server version comes with a newer llama.cpp.</span><button class="btn primary sm" data-act="aiRuntime">Update</button>${fromFile}</div>` : ''}
         <div class="row" style="flex-wrap:wrap"><span class="badge ${st[0]}">${esc(st[1])}</span><span class="hint grow">${s.localModel ? esc(s.localModel) : ''} · runs on ${esc(where)} · ${s.effectiveThreads} threads · ${Math.round(s.ramTotalMb / 1024)} GB RAM</span>
         <button class="btn ghost sm" data-act="aiBenchmark" ${s.localModel ? '' : 'disabled'}>${icon('pulse')}Benchmark</button>
         <button class="btn ghost sm" data-act="logs" data-svc="ai-llama" data-name="AI model">${icon('logs')}Logs</button></div>
@@ -6013,7 +6013,7 @@ const systemDark = matchMedia('(prefers-color-scheme: dark)');
 function cachedPrefs() { let raw = null; try { raw = JSON.parse(stored(PREFS_KEY)); } catch (e) {} return migratePrefs(raw, stored('theme')); }
 let prefs = cachedPrefs();
 let prefsRemote = null, prefsTimer = 0, prefsWarned = false; // prefsRemote: null = not asked yet, false = older phone (cache only)
-const dashTitle = () => prefs.nav.title || 'Cellar';
+const dashTitle = () => prefs.nav.title || 'Phone Server';
 const nodeLabel = (id, name) => prefs.nav.names[id || 'self'] || name;
 const getPref = path => path.split('.').reduce((o, k) => o?.[k], prefs);
 function setPref(path, value) {
@@ -6164,7 +6164,7 @@ async function refreshDockStrip() {
   else if (failed.length || u.checkError) { dot = 'backoff'; label = failed.length ? `${failed.length} update check${failed.length === 1 ? '' : 's'} failed` : 'Update check failed'; }
   else if (u.available || outdated.length) {
     dot = 'blink';
-    const self = u.available && u.latest ? `Cellar ${u.latest.version}` : '';
+    const self = u.available && u.latest ? `Phone Server ${u.latest.version}` : '';
     const mods = outdated.length ? `${outdated.length} module${outdated.length === 1 ? '' : 's'}` : '';
     label = 'Update available: ' + [self, mods].filter(Boolean).join(' + ');
   }
@@ -6349,10 +6349,10 @@ function custTheme() {
 function custFonts() {
   const f = prefs.font, FN = {system: 'System', humanist: 'Humanist', geometric: 'Geometric', rounded: 'Rounded', serif: 'Classic serif', mono: 'Monospace', custom: 'Custom…'};
   const fam = (key, list, label, extra = {}) => {
-    const sample = f[key] === 'custom' ? '' : `<div class="fontprev" ${key === 'ui' ? `data-font-ui="${f.ui}" style="font-family:var(--font-sans)"` : key === 'head' ? `data-font-ui="${f.head === 'inherit' ? f.ui : f.head}" style="font-family:var(--font-sans);font-weight:var(--hw)"` : `style="font-family:var(--font-mono)"`}>Cellar runs your home server. 0123456789</div>`;
+    const sample = f[key] === 'custom' ? '' : `<div class="fontprev" ${key === 'ui' ? `data-font-ui="${f.ui}" style="font-family:var(--font-sans)"` : key === 'head' ? `data-font-ui="${f.head === 'inherit' ? f.ui : f.head}" style="font-family:var(--font-sans);font-weight:var(--hw)"` : `style="font-family:var(--font-mono)"`}>Phone Server runs your home server. 0123456789</div>`;
     const customName = f[key + 'Custom'];
     return `<div class="sec"><h4>${label}</h4>${sel('font.' + key, list.map(v => [v, extra[v] || FN[v]]), label)}
-      ${f[key] === 'custom' ? `<label class="field">Installed font name<input data-pref="font.${key}Custom" value="${esc(customName)}" placeholder="e.g. Inter, Fira Sans, Cascadia Code" spellcheck="false" autocomplete="off"><span class="hint">Used if it is installed on this device; otherwise the system font shows.</span></label><div class="fontprev" style="font-family:${customName ? `&quot;${esc(customName)}&quot;, ` : ''}var(--ff-${key === 'mono' ? 'mono' : 'system'})">Cellar runs your home server. 0123456789</div>` : sample}</div>`;
+      ${f[key] === 'custom' ? `<label class="field">Installed font name<input data-pref="font.${key}Custom" value="${esc(customName)}" placeholder="e.g. Inter, Fira Sans, Cascadia Code" spellcheck="false" autocomplete="off"><span class="hint">Used if it is installed on this device; otherwise the system font shows.</span></label><div class="fontprev" style="font-family:${customName ? `&quot;${esc(customName)}&quot;, ` : ''}var(--ff-${key === 'mono' ? 'mono' : 'system'})">Phone Server runs your home server. 0123456789</div>` : sample}</div>`;
   };
   return `${fam('ui', FONT_UI, 'Interface font')}${fam('head', FONT_HEAD, 'Heading font', {inherit: 'Same as interface'})}${fam('mono', FONT_MONO, 'Code and terminal font', {jetbrains: 'JetBrains Mono (bundled)', system: 'System monospace'})}
   <div class="sec"><h4>Text</h4>
@@ -6388,7 +6388,7 @@ function custNav() {
     <button type="button" class="btn ghost sm icon" data-act="navHide" data-id="${id}" aria-label="${n.hidden.includes(id) ? 'Show' : 'Hide'} ${esc(label(id))}" title="${locked(id) ? 'Always shown' : 'Hide from the menu'}" ${locked(id) ? 'disabled' : ''}>${icon(n.hidden.includes(id) ? 'eyeoff' : 'eye')}</button></div>`;
   const names = [['self', cluster?.self?.name || 'This phone'], ...(cluster?.members || []).map(m => [m.id, m.name])];
   return `<div class="sec"><h4>Names</h4>
-    <label class="field">Dashboard title<input data-pref="nav.title" value="${esc(n.title)}" maxlength="40" placeholder="Cellar" autocomplete="off"></label>
+    <label class="field">Dashboard title<input data-pref="nav.title" value="${esc(n.title)}" maxlength="40" placeholder="Phone Server" autocomplete="off"></label>
     ${names.map(([id, name]) => `<label class="field">Display name for ${esc(name)}<input data-navname="${esc(id)}" value="${esc(n.names[id] || '')}" maxlength="40" placeholder="${esc(name)}" autocomplete="off"></label>`).join('')}</div>
   <div class="sec"><h4>Menu items</h4><div class="hint">Reorder within a group, pin favourites to the top, or hide pages you do not use. Hidden pages stay reachable with Ctrl+K.</div>
     ${groups.map(g => `<div class="hint" style="margin-top:6px;font-weight:600">${esc(pages.find(p => p.group === g).groupLabel)}</div>${members.get(g).map((id, i, a) => row(id, g, i, a.length)).join('')}`).join('')}
@@ -6490,7 +6490,7 @@ function paintVitals(el, d) {
   const s = d.status, mt = s.metrics, ram = 100 * (1 - s.ramFreeMb / s.ramTotalMb), disk = 100 * (1 - s.storageFreeMb / s.storageTotalMb);
   const hot = s.hot || ['hot', 'throttling', 'critical'].includes(mt.thermal), temp = mt.cpuTemp ?? s.batteryTemp;
   const tiles = [
-    stat('cpu', 'CPU load', `${mt.cpu.toFixed(mt.cpu < 10 ? 1 : 0)}<small>%</small>`, `Cellar's servers · ${mt.cores} cores`, 0, '', spark([hist.cpu], 10)),
+    stat('cpu', 'CPU load', `${mt.cpu.toFixed(mt.cpu < 10 ? 1 : 0)}<small>%</small>`, `Phone Server's servers · ${mt.cores} cores`, 0, '', spark([hist.cpu], 10)),
     stat('temp', 'Temperature', formatTemp(temp, prefs.units.temp),
       `${mt.cpuTemp != null ? `CPU · battery ${formatTemp(s.batteryTemp, prefs.units.temp).replace(/<[^>]+>/g, '')}` : 'Battery'} · ${hot ? `<b style="color:var(--bad)">${esc(mt.thermal === 'normal' ? 'too hot' : mt.thermal)}</b>` : esc(mt.thermal)}`,
       Math.min(100, Math.max(0, (temp - 20) * 2.5)), hot ? 'bad' : temp >= 40 ? 'warn' : 'ok'),
@@ -6731,7 +6731,7 @@ $('#custFile').onchange = async e => {
   try {
     if (file.size > PREFS_MAX_BYTES) throw new Error('That file is too large');
     prefs = migratePrefs(JSON.parse(await file.text())); savePrefs(); renderDash(true); toast('Customization imported');
-  } catch (err) { toast('Could not import: ' + (err.message || 'not a Cellar customization file'), true); }
+  } catch (err) { toast('Could not import: ' + (err.message || 'not a Phone Server customization file'), true); }
 };
 const newId = name => slug(name, 'dash') + '-' + Date.now().toString(36).slice(-4);
 Object.assign(ACT, {
@@ -7026,7 +7026,7 @@ const hookUrl = (origin, path) => origin + path;
 function ghActionsYaml(d, origin) {
   const upload = d.source === 'upload';
   const url = hookUrl(origin, upload ? d.hooks.artifact : d.hooks.deploy) + '?wait=1';
-  return `name: Deploy to Cellar
+  return `name: Deploy to Phone Server
 on:
   push:
     branches: [${d.branch || 'main'}]
@@ -7036,12 +7036,12 @@ jobs:
     steps:
 ${upload ? `      - uses: actions/checkout@v4
       - run: zip -r site.zip . -x ".git/*"
-      - name: Upload to Cellar
+      - name: Upload to Phone Server
         run: |
           curl --fail-with-body -X POST "${url}" \\
             -H "Authorization: Bearer \${{ secrets.PHONE_SERVER_DEPLOY_TOKEN }}" \\
             -H "Content-Type: application/octet-stream" \\
-            --data-binary @site.zip` : `      - name: Trigger a deploy on Cellar
+            --data-binary @site.zip` : `      - name: Trigger a deploy on Phone Server
         run: |
           curl --fail-with-body -X POST "${url}" \\
             -H "Authorization: Bearer \${{ secrets.PHONE_SERVER_DEPLOY_TOKEN }}"`}
@@ -7057,7 +7057,7 @@ function mcpSnippets(url, token) {
     claude: `claude mcp add --transport http phone-server ${url} \\\n  --header "Authorization: Bearer ${t}"`,
     desktop: JSON.stringify({mcpServers: { 'phone-server': {command: 'npx', args: ['-y', 'mcp-remote', url, '--allow-http', '--header', 'Authorization: Bearer ${PHONE_SERVER_MCP_TOKEN}'], env: {PHONE_SERVER_MCP_TOKEN: t}}}}, null, 2),
     cursor: JSON.stringify({mcpServers: { 'phone-server': {url, headers: {Authorization: 'Bearer ' + t}}}}, null, 2),
-    vscode: JSON.stringify({inputs: [{type: 'promptString', id: 'phone-server-token', description: 'Cellar MCP token', password: true}], servers: { 'phone-server': {type: 'http', url, headers: {Authorization: 'Bearer ${input:phone-server-token}'}}}}, null, 2),
+    vscode: JSON.stringify({inputs: [{type: 'promptString', id: 'phone-server-token', description: 'Phone Server MCP token', password: true}], servers: { 'phone-server': {type: 'http', url, headers: {Authorization: 'Bearer ${input:phone-server-token}'}}}}, null, 2),
     opencode: JSON.stringify({$schema: 'https://opencode.ai/config.json', mcp: {phoneserver: {type: 'remote', url, enabled: true, headers: {Authorization: `Bearer ${t}`}}}}, null, 2),
   };
 }
@@ -8416,8 +8416,8 @@ function drawPair() {
   const p = mp.pair, el = $('#dkPair'); clearInterval(mp.timer);
   if (!p) { el.innerHTML = ''; return; }
   el.innerHTML = `<div class="card pad stack"><div class="paircode" aria-live="polite"><span class="pair-code big">${esc(fmtCode(p.code))}</span><span class="hint" id="dkCount"></span></div>
-    <p style="margin:0">On the computer, install <b>Cellar Desktop</b>, open a terminal and run:</p>${copyLine(pairCommand(dkHostPort(), p.code), 'Command copied')}
-    <div class="row" style="flex-wrap:wrap"><a class="btn" href="https://github.com/mecheri-abdellatif-dz/phone-server/releases" target="_blank" rel="noopener">${icon('download')}Download Cellar Desktop</a>
+    <p style="margin:0">On the computer, install <b>Phone Server Desktop</b>, open a terminal and run:</p>${copyLine(pairCommand(dkHostPort(), p.code), 'Command copied')}
+    <div class="row" style="flex-wrap:wrap"><a class="btn" href="https://github.com/mecheri-abdellatif-dz/phone-server/releases" target="_blank" rel="noopener">${icon('download')}Download Phone Server Desktop</a>
       <button class="btn ghost" data-act="dkPair">New code</button><button class="btn ghost" data-act="dkPairClose">Done</button></div>
     <div class="hint">The code works once and expires after 5 minutes. The computer connects to this address, so it must be able to reach the phone (same Wi-Fi, Tailscale, or a tunnel).</div></div>`;
   const tick = () => { const left = Math.max(0, Math.round((p.expires - Date.now()) / 1000)), c = $('#dkCount'); if (!c) return clearInterval(mp.timer);
@@ -8492,7 +8492,7 @@ function mpActionForm(a, path, depth = 0) {
     case 'open': return `<label class="field">URL, file or folder${mpIn(f('target'), a.target, 'https://example.com or C:\\Users\\me\\notes.txt')}<span class="hint">Opens with the computer’s default app.</span></label>`;
     case 'launch': return `<label class="field">Program${mpIn(f('path'), a.path, 'C:\\Program Files\\App\\app.exe or /usr/bin/firefox')}</label>
       <label class="field">Arguments, one per line<textarea rows="2" class="mono" data-input="mpField" data-list data-f="${f('args')}" spellcheck="false">${esc((a.args || []).join('\n'))}</textarea></label>`;
-    case 'command': return `${notice('', '<b>Runs on your computer.</b> Cellar Desktop refuses commands unless you turned on “Allow commands” in its settings. Only run commands you trust.')}
+    case 'command': return `${notice('', '<b>Runs on your computer.</b> Phone Server Desktop refuses commands unless you turned on “Allow commands” in its settings. Only run commands you trust.')}
       <label class="field">Command<textarea rows="3" class="mono" data-input="mpField" data-f="${f('command')}" spellcheck="false">${esc(a.command)}</textarea></label>
       <label class="check"><input type="checkbox" data-change="mpField" data-f="${f('shell')}" ${a.shell ? 'checked' : ''}><span>Run through the shell<br><span class="hint">Needed for pipes, redirects and built-in commands.</span></span></label>`;
     case 'mouse': return `<label class="field">Action${mpSel('Mouse action', f('action'), [['click', 'Click'], ['right_click', 'Right click'], ['move', 'Move the pointer'], ['scroll', 'Scroll']], a.action)}</label>
@@ -8893,7 +8893,7 @@ function repeaterName(raw) {
   const given = String(raw ?? '').trim();
   if (/^DIRECT-[A-Za-z0-9]{2}-.{1,21}$/.test(given) && given.length <= 32 && /^[\x20-\x7e]*$/.test(given)) return given;
   let tail = given.replace(/^DIRECT-/, '').replace(/[^\x20-\x7e]/g, '').trim().replace(/^[A-Za-z0-9]{2}-(?=.)/, '');
-  tail = (tail || 'Cellar').slice(0, 22).trim() || 'Cellar';
+  tail = (tail || 'Phone Server').slice(0, 22).trim() || 'Phone Server';
   return 'DIRECT-hd-' + tail;
 }
 const repeaterPassOk = p => /^[\x20-\x7e]{8,63}$/.test(String(p ?? ''));
@@ -9458,10 +9458,10 @@ function drawRepeater() {
 function rpHeadHtml(s) {
   const st = REPEATER_STATES[s.state] || {badge: '', label: s.state, tone: ''}, label = s.permission?.label || 'Nearby devices';
   const detail = {
-    needs_permission: `<b>Android needs your permission first.</b> A phone can only create a Wi-Fi network after you allow “${esc(label)}” (<span class="mono">${esc(s.permission?.name || '')}</span>) for Cellar. Cellar doesn’t use your location for this. The dashboard can’t ask for it: on the phone, open Cellar, go to <b>Settings → Wi-Fi repeater</b> and allow it, then turn the switch on here.`,
+    needs_permission: `<b>Android needs your permission first.</b> A phone can only create a Wi-Fi network after you allow “${esc(label)}” (<span class="mono">${esc(s.permission?.name || '')}</span>) for Phone Server. Phone Server doesn’t use your location for this. The dashboard can’t ask for it: on the phone, open Phone Server, go to <b>Settings → Wi-Fi repeater</b> and allow it, then turn the switch on here.`,
     unsupported: `<b>This phone can’t do it.</b> ${esc(s.message)} The repeater needs Wi-Fi Direct; there is nothing to set up on this phone.`,
     error: `<b>The network didn’t start.</b> ${esc(s.message)} Turn the switch off and on to try again.`,
-    waiting: `<b>Waiting to start again.</b> ${esc(s.message || 'Android closed the network.')} Cellar tries again every few seconds, then less often, up to once a minute.`,
+    waiting: `<b>Waiting to start again.</b> ${esc(s.message || 'Android closed the network.')} Phone Server tries again every few seconds, then less often, up to once a minute.`,
     starting: `<b>Starting.</b> ${esc(s.message || 'The phone is creating the network.')} This takes a few seconds.`,
   }[s.state];
   const c = s.concurrent;
@@ -9557,7 +9557,7 @@ Object.assign(ACT, {
       submit: async form => {
         const name = form.elements.name.value.trim(), pass = form.elements.passphrase.value;
         if (pass && !repeaterPassOk(pass)) throw new Error('The passphrase needs 8 to 63 letters, digits or symbols, with no accents.');
-        const body = {name: name || 'Cellar'}; if (pass && pass !== n.passphrase) body.passphrase = pass;
+        const body = {name: name || 'Phone Server'}; if (pass && pass !== n.passphrase) body.passphrase = pass;
         rp.s = await api('repeater', {method: 'POST', body}); toast('Saved'); refresh();
       }});
   },
@@ -9672,7 +9672,7 @@ async function renderBattery() {
     <div class="hint">${esc(s.exempt ? dt('phone.battery.exempt', 'Android will not optimise this app away.')
       : dt('phone.battery.notExempt', 'Android may stop the server to save battery, especially with the screen off.'))}</div></div>
     <button class="btn sm ${s.exempt ? '' : 'primary'}" data-act="batteryExempt">${esc(dt('phone.battery.allow', 'Allow background running'))}</button></div>
-  <div class="hint">${esc(dt('phone.battery.hint', 'On vivo, MIUI, ColorOS and similar skins also allow autostart and background activity for Cellar. Each button posts a notification on the phone; tap it to open that screen.'))}</div>
+  <div class="hint">${esc(dt('phone.battery.hint', 'On vivo, MIUI, ColorOS and similar skins also allow autostart and background activity for Phone Server. Each button posts a notification on the phone; tap it to open that screen.'))}</div>
   <div class="row wrap">${(s.screens || []).map(sc => `<button class="btn sm" data-act="batteryOpen" data-id="${esc(sc.id)}">${esc(sc.label)}</button>`).join('')}</div>`;
 }
 
@@ -9838,11 +9838,11 @@ async function renderShizuku() {
          <li>Silent APK updates, without Android's install confirmation.</li>
        </ul>`
     : state === 'permission'
-      ? `<div class="hint">Shizuku is running but Cellar has no permission yet. Tap <b>Grant permission</b>; Shizuku shows its own dialog, and this is the only permission Cellar asks it for.</div>`
+      ? `<div class="hint">Shizuku is running but Phone Server has no permission yet. Tap <b>Grant permission</b>; Shizuku shows its own dialog, and this is the only permission Phone Server asks it for.</div>`
       : state === 'stopped'
         ? `<div class="hint">Shizuku is installed but not running. Open it and start it; on Android 11+ it can start itself with Wireless debugging. If it asks for a computer, run this once from ADB:</div>
            <pre class="mono" style="margin:0;overflow:auto;white-space:pre-wrap">adb shell sh /storage/emulated/0/Android/data/moe.shizuku.privileged.api/start.sh</pre>`
-        : `<div class="hint">Install Shizuku, start it over Wireless debugging, grant Cellar permission, then come back and check again.</div>`;
+        : `<div class="hint">Install Shizuku, start it over Wireless debugging, grant Phone Server permission, then come back and check again.</div>`;
   const actions = [];
   if (state === 'missing') {
     actions.push(`<a class="btn primary" href="${esc(s.download)}" target="_blank" rel="noopener">${icon('download')}Get Shizuku</a>`);
@@ -9862,7 +9862,7 @@ async function renderShizuku() {
     ${body}
     ${s.error ? `<div class="notice wrap">${icon('alert')}<span>${esc(s.error)}</span></div>` : ''}
     <div class="row ipcam-actions">${actions.join('')}</div>
-    <div class="hint">Optional: without Shizuku, Cellar still works. Updates use Android's installer and app actions fall back to normal Android APIs.</div>
+    <div class="hint">Optional: without Shizuku, Phone Server still works. Updates use Android's installer and app actions fall back to normal Android APIs.</div>
   </div>`);
   box.querySelector('[data-shizuku="refresh"]')?.addEventListener('click', () => renderShizuku());
   box.querySelector('[data-shizuku="open"]')?.addEventListener('click', async (ev) => {
@@ -9918,7 +9918,7 @@ async function renderAdmin() {
       <div class="row" style="flex-wrap:wrap;gap:8px">
         <a class="btn primary" href="phoneserver://admin">${icon('shield')}${esc(dt('admin.activate', 'Activate on the phone'))}</a>
       </div>
-      <div class="hint">${esc(dt('admin.activateHint', 'On a computer, open the Cellar app on the phone → Settings → Device administrator. Activation only works from the phone itself.'))}</div>
+      <div class="hint">${esc(dt('admin.activateHint', 'On a computer, open the Phone Server app on the phone → Settings → Device administrator. Activation only works from the phone itself.'))}</div>
       <div class="hint">${esc(dt('admin.ownerHint', 'To make it the device owner (needed for some policies), the phone must be factory-reset with no accounts. Then run:'))}</div>
       <pre class="mono" style="margin:0;overflow:auto;white-space:pre-wrap">adb shell dpm set-device-owner dev.phoneserver/.PhoneAdminReceiver</pre>`;
   setHTML(box, `<div class="stack">
@@ -9929,7 +9929,7 @@ async function renderAdmin() {
     </div>
     ${s.owner ? `<div class="hint">${esc(s.ownerNote)}</div>` : ''}
     ${actions}
-    <div class="hint">${esc(dt('admin.stillWorks', 'Without an administrator, Cellar still works; these three actions are simply unavailable.'))}</div>
+    <div class="hint">${esc(dt('admin.stillWorks', 'Without an administrator, Phone Server still works; these three actions are simply unavailable.'))}</div>
   </div>`);
   $('#adminWipe')?.addEventListener('input', e => { const b = $('#adminWipeBtn'); if (b) b.disabled = e.target.value.trim() !== s.wipeConfirmation; });
   box.querySelectorAll('[data-admin]').forEach(b => b.onclick = () => adminAction(b.dataset.admin, s));
@@ -10037,7 +10037,7 @@ async function renderSettings() {
     settingsLoaded = true;
     renderConnections(data);
     setHTML($('#aboutBox'), `${authorSignature()}
-      <div class="hint">Cellar is open source. <a href="https://github.com/mecheri-abdellatif-dz/phone-server" target="_blank" rel="noopener">Source code and releases</a> · <a href="#updates">What's new</a></div>`);
+      <div class="hint">Phone Server is open source. <a href="https://github.com/mecheri-abdellatif-dz/phone-server" target="_blank" rel="noopener">Source code and releases</a> · <a href="#updates">What's new</a></div>`);
   } catch (e) { $('#settingsMessage').textContent = e.message; }
 }
 $('#settingsForm').onsubmit = async e => {
@@ -10138,7 +10138,7 @@ async function renderUpdate(refresh = false) {
   updateVersion ??= u.version;
   showUpdatePill(u);
   const lines = [`<div class="row" style="flex-wrap:wrap;gap:6px 14px">
-    <div class="grow"><div class="ipcam-title">${u.available ? `Cellar ${esc(l.version)} is available` : newer ? `You're running Cellar ${esc(u.version)}, newer than the latest release (${esc(l.version)})` : 'Cellar is up to date'}</div>
+    <div class="grow"><div class="ipcam-title">${u.available ? `Phone Server ${esc(l.version)} is available` : newer ? `You're running Phone Server ${esc(u.version)}, newer than the latest release (${esc(l.version)})` : 'Phone Server is up to date'}</div>
     <div class="hint">Installed: ${esc(u.version)}${l ? ` · Latest release: ${esc(l.version)}${l.published ? `, ${new Date(l.published).toLocaleDateString()}` : ''}` : ''}${u.checkedAt ? ` · Checked ${new Date(u.checkedAt * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}` : ''}</div></div>
     <button class="btn sm" data-act="updCheck" ${busy ? 'disabled' : ''}>${icon('sync')}Check now</button></div>`];
   if (u.checkError) lines.push(`<div class="notice">${icon('alert')}<span>${esc(u.checkError)}</span></div>`);
@@ -10148,7 +10148,7 @@ async function renderUpdate(refresh = false) {
   } else if (u.state === 'installing') {
     lines.push(`<div class="notice info"><span class="spinner"></span><span>Handing the update to Android…</span></div>`);
   } else if (u.state === 'confirm') {
-    lines.push(`<div class="notice info">${icon('alert')}<span><b>Confirm on the phone:</b> tap the “Cellar update ready” notification, then <b>Update</b>. This page reloads when the new version is running.</span></div>`);
+    lines.push(`<div class="notice info">${icon('alert')}<span><b>Confirm on the phone:</b> tap the “Phone Server update ready” notification, then <b>Update</b>. This page reloads when the new version is running.</span></div>`);
   } else if (u.state === 'ready') {
     lines.push(`<div class="notice info">${icon('download')}<span><b>Update downloaded.</b> Install it when you are ready, or from the phone notification.</span></div>`);
   } else if (u.state === 'failed') {
@@ -10193,7 +10193,7 @@ async function renderUpdate(refresh = false) {
       </form></details>`);
   }
   lines.push(`<div class="hint">${u.silent ? 'Updates install without a prompt on this phone.' : 'Android asks you to confirm each update on the phone.'}
-    ${u.allowed ? '' : ' The first time, Android also asks you to allow Cellar to install apps: turn on <b>Allow from this source</b>, then go back.'}
+    ${u.allowed ? '' : ' The first time, Android also asks you to allow Phone Server to install apps: turn on <b>Allow from this source</b>, then go back.'}
     The server restarts on the new version by itself; settings, apps and data are kept.</div>`);
   lines.unshift(`<div class="upd-badge ${u.available ? 'up' : 'ok'}"><span class="dot"></span>${u.available ? `Update available: ${esc(l.version)}` : newer ? `Newer build installed: ${esc(u.version)}` : 'Up to date'}</div>`);
   setHTML(box, lines.join(''));
@@ -10359,7 +10359,7 @@ $('#cameraStorage').onsubmit = async e => {
 async function renderCamera() {
   try {
     const state = await api('camera'); cameraState = state;
-    $('#cameraStatus').textContent = !state.armed ? (state.reason || 'IPCam is on but the camera service is not armed. Turn IPCam off and on, or open Cellar on the phone.')
+    $('#cameraStatus').textContent = !state.armed ? (state.reason || 'IPCam is on but the camera service is not armed. Turn IPCam off and on, or open Phone Server on the phone.')
       : state.error || (state.monitor?.recording ? 'Motion detected · saving video…' : state.monitor?.id ? 'Continuous monitoring active' : state.recording ? 'Recording video…' : state.busy ? 'Capturing…' : 'IPCam ready');
     const controls = state.cameras.map(c => {
       const disabled = !state.armed || state.busy || state.recording || !!state.monitor?.id;
@@ -10516,7 +10516,7 @@ async function renderWall() {
       const key = x.id || '';
       const cams = x.s?.cameras || [];
       const why = x.error ? (/enable/i.test(x.error) ? 'IPCam is off on this phone. Turn it on in its Modules.' : x.error)
-        : !x.s.armed ? 'Enable IPCam access in the Cellar app on this phone.' : !cams.length ? 'No cameras on this phone.' : '';
+        : !x.s.armed ? 'Enable IPCam access in the Phone Server app on this phone.' : !cams.length ? 'No cameras on this phone.' : '';
       return `<div class="card live" data-tile="${esc(key)}">
         <div class="job-head"><div class="grow ellipsis" style="font-weight:600">${esc(x.name)}</div>
           ${why ? '' : `<select data-wallcam aria-label="Camera">${cams.map(cam => `<option value="${esc(cam.id)}">${esc(cam.name)}</option>`).join('')}</select>`}</div>

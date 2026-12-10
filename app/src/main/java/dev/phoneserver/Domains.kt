@@ -75,7 +75,7 @@ object DomainsCore {
                 val port = o.optInt("port", 0)
                 // Not Caddy's own port, and not the dashboard's: Caddy is a loopback client, so the
                 // dashboard would trust a Cf-Connecting-Ip header the visitor sent.
-                if (port !in 1..65535 || port in setOf(8080, 8800, 8801)) fail("Enter the local port the service listens on (not 8080, 8800 or 8801, Cellar's own)")
+                if (port !in 1..65535 || port in setOf(8080, 8800, 8801)) fail("Enter the local port the service listens on (not 8080, 8800 or 8801, Phone Server's own)")
                 else Result.success(JSONObject().put("type", "port").put("port", port))
             }
             else -> fail("Unknown target type \"${type.take(20)}\"")
@@ -141,7 +141,7 @@ object DomainsCore {
      * in the order written: verification first, then the firewall, headers, longest path first.
      */
     fun caddyConfig(sites: List<Site>, firewall: String?, logFile: String, port: Int = 8080): String = buildString {
-        append("# Managed by Cellar; changes here are overwritten. Edit domains in the dashboard.\n\n")
+        append("# Managed by Phone Server; changes here are overwritten. Edit domains in the dashboard.\n\n")
         append("(homedroid-log) {\n\tlog {\n\t\toutput file ").append(quote(logFile)).append(" {\n")
         append("\t\t\troll_size 5MiB\n\t\t\troll_keep 3\n\t\t}\n\t\tformat json\n\t}\n}\n\n")
         if (firewall != null) append("(homedroid-firewall) {\n").append(firewall).append("}\n\n")
@@ -177,7 +177,7 @@ object DomainsCore {
     }
 
     private val TRUSTED = listOf(
-        "\t# Added by Cellar: the tunnel connects from this phone and names the visitor in a header.",
+        "\t# Added by Phone Server: the tunnel connects from this phone and names the visitor in a header.",
         "\tservers {",
         "\t\ttrusted_proxies static 127.0.0.1/8 ::1",
         "\t\tclient_ip_headers Cf-Connecting-Ip X-Forwarded-For",
@@ -237,7 +237,7 @@ object DomainsCore {
             globalEnd = i + TRUSTED.size + 1
         }
         if (lines.none { IMPORT_LINE.matches(code(it).trim()) }) {
-            lines.addAll(globalEnd + 1, listOf("", "# Sites managed by Cellar (Domains in the dashboard).", IMPORT))
+            lines.addAll(globalEnd + 1, listOf("", "# Sites managed by Phone Server (Domains in the dashboard).", IMPORT))
         }
         val open = lines.indexOfFirst { DEFAULT_SITE.matches(code(it).trim()) }
         if (open >= 0) {

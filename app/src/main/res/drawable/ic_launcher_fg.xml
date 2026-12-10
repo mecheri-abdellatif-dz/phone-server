@@ -1,22 +1,28 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- Cellar: the phone that keeps the home's cellar, from docs/logo/phone-server-mark.svg. -->
+    <!-- Phone Server: the phone that serves a home, from docs/logo/phone-server-mark.svg. -->
     <group android:scaleX="0.25" android:scaleY="0.25" android:translateX="22" android:translateY="22">
-        <path android:fillColor="#FF1B1410"
+        <path android:fillColor="#FF1B222C"
             android:pathData="M88,14 H168 A30,30 0 0 1 198,44 V212 A30,30 0 0 1 168,242 H88 A30,30 0 0 1 58,212 V44 A30,30 0 0 1 88,14 Z"/>
-        <path android:fillColor="#00000000" android:strokeColor="#FFE9B872" android:strokeWidth="6"
+        <path android:fillColor="#00000000" android:strokeColor="#FF5CE39B" android:strokeWidth="6"
             android:pathData="M88,14 H168 A30,30 0 0 1 198,44 V212 A30,30 0 0 1 168,242 H88 A30,30 0 0 1 58,212 V44 A30,30 0 0 1 88,14 Z"/>
-        <path android:fillColor="#FF120D09"
+        <path android:fillColor="#FF0B1015"
             android:pathData="M84,36 H172 A14,14 0 0 1 186,50 V206 A14,14 0 0 1 172,220 H84 A14,14 0 0 1 70,206 V50 A14,14 0 0 1 84,36 Z"/>
-        <path android:fillColor="#FF4A4034"
+        <path android:fillColor="#FF3A4454"
             android:pathData="M114.5,23 H141.5 A2.5,2.5 0 0 1 144,25.5 A2.5,2.5 0 0 1 141.5,28 H114.5 A2.5,2.5 0 0 1 112,25.5 A2.5,2.5 0 0 1 114.5,23 Z"/>
-        <path android:fillColor="#00000000" android:strokeColor="#FFE9B872" android:strokeWidth="9"
+        <path android:fillColor="#00000000" android:strokeColor="#FF5CE39B" android:strokeWidth="7"
             android:strokeLineCap="round"
-            android:pathData="M98,204 V154 A30,36 0 0 1 158,154 V204"/>
-        <path android:fillColor="#FFE9B872"
-            android:pathData="M110.5,151 H145.5 A4.5,4.5 0 0 1 150,155.5 A4.5,4.5 0 0 1 145.5,160 H110.5 A4.5,4.5 0 0 1 106,155.5 A4.5,4.5 0 0 1 110.5,151 Z M110.5,180 H145.5 A4.5,4.5 0 0 1 150,184.5 A4.5,4.5 0 0 1 145.5,189 H110.5 A4.5,4.5 0 0 1 106,184.5 A4.5,4.5 0 0 1 110.5,180 Z"/>
-        <path android:fillColor="#FF120D09"
-            android:pathData="M109.5,168 a4.5,4.5 0 1 0 9,0 a4.5,4.5 0 1 0 -9,0 M123.5,168 a4.5,4.5 0 1 0 9,0 a4.5,4.5 0 1 0 -9,0 M137.5,168 a4.5,4.5 0 1 0 9,0 a4.5,4.5 0 1 0 -9,0 Z"/>
+            android:pathData="M97.9,79.1 A32,32 0 0 1 158.1,79.1"/>
+        <path android:fillColor="#00000000" android:strokeColor="#FF5CE39B" android:strokeWidth="7"
+            android:strokeLineCap="round"
+            android:pathData="M110.15,83.5 A19,19 0 0 1 145.85,83.5"/>
+        <path android:fillColor="#00000000" android:strokeColor="#FF5CE39B" android:strokeWidth="10"
+            android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M86,128 L128,94 L170,128"/>
+        <path android:fillColor="#FF5CE39B"
+            android:pathData="M101,136 H155 A7,7 0 0 1 162,143 V159 A7,7 0 0 1 155,166 H101 A7,7 0 0 1 94,159 V143 A7,7 0 0 1 101,136 Z M101,172 H155 A7,7 0 0 1 162,179 V195 A7,7 0 0 1 155,202 H101 A7,7 0 0 1 94,195 V179 A7,7 0 0 1 101,172 Z"/>
+        <path android:fillColor="#FF0B1015"
+            android:pathData="M102,147 a4,4 0 1 0 8,0 a4,4 0 1 0 -8,0 M116,147 a4,4 0 1 0 8,0 a4,4 0 1 0 -8,0 M134.5,145 H151.5 A3,3 0 0 1 154.5,148 A3,3 0 0 1 151.5,151 H134.5 A3,3 0 0 1 131.5,148 A3,3 0 0 1 134.5,145 Z M102,183 a4,4 0 1 0 8,0 a4,4 0 1 0 -8,0 M116,183 a4,4 0 1 0 8,0 a4,4 0 1 0 -8,0 M134.5,181 H151.5 A3,3 0 0 1 154.5,184 A3,3 0 0 1 151.5,187 H134.5 A3,3 0 0 1 131.5,184 A3,3 0 0 1 134.5,181 Z"/>
     </group>
 </vector>

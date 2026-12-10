@@ -22,11 +22,11 @@ import java.net.URL
 
 /**
  * Updates the app from the web dashboard: downloads the APK for this phone's CPU from the
- * latest GitHub release (or takes one uploaded from the browser), checks it is Cellar
+ * latest GitHub release (or takes one uploaded from the browser), checks it is Phone Server
  * signed with the same key, and hands it to PackageInstaller.
  *
  * Android asks for confirmation on the phone (a notification opens the prompt), except on
- * Android 12 and later once Cellar itself installed the version being replaced.
+ * Android 12 and later once Phone Server itself installed the version being replaced.
  */
 object Updater {
     private const val REPO = "mecheri-abdellatif-dz/phone-server"
@@ -325,7 +325,7 @@ object Updater {
         // Android 10 leaves signingInfo empty for archives unless GET_SIGNATURES is asked for too.
         val info = pm.getPackageArchiveInfo(apk.path, PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES)
             ?: throw IOException("That file isn't an Android app")
-        if (info.packageName != ctx.packageName) throw IOException("That APK is ${info.packageName}, not Cellar")
+        if (info.packageName != ctx.packageName) throw IOException("That APK is ${info.packageName}, not Phone Server")
         val mine = installed(ctx)
         // A lower versionCode is a downgrade. Stock Android only accepts one from adb (`-d`), so
         // keep a copy the user can install that way, and still try in case this phone allows it.
@@ -446,7 +446,7 @@ object Updater {
 
         /**
          * Android won't let a background app open the prompt itself, so a notification does;
-         * if the Cellar screen is open, the prompt appears straight away.
+         * if the Phone Server screen is open, the prompt appears straight away.
          */
         private fun askOnPhone(ctx: Context, confirm: Intent) {
             confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

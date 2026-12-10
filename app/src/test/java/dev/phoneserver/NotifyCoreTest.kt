@@ -103,13 +103,13 @@ class NotifyCoreTest {
     @Test fun headerTitleStaysPrintableAndNeverEmpty() {
         val title = NotifyCore.headerTitle("Échec de la sauvegarde\nligne 2")
         assertTrue(title.all { it.code in 32..126 })
-        assertEquals("Cellar", NotifyCore.headerTitle("\n\n"))
+        assertEquals("Phone Server", NotifyCore.headerTitle("\n\n"))
         assertTrue(NotifyCore.headerTitle("x".repeat(200)).length <= 80)
     }
 
     @Test fun tagsAreSafeForNtfy() {
         assertEquals("battery-low", NotifyCore.tag("Battery LOW"))
-        assertEquals("cellar", NotifyCore.tag("///"))
+        assertEquals("phone-server", NotifyCore.tag("///"))
         assertTrue(NotifyCore.tag("a".repeat(200)).length <= 64)
     }
 

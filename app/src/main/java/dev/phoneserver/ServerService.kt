@@ -708,7 +708,7 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
         )
         val notification = Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat)
-            .setContentTitle("Cellar running")
+            .setContentTitle("Phone Server running")
             .setContentText("Tap to open dashboard")
             .setContentIntent(open)
             .setOngoing(true)

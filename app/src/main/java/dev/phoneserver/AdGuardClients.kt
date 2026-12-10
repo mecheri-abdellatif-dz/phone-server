@@ -11,7 +11,7 @@ import java.util.Base64
  * Registers every Tailscale device as a named client in AdGuard Home, so its query log and
  * statistics show device names instead of the derived loopback address.
  *
- * Cellar's patched tailscaled dials AdGuard from a per-device loopback address
+ * Phone Server's patched tailscaled dials AdGuard from a per-device loopback address
  * (100.a.b.c -> 127.a.b.c), so AdGuard can already tell devices apart; this adds the names.
  * Runs on the server's scheduler; every step is best-effort and never throws.
  */

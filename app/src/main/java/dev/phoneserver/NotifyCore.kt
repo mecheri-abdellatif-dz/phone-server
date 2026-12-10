@@ -122,9 +122,9 @@ object NotifyCore {
         .filter { it.code in 32..126 }
         .trim()
         .take(MAX_TITLE)
-        .ifBlank { "Cellar" }
+        .ifBlank { "Phone Server" }
 
-    fun body(text: String): String = text.trim().take(MAX_BODY).ifBlank { "Cellar" }
+    fun body(text: String): String = text.trim().take(MAX_BODY).ifBlank { "Phone Server" }
 
     /** A safe ntfy tag / dedupe key: lowercase letters, digits, dot, dash and underscore. */
     fun tag(value: String): String = value
@@ -132,7 +132,7 @@ object NotifyCore {
         .replace(Regex("[^a-z0-9._-]+"), "-")
         .trim('-')
         .take(64)
-        .ifBlank { "cellar" }
+        .ifBlank { "phone-server" }
 
     fun settingsFrom(
         enabled: Boolean,

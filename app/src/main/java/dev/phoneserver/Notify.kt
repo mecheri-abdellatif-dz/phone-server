@@ -114,7 +114,7 @@ class Notify(private val context: Context) {
 
     /** Used by the test button: sends even when the event is muted, but still needs a channel. */
     fun test(): JSONObject {
-        val title = "Cellar test"
+        val title = "Phone Server test"
         val body = "If you can read this, notifications from the phone work."
         return deliver("test", NotifyCore.Severity.INFO, title, body, "test", force = true)
     }
@@ -234,7 +234,7 @@ class Notify(private val context: Context) {
                 BatteryManager.BATTERY_STATUS_CHARGING, BatteryManager.BATTERY_STATUS_FULL,
             )
             if (charging) return
-            event("battery.low", "Cellar: battery low", "The phone is at $level% and not charging.")
+            event("battery.low", "Phone Server: battery low", "The phone is at $level% and not charging.")
         }
     }
 
@@ -243,7 +243,7 @@ class Notify(private val context: Context) {
         runCatching {
             val freeMb = ctx.filesDir.usableSpace / (1024 * 1024)
             if (freeMb in 0 until LOW_DISK_MB) {
-                event("disk.low", "Cellar: storage is low",
+                event("disk.low", "Phone Server: storage is low",
                     "Only $freeMb MB free. Free some space or move a library; the server can fail to write and a backup will not fit.")
             }
         }
@@ -257,7 +257,7 @@ class Notify(private val context: Context) {
             val now = d.state
             if (prev != null && prev != Supervisor.State.STOPPED &&
                 now == Supervisor.State.STOPPED && d.restarts > 0) {
-                event("module.down", "Cellar: ${d.spec.name} stopped",
+                event("module.down", "Phone Server: ${d.spec.name} stopped",
                     "The ${d.spec.name} service stopped after ${d.restarts} restart(s). Open Modules to read its log and start it again.")
             }
             synchronized(lastState) { lastState[d.spec.name] = now }
@@ -355,9 +355,9 @@ class Notify(private val context: Context) {
         /** Calls from the service layer use these so every pushed message reads the same. */
         fun jobFinished(notify: Notify, title: String, error: String?) {
             if (error == null) {
-                notify.event("job.done", "Cellar: job finished", title)
+                notify.event("job.done", "Phone Server: job finished", title)
             } else {
-                notify.event("job.failed", "Cellar: a job failed", "$title\n\n$error")
+                notify.event("job.failed", "Phone Server: a job failed", "$title\n\n$error")
             }
         }
     }

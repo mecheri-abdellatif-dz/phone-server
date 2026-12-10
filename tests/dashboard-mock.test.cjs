@@ -425,7 +425,7 @@ test('mock covers power profiles, app use, Shizuku grants and backup progress', 
   assert.equal((await f.request('power/usage', 'POST')).status, 200);
   const phoneApps = await f.request('phone/apps');
   assert.equal(phoneApps.status, 200);
-  assert.deepEqual(phoneApps.data.apps.map(a => a.name), ['Chrome', 'Cellar', 'Photos', 'Settings']);
+  assert.deepEqual(phoneApps.data.apps.map(a => a.name), ['Chrome', 'Phone Server', 'Photos', 'Settings']);
   assert.ok(phoneApps.data.apps.every(a => 'ms' in a), 'every app carries screen time so Recently used can filter');
   assert.equal((await f.request('power/app', 'POST', {package: 'com.android.chrome', action: 'launch'})).status, 200);
 

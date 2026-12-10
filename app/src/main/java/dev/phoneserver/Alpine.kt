@@ -267,7 +267,7 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
         shim.writeText(
             """
             |#!/bin/sh
-            |# Written by Cellar on every start; edits are overwritten.
+            |# Written by Phone Server on every start; edits are overwritten.
             |case " ${'$'}* " in
             |*_v4l2m2m*) ;;
             |*) exec /usr/lib/jellyfin-ffmpeg/ffmpeg "${'$'}@" ;;

@@ -61,11 +61,11 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         AppUpdates.onChecked = { count ->
             if (count > 0) notify.event(
                 "updates.available",
-                "Cellar: updates are waiting",
+                "Phone Server: updates are waiting",
                 "$count installed app${if (count == 1) "" else "s"} can be updated from the dashboard.",
             )
         }
-        notify.event("server.started", "Cellar is online", "The dashboard and its modules are running.")
+        notify.event("server.started", "Phone Server is online", "The dashboard and its modules are running.")
         domains.start()
         ddns.start()
         repeater.resume()
@@ -749,9 +749,9 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             })
             .apply {
                 when {
-                    !cameraAllowed -> put("notice", "Camera permission is missing. On the phone open Settings → Apps → Cellar → Permissions and allow Camera.")
+                    !cameraAllowed -> put("notice", "Camera permission is missing. On the phone open Settings → Apps → Phone Server → Permissions and allow Camera.")
                     cfg.cameraEnabled && CameraService.instance == null ->
-                        put("notice", "IPCam is on but the camera service is not armed. Turn IPCam off and on here, or open Cellar on the phone.")
+                        put("notice", "IPCam is on but the camera service is not armed. Turn IPCam off and on here, or open Phone Server on the phone.")
                 }
             })
         core.put(JSONObject().put("id", "ai").put("name", "AI")
@@ -861,7 +861,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 return Response.ok()
             }
             if (!cameraPermission()) return Response.error(409,
-                "Camera permission is missing. Allow Camera for Cellar in Android Settings → Apps → Cellar → Permissions.")
+                "Camera permission is missing. Allow Camera for Phone Server in Android Settings → Apps → Phone Server → Permissions.")
             cfg.cameraEnabled = true
             // The dashboard runs inside the foreground server, so it may arm the camera service.
             // Before 1.0.15 enabling only wrote the flag and nothing ever started the camera.
@@ -1037,7 +1037,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         } catch (_: Exception) {
             false
         }
-        if (!isArchive) { tmp.delete(); return Response.error(400, "This file is not a Cellar backup") }
+        if (!isArchive) { tmp.delete(); return Response.error(400, "This file is not a Phone Server backup") }
         ServerService.restoreBackup(ctx, tmp)
         return Response.json(JSONObject().put("ok", true).put("queued", true))
     }
@@ -1247,7 +1247,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         }
         if (body.has("sshPort")) {
             val port = body.optInt("sshPort", -1)
-            if (!Config.validPort(port)) return Response.error(400, "Choose a port between 1024 and 65535 that Cellar doesn't use")
+            if (!Config.validPort(port)) return Response.error(400, "Choose a port between 1024 and 65535 that Phone Server doesn't use")
             if (port != cfg.sshPort) {
                 if (!portFree(port) || deploys.usesPort(port)) return Response.error(409, "Another app on the phone is already using port $port")
                 cfg.sshPort = port
@@ -1349,7 +1349,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         }
         if (values.has("sshPort")) {
             val port = values.optInt("sshPort", -1)
-            if (!Config.validPort(port)) return Response.error(400, "Choose a port between 1024 and 65535 that Cellar doesn't use")
+            if (!Config.validPort(port)) return Response.error(400, "Choose a port between 1024 and 65535 that Phone Server doesn't use")
             if (port != cfg.sshPort) {
                 if (!portFree(port) || deploys.usesPort(port)) return Response.error(409, "Another app on the phone is already using port $port")
                 cfg.sshPort = port
@@ -1515,8 +1515,8 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             state.put("cameraPermission", cameraPermission())
             state.put("microphonePermission", microphonePermission())
             if (service == null) state.put("reason", if (!cameraPermission())
-                "Camera permission is missing. Allow Camera for Cellar in Android Settings → Apps → Cellar → Permissions."
-            else "IPCam is on but the camera service is not armed. Turn IPCam off and on, or open Cellar on the phone.")
+                "Camera permission is missing. Allow Camera for Phone Server in Android Settings → Apps → Phone Server → Permissions."
+            else "IPCam is on but the camera service is not armed. Turn IPCam off and on, or open Phone Server on the phone.")
             state.put("cameras", jsonArray(CameraService.cameras(ctx)))
             val preferences = CameraPreferences(ctx)
             state.put("storage", JSONObject().put("quotaMb", preferences.quotaMb)

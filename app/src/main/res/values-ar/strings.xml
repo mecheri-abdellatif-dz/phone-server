@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Cellar</string>
+    <string name="app_name">Phone Server</string>
     <!-- Kept for older layouts; the live screens use the keys below. -->
     <string name="start">تشغيل الخادم</string>
     <string name="stop">إيقاف الخادم</string>
@@ -51,7 +51,7 @@
     <string name="label_apps">التطبيقات</string>
     <string name="label_settings">الإعدادات</string>
     <string name="label_dashboard">لوحة التحكم</string>
-    <string name="label_lock">Cellar</string>
+    <string name="label_lock">Phone Server</string>
     <string name="label_dock">Dock</string>
 
     <!-- Overview (landing screen). -->
@@ -101,7 +101,7 @@
     <string name="home_connect_wifi_share">اتصل بشبكة Wi-Fi لمشاركة العنوان</string>
     <string name="home_dashboard_address">عنوان لوحة التحكم</string>
     <string name="home_share">مشاركة</string>
-    <string name="home_share_text">لوحة تحكم Cellar: %1$s</string>
+    <string name="home_share_text">لوحة تحكم Phone Server: %1$s</string>
     <string name="home_share_title">مشاركة لوحة التحكم</string>
     <string name="home_dashboard_login">الدخول إلى لوحة التحكم</string>
     <string name="home_dashboard_login_body">سجّل الدخول بهذه الكلمة عند فتح لوحة التحكم من جهاز آخر.</string>
@@ -117,7 +117,7 @@
     <string name="home_camera_permission">اسمح بالكاميرا لاستخدام كاميرا الهاتف من لوحة التحكم</string>
     <string name="home_camera_mic_later">الكاميرا تعمل الآن. اسمح بالميكروفون من إعدادات أندرويد لسماع الصوت وتسجيله.</string>
     <string name="home_camera_error">تعذّر تشغيل الكاميرا: %1$s</string>
-    <string name="home_standby_description">شاشة الاستعداد. اضغط للعودة إلى Cellar.</string>
+    <string name="home_standby_description">شاشة الاستعداد. اضغط للعودة إلى Phone Server.</string>
     <string name="home_server_online">الخادم متصل · %1$d قيد التشغيل</string>
     <string name="home_server_starting">الخادم يبدأ</string>
     <string name="home_server_off">الخادم متوقف</string>
@@ -169,14 +169,14 @@
     <string name="service_ai">الذكاء الاصطناعي (llama.cpp)</string>
 
     <!-- App lock screen. -->
-    <string name="lock_title">Cellar مقفل</string>
+    <string name="lock_title">Phone Server مقفل</string>
     <string name="lock_subtitle">أدخل رمز PIN للمتابعة.</string>
     <string name="lock_pin">رمز PIN</string>
     <string name="lock_wrong_pin">رمز خاطئ</string>
     <string name="lock_wait">محاولات خاطئة كثيرة. أعد المحاولة بعد %1$d ثانية.</string>
     <string name="lock_unlock">فتح</string>
     <string name="lock_biometric">استخدم البصمة أو الوجه</string>
-    <string name="lock_biometric_title">فتح Cellar</string>
+    <string name="lock_biometric_title">فتح Phone Server</string>
     <string name="lock_use_pin">استخدام رمز PIN</string>
 
     <string name="settings_language">اللغة</string>
@@ -227,7 +227,7 @@
     <string name="settings_mcp_token_body">انسخه إلى عميل MCP الخاص بك</string>
     <string name="settings_mcp_token">رمز الوصول</string>
     <string name="settings_app_lock">قفل التطبيق</string>
-    <string name="settings_app_lock_body">اطلب رمز PIN قبل أن يفتح أحدهم Cellar على هذا الهاتف.</string>
+    <string name="settings_app_lock_body">اطلب رمز PIN قبل أن يفتح أحدهم Phone Server على هذا الهاتف.</string>
     <string name="settings_pin_lock">قفل PIN</string>
     <string name="settings_pin_lock_body">من 4 إلى 8 أرقام</string>
     <string name="settings_change_pin">تغيير رمز PIN</string>
@@ -266,11 +266,11 @@
     <string name="settings_admin_active">مفعّل: القفل والمسح وإعادة تعيين كلمة المرور</string>
     <string name="settings_admin_inactive">اختياري: القفل والمسح وإعادة تعيين كلمة المرور</string>
     <string name="settings_admin_owner">هذا التطبيق هو مالك الجهاز</string>
-    <string name="admin_explanation">يتيح لـ Cellar قفل الشاشة أو مسح كل البيانات أو إعادة تعيين كلمة مرور شاشة القفل عندما تطلب ذلك من لوحة التحكم. لا يحدث شيء دون تأكيدك.</string>
+    <string name="admin_explanation">يتيح لـ Phone Server قفل الشاشة أو مسح كل البيانات أو إعادة تعيين كلمة مرور شاشة القفل عندما تطلب ذلك من لوحة التحكم. لا يحدث شيء دون تأكيدك.</string>
     <string name="settings_about">حول</string>
     <string name="settings_updates">تحديثات التطبيق</string>
     <string name="settings_updates_body">تحقّق من وجود تحديث أو ثبّت ملف APK</string>
-    <string name="settings_version">Cellar %1$s\nهاتفك القديم، صار خادماً منزلياً.</string>
+    <string name="settings_version">Phone Server %1$s\nهاتفك القديم، صار خادماً منزلياً.</string>
     <string name="settings_maintained_by">يُشرف عليه</string>
     <string name="settings_maintainer" translatable="false">Mecheri Abdellatif</string>
     <string name="settings_burn_in_on_body">النظرة العامة غير الملموسة تتحوّل إلى ساعة خافتة تتحرّك كل دقيقة</string>
@@ -288,7 +288,7 @@
     <string name="settings_mcp_no_ip">مفعّل · اتصل بشبكة Wi-Fi لاستخدامه</string>
     <string name="settings_mcp_write_body">يمكن للمساعدات إعادة تشغيل الخدمات وإعادة النشر وإيقاظ الأجهزة</string>
     <string name="settings_mcp_readonly_body">للقراءة فقط: يمكن للمساعدات النظر دون تغيير أي شيء</string>
-    <string name="settings_battery_ok">تحسين البطارية متوقف لـCellar</string>
+    <string name="settings_battery_ok">تحسين البطارية متوقف لـPhone Server</string>
     <string name="settings_battery_action">اسمح به ليبقى خادمك يعمل والشاشة مطفأة</string>
     <string name="settings_allowed">مسموح</string>
     <string name="settings_action_needed">يلزم إجراء</string>
@@ -299,8 +299,8 @@
     <string name="settings_repeater_details">الشبكة: %1$s\nعبارة المرور: %2$s\nالوسيط: %3$s\nSOCKS5: %4$s\nالإعداد التلقائي: %5$s\n\nفي لوحة التحكم على الويب (Modules، Wi-Fi repeater) رمز QR ومساعدة خطوة بخطوة لكل جهاز.</string>
     <string name="settings_ssh_port_sheet_body">قد يكون خادم SSH آخر على الهاتف (خادم Termux مثلاً) يستخدم %1$d بالفعل.</string>
     <string name="settings_port">المنفذ</string>
-    <string name="settings_port_support">1024–65535. يستخدم Cellar المنافذ 8080 و8800 و8801.</string>
-    <string name="settings_port_error">اختر منفذاً بين 1024 و65535 لا يستخدمه Cellar</string>
+    <string name="settings_port_support">1024–65535. يستخدم Phone Server المنافذ 8080 و8800 و8801.</string>
+    <string name="settings_port_error">اختر منفذاً بين 1024 و65535 لا يستخدمه Phone Server</string>
     <string name="settings_port_taken">تطبيق آخر على الهاتف يستخدم المنفذ %1$d بالفعل</string>
     <string name="settings_ssh_port_changed">يستخدم SSH الآن المنفذ %1$d</string>
     <string name="settings_restarting_suffix">. تُعاد الخدمات قيد التشغيل.</string>
@@ -329,7 +329,7 @@
     <string name="settings_new_token_body">تتوقف المساعدات التي تستخدم الرمز الحالي حتى تعطيها الجديد.</string>
     <string name="settings_new_token_made">تم إنشاء رمز جديد</string>
     <string name="settings_set_pin">تعيين رمز PIN</string>
-    <string name="settings_pin_sheet_body">استخدم من 4 إلى 8 أرقام. ستحتاجه لفتح Cellar على هذا الهاتف.</string>
+    <string name="settings_pin_sheet_body">استخدم من 4 إلى 8 أرقام. ستحتاجه لفتح Phone Server على هذا الهاتف.</string>
     <string name="settings_current_pin">رمز PIN الحالي</string>
     <string name="settings_new_pin">رمز PIN الجديد</string>
     <string name="settings_confirm_pin">تأكيد رمز PIN الجديد</string>
@@ -341,7 +341,7 @@
     <string name="settings_pin_changed">تم تغيير رمز PIN</string>
     <string name="settings_app_lock_on">قفل التطبيق مفعّل</string>
     <string name="settings_lock_off_title">إيقاف قفل التطبيق؟</string>
-    <string name="settings_lock_off_body">أدخل رمز PIN للتأكيد. سيتمكن حينها أي شخص يملك هذا الهاتف من فتح Cellar.</string>
+    <string name="settings_lock_off_body">أدخل رمز PIN للتأكيد. سيتمكن حينها أي شخص يملك هذا الهاتف من فتح Phone Server.</string>
     <string name="settings_pin">رمز PIN</string>
     <string name="settings_turn_off">إيقاف</string>
     <string name="settings_app_lock_off">قفل التطبيق متوقف</string>
@@ -365,17 +365,17 @@
     <string name="apps_connection_details">المنفذ %1$d\nاسم المستخدم %2$s\nكلمة المرور الافتراضية %3$s</string>
     <string name="update_notif_channel">تحديثات التطبيق</string>
     <string name="update_notif_channel_silent">تحديثات التطبيق (صامت)</string>
-    <string name="update_available_title">Cellar %1$s متاح</string>
+    <string name="update_available_title">Phone Server %1$s متاح</string>
     <string name="update_available_text">اضغط «تنزيل» للحصول على %1$s (%2$s). تُحفظ الإعدادات والتطبيقات والبيانات.</string>
     <string name="update_download_action">تنزيل</string>
     <string name="update_install_action">تثبيت</string>
-    <string name="update_downloading_title">جارٍ تنزيل تحديث Cellar</string>
+    <string name="update_downloading_title">جارٍ تنزيل تحديث Phone Server</string>
     <string name="update_progress">%1$s من %2$s</string>
-    <string name="update_ready_title">تحديث Cellar جاهز</string>
+    <string name="update_ready_title">تحديث Phone Server جاهز</string>
     <string name="update_ready_text">اضغط لتثبيته</string>
     <string name="shizuku_channel">Shizuku</string>
     <string name="shizuku_open_title">فتح Shizuku</string>
-    <string name="shizuku_open_text">اضغط لبدء Shizuku أو مراجعة إذن Cellar.</string>
+    <string name="shizuku_open_text">اضغط لبدء Shizuku أو مراجعة إذن Phone Server.</string>
     <string name="apps_category_media">الوسائط</string>
     <string name="apps_category_home">المنزل والأتمتة</string>
     <string name="apps_category_files">الملفات والملاحظات والصور</string>

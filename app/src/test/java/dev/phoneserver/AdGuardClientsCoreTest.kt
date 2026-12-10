@@ -33,7 +33,7 @@ class AdGuardClientsCoreTest {
 
     @Test fun makesDnsSafeHomeArpaNames() {
         assertEquals("thinkpad-l16.home.arpa", AdGuardClientsCore.domain("ThinkPad-L16"))
-        assertEquals("cellar.home.arpa", AdGuardClientsCore.domain("  Cellar  "))
+        assertEquals("phone-server.home.arpa", AdGuardClientsCore.domain("  Phone Server  "))
         assertEquals("a-b.home.arpa", AdGuardClientsCore.domain("a--b"))
         assertEquals("x.home.arpa", AdGuardClientsCore.domain("-x-"))
         assertEquals("node-1.home.arpa", AdGuardClientsCore.domain("node_1"))

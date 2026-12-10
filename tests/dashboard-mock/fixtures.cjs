@@ -233,8 +233,8 @@ function createPhone({id, name, model, ips, variant = 'self', online = true, and
       events: {'server.started': true, 'job.done': false, 'job.failed': true, 'updates.available': true, 'battery.low': true, 'disk.low': true, 'module.down': true},
       routes: {},
       history: self ? [
-        {id: 'n1', title: 'Cellar: updates are waiting', body: '2 installed apps can be updated from the dashboard.', severity: 'warning', at: now() - 2 * 3600_000, results: {ntfy: 'sent'}, read: false},
-        {id: 'n2', title: 'Cellar is online', body: 'The dashboard and its modules are running.', severity: 'info', at: now() - 26 * 3600_000, results: {ntfy: 'sent', telegram: 'sent'}, read: true},
+        {id: 'n1', title: 'Phone Server: updates are waiting', body: '2 installed apps can be updated from the dashboard.', severity: 'warning', at: now() - 2 * 3600_000, results: {ntfy: 'sent'}, read: false},
+        {id: 'n2', title: 'Phone Server is online', body: 'The dashboard and its modules are running.', severity: 'info', at: now() - 26 * 3600_000, results: {ntfy: 'sent', telegram: 'sent'}, read: true},
       ] : [],
     },
     wol: self ? [
