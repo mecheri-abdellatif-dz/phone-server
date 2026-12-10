@@ -859,25 +859,35 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
     const now = Date.now();
     const apps = ids.map(id => {
       const phone = [c.self, ...c.members].find(p => p.apps.some(a => a.def.id === id && a.installed));
+      // Vary the sync state so both "in sync" and "behind" cards are exercised.
+      const sync = id.length % 3 === 1 ? 'stale' : 'synced';
+      const rpo = sync === 'stale' ? 7200 : 120;
       return {id, name: phone?.apps.find(a => a.def.id === id)?.def.name || id, installed: !!phone, enabled: true,
         primary: null, owner: leader, ownerOnline: !!leader, role: leader === c.self.id ? 'primary' : 'follower',
-        term: 1, quorum: true, healthy: online.length, needed, reason: ''};
+        term: 1, quorum: true, healthy: online.length, needed, reason: '',
+        sync, lastSync: now - rpo * 1000, rpo, snapshotSize: 73400320};
     });
     const memberHealth = [c.self, ...c.members].map(p => ({
       id: p.id, name: p.name, online: p.online !== false,
       lastSeen: p.lastSeen || (p === c.self ? now : 0), rttMs: p === c.self ? 0 : (p.online ? 50 : 0)
     }));
-    if (method === 'GET') return send(res, {inCluster, members: online.length, known, quorum: needed, mode,
+    const nameOf = id => apps.find(a => a.id === id)?.name || id;
+    const timeline = x.haTimeline || (x.haTimeline = [
+      {at: now - 120000, app: ids[0] || 'jellyfin', name: nameOf(ids[0] || 'jellyfin'), kind: 'promote', from: c.members[0]?.id || null, to: c.self.id, term: 2, reason: 'primary is down'},
+      {at: now - 300000, app: ids[0] || 'jellyfin', name: nameOf(ids[0] || 'jellyfin'), kind: 'failover', from: c.members[0]?.id || null, to: c.self.id, term: 2, reason: 'forced failover'},
+      {at: now - 600000, app: ids[0] || 'jellyfin', name: nameOf(ids[0] || 'jellyfin'), kind: 'sync', from: c.self.id, to: c.self.id, term: 1, reason: 'manual sync'}]);
+    const payload = () => ({inCluster, members: online.length, known, quorum: needed, mode,
       failAfter: Number(x.haFailAfter) || 45, selfId: c.self.id, leader, isLeader: leader === c.self.id,
-      singleActive: !!x.haSingleActive, apps, memberHealth});
+      singleActive: !!x.haSingleActive, witness: x.haFailover === 'witness' ? 'dynamic' : 'none', witnessPhone: null,
+      apps, memberHealth, timeline});
+    if (method === 'GET') return send(res, payload());
     if (method === 'POST') {
       const id = String(b.id || '').trim();
-      // App-specific actions (have an id): sync, failover, primary, on/off
+      // App-specific actions (have an id): sync, failover, rollback, primary, on/off
       if (id) {
         if ('sync' in b) {
-          return send(res, {inCluster, members: online.length, known, quorum: needed, mode,
-            failAfter: Number(x.haFailAfter) || 45, selfId: c.self.id, leader, isLeader: leader === c.self.id,
-            singleActive: !!x.haSingleActive, apps, memberHealth});
+          timeline.unshift({at: Date.now(), app: id, name: nameOf(id), kind: 'sync', from: c.self.id, to: c.self.id, term: 1, reason: 'manual sync'});
+          return send(res, payload());
         }
         if ('failover' in b) {
           // Simulate a failover: the primary stops, another phone takes over
@@ -886,9 +896,12 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
             x.haStopped = (x.haStopped || new Set());
             x.haStopped.add(id);
           }
-          return send(res, {inCluster, members: online.length, known, quorum: needed, mode,
-            failAfter: Number(x.haFailAfter) || 45, selfId: c.self.id, leader, isLeader: leader === c.self.id,
-            singleActive: !!x.haSingleActive, apps, memberHealth});
+          timeline.unshift({at: Date.now(), app: id, name: nameOf(id), kind: 'failover', from: primary, to: null, term: 2, reason: 'forced failover'});
+          return send(res, payload());
+        }
+        if ('rollback' in b) {
+          timeline.unshift({at: Date.now(), app: id, name: nameOf(id), kind: 'rollback', from: c.self.id, to: c.self.id, term: 1, reason: 'rolled back'});
+          return send(res, payload());
         }
         if ('primary' in b) {
           c.self.config.haPrimary = c.self.config.haPrimary || {};

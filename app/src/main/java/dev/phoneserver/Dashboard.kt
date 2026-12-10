@@ -567,6 +567,8 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 } else if (body.has("sync")) {
                     // Sync: just run the HA watch to recompute owners from the latest heartbeat data.
                     Ha(ctx, cfg, apps).watch()
+                    Ha.recordEvent(System.currentTimeMillis(), id, apps.catalog.firstOrNull { it.id == id }?.name,
+                        "sync", cfg.haOwner(id), cfg.haOwner(id), cfg.haTerm(id), "manual sync")
                     if (r.peer == null) broadcastHa(JSONObject().put("sync", 1).put("id", id))
                     Response.json(Ha(ctx, cfg, apps).status())
                 } else if (body.has("failover")) {
@@ -585,6 +587,8 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                         runCatching { c.peerJson(peer, "POST", "/api/ha", JSONObject().put("id", id).put("on", false)) }
                     }
                     if (r.peer == null) broadcastHa(JSONObject().put("failover", 1).put("id", id))
+                    Ha.recordEvent(System.currentTimeMillis(), id, apps.catalog.firstOrNull { it.id == id }?.name,
+                        "failover", primary, null, cfg.haTerm(id), "forced failover")
                     Ha(ctx, cfg, apps).watch()
                     Response.json(Ha(ctx, cfg, apps).status())
                 } else {
