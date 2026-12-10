@@ -248,9 +248,18 @@ object McpCore {
     )
 
     /** Tools a client may see and call. [project] limits them to one project's developer tools. */
-    fun tools(allowWrite: Boolean, project: String? = null) = TOOLS
-        .filter { (allowWrite || !it.write) && (project == null || it.name in PROJECT_TOOLS) }
+    fun tools(allowWrite: Boolean, project: String? = null, disabled: Set<String> = emptySet()) = TOOLS
+        .filter { (allowWrite || !it.write) && (project == null || it.name in PROJECT_TOOLS) && it.name !in disabled }
         .map { if (project == null) it else it.limitedTo(project) }
+
+    /**
+     * True when [times] already holds [limit] requests inside the window ending at [now].
+     * MCP calls the helper once per request with the timestamps kept for that client.
+     */
+    fun overLimit(times: List<Long>, now: Long, limit: Int, windowMs: Long = 60_000): Boolean {
+        if (limit <= 0) return false
+        return times.count { it > now - windowMs } >= limit
+    }
 
     /** Tool definitions in OpenAI's function-calling format, for the agent. */
     fun openAiTools(tools: List<Tool>) = JSONArray().apply {

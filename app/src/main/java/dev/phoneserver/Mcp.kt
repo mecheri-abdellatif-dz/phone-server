@@ -43,6 +43,8 @@ class Mcp(
     private val pending = LinkedHashMap<String, Pending>()
     private val rnd = SecureRandom()
     private val projects by lazy { Projects(ctx, Paths(ctx)) }
+    /** Request timestamps per client for the optional per-minute limit. */
+    private val hits = ConcurrentHashMap<String, MutableList<Long>>()
 
     private class Session(val token: String) {
         val queue = LinkedBlockingQueue<String>(64)
@@ -66,6 +68,18 @@ class Mcp(
             return if (result.retrySeconds > 0) Response.json(JSONObject().put("error", "Too many wrong tokens; try again in ${result.retrySeconds} seconds"),
                 429, mapOf("Retry-After" to result.retrySeconds.toString()))
             else unauthorized("Wrong MCP token")
+        }
+        val limit = cfg.mcpRateLimit
+        if (limit > 0) {
+            val now = System.currentTimeMillis()
+            val over = synchronized(hits) {
+                if (hits.size > 512) hits.clear()
+                val list = hits.getOrPut(r.client) { mutableListOf() }
+                list.removeAll { it <= now - 60_000 }
+                if (McpCore.overLimit(list, now, limit)) true else { list.add(now); false }
+            }
+            if (over) return Response.json(JSONObject().put("error", "Too many MCP requests from this address; try again in a minute"),
+                429, mapOf("Retry-After" to "60"))
         }
         r.headers["mcp-protocol-version"]?.let { if (it !in McpCore.VERSIONS) return Response.error(400, "Unsupported MCP protocol version $it") }
         return when {
@@ -91,7 +105,7 @@ class Mcp(
 
     private fun server(client: String, scoped: McpCore.ScopedToken? = null) = McpCore.Server(
         version(),
-        tools = { McpCore.tools(cfg.mcpAllowWrite, scoped?.project) },
+        tools = { McpCore.tools(cfg.mcpAllowWrite, scoped?.project, cfg.mcpDisabledTools) },
         run = { tool, args ->
             val label = if (scoped == null) client else "$client (project ${scoped.project})"
             runTool(tool, args, label, "mcp", scoped?.project)
@@ -216,6 +230,16 @@ class Mcp(
                 for (k in listOf("enabled", "allowWrite")) if (body.has(k) && body.opt(k) !is Boolean) return Response.error(400, "$k must be true or false")
                 if (body.has("enabled")) cfg.mcpEnabled = body.getBoolean("enabled")
                 if (body.has("allowWrite")) cfg.mcpAllowWrite = body.getBoolean("allowWrite")
+                if (body.has("disabled")) {
+                    val arr = body.optJSONArray("disabled") ?: return Response.error(400, "disabled must be a list of tool names")
+                    val known = McpCore.TOOLS.map { it.name }.toSet()
+                    cfg.mcpDisabledTools = (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { name -> name in known } }.toSet()
+                }
+                if (body.has("rateLimit")) {
+                    val n = body.optInt("rateLimit", -1)
+                    if (n !in 0..600) return Response.error(400, "Requests per minute must be between 0 and 600")
+                    cfg.mcpRateLimit = n
+                }
                 Response.json(settings())
             }
             // The token is for this dashboard's user, not for other phones in the cluster.
@@ -246,6 +270,19 @@ class Mcp(
             }
             seg == listOf("audit") && r.method == "GET" ->
                 Response.json(JSONObject().put("entries", auditTail((r.query["limit"]?.toIntOrNull() ?: 100).coerceIn(1, 1000))))
+            // The dashboard's test console: read-only tools really run; changing tools are only validated.
+            seg == listOf("test") && r.method == "POST" -> {
+                if (fromPeer) return Response.error(403, "Only this phone's dashboard can test tools")
+                val name = body.optString("name")
+                val tool = McpCore.TOOLS.firstOrNull { it.name == name } ?: return Response.error(404, "No such tool")
+                if (tool.name in cfg.mcpDisabledTools) return Response.error(403, "That tool is switched off in the permission matrix")
+                val args = body.optJSONObject("args") ?: JSONObject()
+                McpCore.validate(tool.schema, args)?.let { return Response.error(400, it) }
+                if (tool.write) return Response.json(JSONObject().put("ok", true).put("dryRun", true)
+                    .put("result", "The arguments are valid. Tools that change the phone are not run from the test console; approve them in the agent or call them from a client."))
+                try { Response.json(JSONObject().put("ok", true).put("result", runTool(tool, args, r.client, "test"))) }
+                catch (e: Exception) { Response.json(JSONObject().put("ok", false).put("error", e.message ?: "The tool failed")) }
+            }
             seg == listOf("agent") && r.method == "POST" -> agent(body, r.client)
             seg == listOf("agent", "pending") && r.method == "GET" ->
                 Response.json(JSONObject().put("pending", JSONArray().apply { pendingList().forEach { put(it.json()) } }))
@@ -282,13 +319,18 @@ class Mcp(
             .put("sseUrls", JSONArray(hosts.map { "http://$it:$port/mcp/sse" }))
             .put("tailscaleUrl", tailscaleUrl ?: JSONObject.NULL)
             .put("projectTokens", JSONArray().apply { cfg.scopedTokens.forEach { put(it.json()) } })
-            .put("tools", JSONArray().apply { McpCore.TOOLS.forEach { put(JSONObject().put("name", it.name).put("title", it.title).put("write", it.write)) } })
+            .put("disabled", JSONArray(cfg.mcpDisabledTools.toList()))
+            .put("rateLimit", cfg.mcpRateLimit)
+            .put("tools", JSONArray().apply { McpCore.TOOLS.forEach { put(JSONObject().put("name", it.name).put("title", it.title)
+                .put("description", it.description).put("write", it.write).put("enabled", it.name !in cfg.mcpDisabledTools)
+                .put("schema", it.schema)) } })
     }
 
     // --- tools ------------------------------------------------------------------------------
 
     /** Runs [tool] and writes the audit line; throws when it fails. */
     fun runTool(tool: McpCore.Tool, args: JSONObject, client: String, via: String, project: String? = null): String = try {
+        if (tool.name in cfg.mcpDisabledTools) throw McpCore.ToolError("This tool is switched off in the MCP permissions")
         if (project != null) {
             if (tool.name !in McpCore.PROJECT_TOOLS) throw McpCore.ToolError("This token can only use project tools")
             args.put("project", project)
@@ -572,7 +614,7 @@ class Mcp(
             }
         }
         messages.put(JSONObject().put("role", "user").put("content", message))
-        val tools = McpCore.TOOLS
+        val tools = McpCore.TOOLS.filter { it.name !in cfg.mcpDisabledTools }
         val out = try {
             McpCore.agent(messages, tools,
                 complete = { msgs ->

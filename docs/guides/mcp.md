@@ -165,9 +165,27 @@ curl -H "Authorization: Bearer $HOMEDROID_PASSWORD" -H "Content-Type: applicatio
   -d '{"label":"laptop"}' http://192.168.1.20:8800/api/mcp/tokens/revoke
 ```
 
-## Security Files are limited to the file browser's locations, with the same rules: nothing
-outside a location, including through `..` or symlinks. Note that this includes the SSH home
-folder and, if you granted storage access, the phone's storage.
+## Tool permissions, limits and the test console
+
+MCP → **Tool permissions** is the matrix for the whole server. Switch a tool off and it disappears
+from every client and from the dashboard agent at the next request; read-only tools are safe to
+keep on, while tools that change the phone still need **Allow changes**. The paragraph above the
+matrix explains that distinction, and each tool keeps its **Read-only** or **Can change** badge so
+you can tell them apart without guessing from the name.
+
+Beside the matrix, **Requests per minute per client** caps how often one address may call the
+server. `0` (the default) turns the limit off. A client that goes over gets HTTP 429 with a
+`Retry-After` header and can try again after the window; the setting is validated to 0–600.
+
+The **Test a tool** console lets you try a tool before you trust it:
+
+- Pick a tool, edit the JSON arguments and press **Run**. A read-only tool really runs and its
+  call appears in the audit log.
+- A tool that changes the phone is not executed from the console. Its arguments are validated and
+  the result says it was a dry run, so testing can never restart a service or wipe the phone by
+  accident.
+- The panel shows the JSON schema the tool accepts, so you can see required fields and limits.
+- A tool that is switched off in the matrix cannot be tested either; the console answers HTTP 403.
 
 ## Security
 

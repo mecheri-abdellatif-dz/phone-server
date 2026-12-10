@@ -2153,7 +2153,8 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         <h2 data-i18n="mcp.projects.title">Project tokens</h2><div id="mcpProjectTokens"></div>
         <h2>Connect a client</h2><div id="mcpClients"></div>
       </div>
-      <h2>Tools</h2><div id="mcpTools"></div>
+      <h2 data-i18n="mcp.matrix.title">Tool permissions</h2><div id="mcpTools"></div>
+      <h2 data-i18n="mcp.test.title">Test a tool</h2><div id="mcpTest"></div>
       <h2>Agent</h2>
       <div id="mcpPending"></div>
       <div class="card ai-chat">
@@ -8068,7 +8069,7 @@ registerPage('firewall', renderFirewall, 0);
 
 // ---- MCP -------------------------------------------------------------------------------
 // Lets AI assistants use the phone through the Model Context Protocol, and chat with an agent that uses the same tools.
-const mcpx = {s: null, token: '', tokenShown: false, client: 'claude', url: '', pending: [], audit: [], models: [], model: stored('mcpModel') || '', msgs: [], busy: false, ctrl: null, drawn: false, newProjectToken: ''};
+const mcpx = {s: null, token: '', tokenShown: false, client: 'claude', url: '', pending: [], audit: [], models: [], model: stored('mcpModel') || '', msgs: [], busy: false, ctrl: null, drawn: false, newProjectToken: '', testTool: '', testArgs: '{}', testOut: ''};
 async function renderMcp() {
   const [s, audit, pending, ai] = await Promise.all([api('mcp/settings'), api('mcp/audit?limit=60').catch(() => ({entries: []})), api('mcp/agent/pending').catch(() => ({pending: []})), api('ai').catch(() => ({models: []}))]);
   mcpx.s = s; mcpx.audit = audit.entries.slice().reverse(); mcpx.pending = pending.pending || []; mcpx.models = ai.models || [];
@@ -8124,9 +8125,39 @@ function drawMcpProjectTokens() {
   </div>`);
 }
 function drawMcpTools() {
-  const t = mcpx.s.tools || [];
-  setHTML($('#mcpTools'), `<div class="card">${t.map(x => `<div class="item" style="min-height:0;padding-block:10px"><span class="mono grow" style="min-width:0">${esc(x.name)}<br><span class="hint" style="font-family:var(--font-sans)">${esc(x.title)}</span></span>
-    <span class="badge plain ${x.write ? 'starting' : 'running'}" title="${x.write ? 'Changes something: needs Allow changes (or your approval in the dashboard)' : 'Only reads'}">${x.write ? 'Can change' : 'Read-only'}</span></div>`).join('')}</div>`);
+  const s = mcpx.s, tools = s.tools || [];
+  const item = x => `<div class="item" style="min-height:0;padding-block:10px"><span class="mono grow" style="min-width:0">${esc(x.name)}<br><span class="hint" style="font-family:var(--font-sans)">${esc(x.title)}</span></span>
+    <span class="badge plain ${x.write ? 'starting' : 'running'}">${x.write ? esc(dt('mcp.matrix.changeBadge', 'Can change')) : esc(dt('mcp.matrix.readBadge', 'Read-only'))}</span>
+    ${switchBtn('mcpTool', x.enabled, x.name, `data-name="${esc(x.name)}"`)}</div>`;
+  const group = (list, label) => `<div style="margin-top:10px"><b>${esc(label)}</b>${list.map(item).join('') || `<div class="hint">${esc(dt('mcp.matrix.none', 'None'))}</div>`}</div>`;
+  setHTML($('#mcpTools'), `<div class="card pad">
+    <div class="hint">${esc(dt('mcp.matrix.text', 'Switch a tool off to remove it from every MCP client and the dashboard agent. Read-only tools are safe to keep on; changing tools still need Allow changes.'))}</div>
+    ${group(tools.filter(x => !x.write), dt('mcp.matrix.reads', 'Read-only tools'))}
+    ${group(tools.filter(x => x.write), dt('mcp.matrix.changes', 'Tools that change the phone'))}
+    <div class="row" style="margin-top:14px;flex-wrap:wrap;align-items:flex-end;gap:8px">
+      <label class="field" style="max-width:260px">${esc(dt('mcp.rate', 'Requests per minute per client'))}<input id="mcpRateLimit" type="number" min="0" max="600" value="${Number(s.rateLimit || 0)}"></label>
+      <button class="btn sm" data-act="mcpRateSave">${esc(dt('common.save', 'Save'))}</button>
+      <span class="hint grow">${esc(dt('mcp.rateHint', '0 turns the limit off. A client that goes over gets HTTP 429 and can retry after a minute.'))}</span>
+    </div></div>`);
+  drawMcpTest();
+}
+function drawMcpTest() {
+  const tools = mcpx.s.tools || [];
+  const tool = tools.find(x => x.name === mcpx.testTool) || tools.find(x => x.enabled) || tools[0];
+  mcpx.testTool = tool?.name || '';
+  setHTML($('#mcpTest'), `<div class="card pad ipcam-stack">
+    <div class="hint">${esc(dt('mcp.test.text', 'Read-only tools run for real and appear in the audit log. Tools that change the phone are only checked against their arguments here.'))}</div>
+    <div class="row" style="flex-wrap:wrap;align-items:flex-end">
+      <label class="field grow" style="min-width:220px">${esc(dt('mcp.test.tool', 'Tool'))}<select id="mcpTestTool">${tools.map(x => `<option value="${esc(x.name)}" ${x.name === mcpx.testTool ? 'selected' : ''}>${esc(x.name)} · ${esc(x.title)}${x.enabled ? '' : ' (' + esc(dt('mcp.tool.off', 'Tool disabled')) + ')'}</option>`).join('')}</select></label>
+      <button class="btn primary sm" data-act="mcpTestRun">${esc(dt('mcp.test.run', 'Run'))}</button>
+    </div>
+    ${tool?.schema ? `<details><summary class="hint" style="cursor:pointer">${esc(dt('mcp.test.schema', 'Arguments this tool accepts'))}</summary><pre style="max-height:220px;overflow:auto">${esc(JSON.stringify(tool.schema, null, 2))}</pre></details>` : ''}
+    <label class="field">${esc(dt('mcp.test.args', 'Arguments (JSON)'))}<textarea id="mcpTestArgs" rows="3" spellcheck="false"></textarea></label>
+    <div id="mcpTestOut"></div></div>`);
+  $('#mcpTestTool').onchange = e => { mcpx.testTool = e.target.value; mcpx.testOut = ''; drawMcpTest(); };
+  const args = $('#mcpTestArgs'); args.value = mcpx.testArgs;
+  args.oninput = e => { mcpx.testArgs = e.target.value; };
+  setHTML($('#mcpTestOut'), mcpx.testOut);
 }
 function drawMcpAudit() {
   setHTML($('#mcpAudit'), mcpx.audit.length ? `<div class="gridwrap"><table class="dtable"><thead><tr><th>Time</th><th>Client</th><th>Via</th><th>Tool</th><th>Arguments</th><th>Result</th></tr></thead><tbody>${mcpx.audit.map(a => `<tr>
@@ -8194,6 +8225,39 @@ Object.assign(ACT, {
     const on = !isOn(b);
     if (on && !await ask({title: 'Let assistants make changes?', text: 'Any client with the token can then restart services, redeploy and wake computers. Keep the token private.', confirm: 'Allow changes', danger: true})) return;
     setSwitch(b, on); try { mcpx.s = await api('mcp/settings', {method: 'POST', body: {allowWrite: on}}); toast(on ? 'Changes allowed' : 'Read-only'); } catch (e) { toast(e.message, true); } refresh();
+  },
+  async mcpTool(b) {
+    const on = !isOn(b), name = b.dataset.name;
+    setSwitch(b, on);
+    const disabled = (mcpx.s.tools || []).filter(t => t.name === name ? !on : !t.enabled).map(t => t.name);
+    try {
+      mcpx.s = await api('mcp/settings', {method: 'POST', body: {disabled}});
+      toast(dt(on ? 'mcp.tool.on' : 'mcp.tool.off', on ? 'Tool enabled' : 'Tool disabled'));
+      drawMcpTools();
+    } catch (e) { setSwitch(b, !on); toast(e.message, true); }
+  },
+  async mcpRateSave() {
+    const n = Number($('#mcpRateLimit').value);
+    if (!Number.isInteger(n) || n < 0 || n > 600) return toast(dt('mcp.rateInvalid', 'Choose 0–600 requests per minute'), true);
+    try {
+      mcpx.s = await api('mcp/settings', {method: 'POST', body: {rateLimit: n}});
+      toast(dt('mcp.rateSaved', 'Request limit saved')); drawMcpTools();
+    } catch (e) { toast(e.message, true); }
+  },
+  async mcpTestRun(b) {
+    let args;
+    try { args = JSON.parse($('#mcpTestArgs').value || '{}'); } catch (e) { return toast(dt('mcp.test.invalid', 'Arguments must be a JSON object'), true); }
+    if (!args || typeof args !== 'object' || Array.isArray(args)) return toast(dt('mcp.test.invalid', 'Arguments must be a JSON object'), true);
+    mcpx.testArgs = $('#mcpTestArgs').value;
+    b.disabled = true; setHTML($('#mcpTestOut'), `<div class="hint">${esc(dt('mcp.test.running', 'Running…'))}</div>`);
+    try {
+      const r = await api('mcp/test', {method: 'POST', body: {name: mcpx.testTool, args}});
+      const label = r.dryRun ? dt('mcp.test.dry', 'Dry run') : dt('mcp.test.ok', 'Ran');
+      mcpx.testOut = notice(r.dryRun ? '' : 'info', `<b>${esc(label)}</b> ${esc(r.result || '')}`);
+    } catch (e) {
+      mcpx.testOut = notice('bad', `<b>${esc(dt('mcp.test.failed', 'Failed'))}</b> ${esc(e.message)}`);
+    }
+    setHTML($('#mcpTestOut'), mcpx.testOut); b.disabled = false;
   },
   async mcpReveal() {
     if (!mcpx.tokenShown) { try { mcpx.token = (await api('mcp/token')).token; } catch (e) { return toast(e.message, true); } }

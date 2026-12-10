@@ -295,18 +295,40 @@ const MCP_TOOLS = [['get_status', 'Phone status', 0], ['list_services', 'List se
   ['list_deployments', 'List deployments', 0], ['redeploy', 'Redeploy', 1], ['list_files', 'List files', 0], ['read_text_file', 'Read text file', 0], ['wake_on_lan', 'Wake on LAN', 1], ['network_info', 'Network info', 0]];
 function mcpState() {
   const t = Date.now();
-  return {enabled: true, allowWrite: false, token: 'hdm_' + hex(40), projectTokens: [], pending: [], audit: [
+  return {enabled: true, allowWrite: false, token: 'hdm_' + hex(40), projectTokens: [], pending: [], disabled: [], rateLimit: 0, audit: [
     {time: t - 3600000, client: '192.168.1.40', via: 'mcp', tool: 'get_status', args: '{}', ok: true}, {time: t - 3000000, client: '192.168.1.40', via: 'mcp', tool: 'list_services', args: '{}', ok: true},
     {time: t - 1800000, client: '192.168.1.40', via: 'mcp', tool: 'get_service_logs', args: '{"name":"caddy","lines":50}', ok: true}, {time: t - 900000, client: '127.0.0.1', via: 'agent', tool: 'list_deployments', args: '{}', ok: true},
     {time: t - 300000, client: '192.168.1.40', via: 'mcp', tool: 'read_text_file', args: '{"root":"home","path":"../etc/passwd"}', ok: false, error: 'Outside this location'}]};
 }
 function mcpRoute(x, p, s, method, b, res, send) {
   const m = x.mcp, a = s.join('/');
-  const settings = () => ({enabled: m.enabled, allowWrite: m.allowWrite, versions: ['2025-06-18', '2025-03-26', '2024-11-05'], urls: ['http://192.168.1.20:8800/mcp', 'http://100.101.102.103:8800/mcp'],
-    sseUrls: ['http://192.168.1.20:8800/mcp/sse', 'http://100.101.102.103:8800/mcp/sse'], tailscaleUrl: 'https://phone-server-p.tail3d28bc.ts.net/mcp', projectTokens: m.projectTokens, tools: MCP_TOOLS.map(([name, title, write]) => ({name, title, write: !!write}))});
+  const settings = () => ({
+    enabled: m.enabled, allowWrite: m.allowWrite, versions: ['2025-06-18', '2025-03-26', '2024-11-05'],
+    urls: ['http://192.168.1.20:8800/mcp', 'http://100.101.102.103:8800/mcp'],
+    sseUrls: ['http://192.168.1.20:8800/mcp/sse', 'http://100.101.102.103:8800/mcp/sse'],
+    tailscaleUrl: 'https://phone-server-p.tail3d28bc.ts.net/mcp', projectTokens: m.projectTokens,
+    disabled: m.disabled, rateLimit: m.rateLimit,
+    tools: MCP_TOOLS.map(([name, title, write]) => ({name, title, write: !!write, enabled: !m.disabled.includes(name), schema: {type: 'object', properties: {}}})),
+  });
   if (a === 'settings') {
-    if (method === 'POST') { for (const k of ['enabled', 'allowWrite']) if (k in b) { if (typeof b[k] !== 'boolean') fail(400, `${k} must be true or false`); m[k] = b[k]; } }
+    if (method === 'POST') {
+      for (const k of ['enabled', 'allowWrite']) if (k in b) { if (typeof b[k] !== 'boolean') fail(400, `${k} must be true or false`); m[k] = b[k]; }
+      if ('disabled' in b) {
+        if (!Array.isArray(b.disabled)) fail(400, 'disabled must be a list of tool names');
+        const known = MCP_TOOLS.map(t => t[0]);
+        m.disabled = b.disabled.filter(v => typeof v === 'string' && known.includes(v));
+      }
+      if ('rateLimit' in b) { if (!Number.isInteger(b.rateLimit) || b.rateLimit < 0 || b.rateLimit > 600) fail(400, 'Requests per minute must be between 0 and 600'); m.rateLimit = b.rateLimit; }
+    }
     return send(res, settings());
+  }
+  if (a === 'test' && method === 'POST') {
+    const tool = MCP_TOOLS.find(t => t[0] === b.name) || fail(404, 'No such tool');
+    if (m.disabled.includes(tool[0])) fail(403, 'That tool is switched off in the permission matrix');
+    if (!b.args || typeof b.args !== 'object' || Array.isArray(b.args)) fail(400, 'Arguments must be a JSON object');
+    if (tool[2]) return send(res, {ok: true, dryRun: true, result: 'The arguments are valid. Tools that change the phone are not run from the test console; approve them in the agent or call them from a client.'});
+    m.audit.push({time: Date.now(), client: '127.0.0.1', via: 'test', tool: tool[0], args: JSON.stringify(b.args), ok: true});
+    return send(res, {ok: true, result: tool[0] === 'get_status' ? JSON.stringify({battery: 82, storageFreeMb: 123456}) : 'ok'});
   }
   if (a === 'token') { if (method === 'POST') m.token = 'hdm_' + hex(40); return send(res, {token: m.token}); }
   if (a === 'tokens') {

@@ -390,6 +390,16 @@ class Config(ctx: Context) {
         get() = prefs.getBoolean("mcp_write", false)
         set(v) = prefs.edit().putBoolean("mcp_write", v).apply()
 
+    /** MCP tools the user switched off in the permission matrix; everything else stays available. */
+    var mcpDisabledTools: Set<String>
+        get() = (prefs.getString("mcp_disabled", "") ?: "").split(',').map(String::trim).filter(String::isNotEmpty).toSet()
+        set(v) = prefs.edit().putString("mcp_disabled", v.sorted().joinToString(",")).apply()
+
+    /** Requests per minute a single MCP client may make; 0 turns the limit off. */
+    var mcpRateLimit: Int
+        get() = prefs.getInt("mcp_rate", 0)
+        set(v) = prefs.edit().putInt("mcp_rate", v.coerceIn(0, 600)).apply()
+
     /** The MCP clients' bearer token, made on first use. */
     var mcpToken: String
         get() = secrets.get("mcp_token")

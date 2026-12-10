@@ -783,3 +783,27 @@ test('AI routing chain editor renders the saved order and moves entries', () => 
   assert.equal(JSON.stringify(Array.from(ctx.aiState.chain.chat)), '["p/b","p/a"]');
   assert.equal(ctx.aiState.chainDirty, true);
 });
+test('MCP tool matrix lists tools and the test console picks an enabled tool', () => {
+  const start = script.indexOf('function drawMcpTools()');
+  const fn = script.slice(start, script.indexOf('\nfunction drawMcpAudit', start));
+  const nodes = {'#mcpTools': {innerHTML: ''}, '#mcpTest': {innerHTML: ''}, '#mcpTestTool': {onchange: null}, '#mcpTestArgs': {value: '', oninput: null}, '#mcpTestOut': {innerHTML: ''}};
+  const ctx = vm.createContext({
+    mcpx: {s: {rateLimit: 0, tools: [
+      {name: 'get_status', title: 'Phone status', write: false, enabled: true, schema: {type: 'object', properties: {}}},
+      {name: 'restart_service', title: 'Restart service', write: true, enabled: false, schema: {type: 'object', properties: {name: {type: 'string'}}}},
+    ]}, testTool: '', testArgs: '{}', testOut: ''},
+    $: sel => nodes[sel], setHTML: (el, html) => { el.innerHTML = html; },
+    esc: s => String(s ?? ''), dt: (k, fallback) => fallback,
+    switchBtn: (act, on, label, extra = '') => `<button data-act="${act}" ${extra} aria-checked="${!!on}"></button>`,
+  });
+  vm.runInContext(`${fn}\nthis.draw = drawMcpTools;`, ctx);
+  ctx.draw();
+  assert.match(nodes['#mcpTools'].innerHTML, /get_status/);
+  assert.match(nodes['#mcpTools'].innerHTML, /data-name="restart_service"/);
+  assert.match(nodes['#mcpTools'].innerHTML, /aria-checked="false"/);
+  assert.match(nodes['#mcpTools'].innerHTML, /mcpRateLimit/);
+  assert.equal(ctx.mcpx.testTool, 'get_status');
+  assert.match(nodes['#mcpTest'].innerHTML, /get_status/);
+  assert.match(nodes['#mcpTest'].innerHTML, /Arguments this tool accepts/);
+  assert.equal(nodes['#mcpTestArgs'].value, '{}');
+});

@@ -147,11 +147,30 @@ class McpCoreTest {
         val all = McpCore.tools(true)
         val scoped = McpCore.tools(true, "site")
         assertEquals(McpCore.PROJECT_TOOLS, scoped.map { it.name }.toSet())
-        assertTrue(scoped.all { !it.schema.optJSONObject("properties").has("project") })
+        assertTrue(scoped.all { it.schema.optJSONObject("properties")?.has("project") != true })
         assertTrue(scoped.all { it.schema.optJSONArray("required")?.let { r ->
             (0 until r.length()).none { r.optString(it) == "project" } } != false })
         assertTrue(scoped.all { it.description.contains("\"site\"") })
         assertEquals(all.size, McpCore.tools(true).size)
+    }
+
+    @Test fun disabledToolsAreHiddenFromEveryToolList() {
+        val off = setOf("get_status", "restart_service")
+        val names = McpCore.tools(true, disabled = off).map { it.name }
+        assertFalse(names.contains("get_status"))
+        assertFalse(names.contains("restart_service"))
+        assertTrue(names.contains("list_services"))
+        assertTrue(McpCore.tools(false, disabled = off).none { it.write })
+        assertEquals(McpCore.PROJECT_TOOLS, McpCore.tools(true, "site", off).map { it.name }.toSet())
+    }
+
+    @Test fun theRateLimitWindowCountsOnlyTheLastMinute() {
+        val now = 1_000_000L
+        assertFalse(McpCore.overLimit(emptyList(), now, 2))
+        assertFalse(McpCore.overLimit(listOf(now - 1_000), now, 2))
+        assertTrue(McpCore.overLimit(listOf(now - 1_000, now - 2_000), now, 2))
+        assertFalse(McpCore.overLimit(listOf(now - 61_000, now - 62_000), now, 2))
+        assertFalse(McpCore.overLimit(listOf(now, now, now), now, 0))
     }
 
     @Test fun summaryIsShort() {

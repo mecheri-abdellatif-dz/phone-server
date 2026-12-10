@@ -314,6 +314,21 @@ test('mock network jobs, AI streaming/downloads/routines and deployments complet
   assert.equal((await f.request('deploys', 'POST', {name: 'test', repo: 'https://example.com/test', port: 3300, runtime: 'node', env: {}})).status, 200);
   await waitFor('deploys', data => data.find(d => d.id === 'test')?.commit);
 });
+test('MCP permission matrix, request limit and tool test console round-trip', async t => {
+  const f = await fixture(t);
+  const settings = (await f.request('mcp/settings')).data;
+  assert.ok(settings.tools.length > 5);
+  assert.equal(settings.tools.find(x => x.name === 'get_status').enabled, true);
+  const off = await f.request('mcp/settings', 'POST', {disabled: ['get_status']});
+  assert.equal(off.data.tools.find(x => x.name === 'get_status').enabled, false);
+  assert.equal((await f.request('mcp/settings', 'POST', {rateLimit: 601})).status, 400);
+  assert.equal((await f.request('mcp/settings', 'POST', {rateLimit: 120})).data.rateLimit, 120);
+  const ran = await f.request('mcp/test', 'POST', {name: 'list_services', args: {}});
+  assert.equal(ran.status, 200); assert.equal(ran.data.ok, true);
+  assert.equal((await f.request('mcp/test', 'POST', {name: 'restart_service', args: {name: 'sshd'}})).data.dryRun, true);
+  assert.equal((await f.request('mcp/test', 'POST', {name: 'get_status', args: {}})).status, 403);
+  assert.equal((await f.request('mcp/test', 'POST', {name: 'list_services', args: []})).status, 400);
+});
 test('notification settings round-trip, test sends, read and clear', async t => {
   const f = await fixture(t);
   const initial = (await f.request('notify')).data;
