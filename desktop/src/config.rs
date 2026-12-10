@@ -89,7 +89,10 @@ impl Config {
         let source = if path.exists() {
             path
         } else {
-            Self::legacy_path().ok().filter(|p| p.exists()).unwrap_or_else(|| Self::path().unwrap())
+            Self::legacy_path()
+                .ok()
+                .filter(|p| p.exists())
+                .unwrap_or_else(|| Self::path().unwrap())
         };
         match fs::read_to_string(&source) {
             Ok(s) => {

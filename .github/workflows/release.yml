@@ -45,7 +45,10 @@ jobs:
       # Before the APK: the app carries the hashes of the runtime it may download.
       - name: Build the on-phone AI runtime (llama.cpp)
         run: |
-          sudo apt-get install -y ninja-build glslc > /dev/null
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build
+          # glslc is not in every runner image; the NDK ships a fallback shader compiler.
+          command -v glslc >/dev/null || sudo apt-get install -y --no-install-recommends glslc || true
           native/build-llama.sh arm64-v8a x86_64
 
       # Reads the Gradle cache that main's builds write; native binaries above are always built fresh.
