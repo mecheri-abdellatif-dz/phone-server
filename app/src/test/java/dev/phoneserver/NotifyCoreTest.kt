@@ -2,6 +2,7 @@ package dev.phoneserver
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -21,6 +22,15 @@ class NotifyCoreTest {
         assertEquals(setOf("telegram"), NotifyCore.channelsFor(routed, "job.done"))
         // A different event is unaffected.
         assertEquals(NotifyCore.CHANNELS.toSet(), NotifyCore.channelsFor(routed, "job.failed"))
+    }
+
+    @Test fun webhookTargetOnlyAcceptsHttpUrls() {
+        assertEquals("https://example.com/hook", NotifyCore.webhookTarget("  https://example.com/hook  "))
+        assertEquals("http://192.168.1.10:9000/x", NotifyCore.webhookTarget("http://192.168.1.10:9000/x"))
+        assertNull(NotifyCore.webhookTarget("ftp://example.com"))
+        assertNull(NotifyCore.webhookTarget("example.com/hook"))
+        assertNull(NotifyCore.webhookTarget(""))
+        assertNull(NotifyCore.webhookTarget(null))
     }
 
     @Test fun settingsFromDropsUnknownEventsAndEmptyRoutes() {

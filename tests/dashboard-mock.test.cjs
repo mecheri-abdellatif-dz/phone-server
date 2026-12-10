@@ -341,6 +341,8 @@ test('notification settings round-trip, test sends, read and clear', async t => 
   assert.deepEqual(saved.data.events.filter(e => e.on).map(e => e.id).sort(), ['disk.low', 'job.failed']);
   assert.deepEqual(saved.data.events.find(e => e.id === 'job.failed').channels, ['telegram']);
   assert.deepEqual(saved.data.events.find(e => e.id === 'disk.low').channels, ['ntfy', 'telegram']);
+  assert.equal((await f.request('notify/settings', 'POST', {events: ['job.failed'], quietStart: '21:30', quietEnd: '06:15', webhook: 'https://example.com/hook'})).data.webhook, 'https://example.com/hook');
+  assert.equal((await f.request('notify/settings', 'POST', {events: ['job.failed'], quietStart: '21:30', quietEnd: '06:15', webhook: 'not-a-url'})).data.webhook, '');
   assert.equal((await f.request('notify/settings', 'POST', {events: ['job.failed'], quietStart: '25:00'})).status, 400);
   const test = await f.request('notify/test', 'POST');
   assert.equal(test.status, 200);

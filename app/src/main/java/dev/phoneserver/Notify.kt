@@ -92,6 +92,7 @@ class Notify(private val context: Context) {
             .put("quietStart", NotifyCore.formatClock(s.quietStart))
             .put("quietEnd", NotifyCore.formatClock(s.quietEnd))
             .put("cooldownMinutes", s.cooldownMinutes)
+            .put("webhook", prefs.getString("webhook", "") ?: "")
             .put("channels", JSONObject()
                 .put("ntfy", !channels.getString("ntfy_topic", "").isNullOrEmpty())
                 .put("telegram", !channels.getString("telegram_token", "").isNullOrEmpty() &&
@@ -176,6 +177,18 @@ class Notify(private val context: Context) {
                     .put("disable_web_page_preview", true)
                 post("https://api.telegram.org/bot$telegramToken/sendMessage",
                     payload.toString().toByteArray(), "application/json")
+                "sent"
+            } catch (e: Exception) {
+                "failed: ${e.message ?: e.javaClass.simpleName}"
+            })
+        }
+        val webhook = NotifyCore.webhookTarget(prefs.getString("webhook", ""))
+        if (webhook != null) {
+            attempted = true
+            results.put("webhook", try {
+                val payload = JSONObject().put("id", id).put("title", NotifyCore.headerTitle(title))
+                    .put("body", NotifyCore.body(body)).put("severity", severity.id).put("at", System.currentTimeMillis())
+                post(webhook, payload.toString().toByteArray(), "application/json")
                 "sent"
             } catch (e: Exception) {
                 "failed: ${e.message ?: e.javaClass.simpleName}"
@@ -325,6 +338,7 @@ class Notify(private val context: Context) {
             .putString("quietEnd", NotifyCore.formatClock(quietEnd))
             .putInt("cooldownMinutes", body.optInt("cooldownMinutes", NotifyCore.DEFAULT_COOLDOWN_MINUTES)
                 .coerceIn(0, 24 * 60))
+            .putString("webhook", NotifyCore.webhookTarget(body.optString("webhook")) ?: "")
             .putString("routes", routesJson(body))
         e.apply()
         return Response.json(status())

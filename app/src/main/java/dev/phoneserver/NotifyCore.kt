@@ -134,6 +134,15 @@ object NotifyCore {
         .take(64)
         .ifBlank { "phone-server" }
 
+    /**
+     * The webhook we will POST a JSON event to: the trimmed URL when it is http(s), otherwise
+     * null so a typo never becomes a request to somewhere unexpected.
+     */
+    fun webhookTarget(value: String?): String? {
+        val url = value?.trim().orEmpty()
+        return url.takeIf { (it.startsWith("https://") || it.startsWith("http://")) && it.length in 8..500 }
+    }
+
     fun settingsFrom(
         enabled: Boolean,
         eventsCsv: String?,
