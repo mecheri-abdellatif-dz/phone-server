@@ -217,9 +217,18 @@ object AutomationCore {
             }
             TRIGGER_BLUETOOTH -> {
                 val connected = config.optBoolean("connected", true)
-                val btManager = ctx.getSystemService(android.content.Context.BLUETOOTH_SERVICE) as android.bluetooth.BluetoothManager
-                val adapter = btManager.adapter
-                val isConnected = adapter?.isEnabled == true && adapter?.bondedDevices?.isNotEmpty() == true
+                val btManager = ctx.getSystemService(android.content.Context.BLUETOOTH_SERVICE) as? android.bluetooth.BluetoothManager
+                val adapter = btManager?.adapter
+                val isConnected = try {
+                    val granted = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                        ctx.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                    } else {
+                        ctx.checkSelfPermission(android.Manifest.permission.BLUETOOTH) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                    }
+                    granted && adapter?.isEnabled == true && adapter.bondedDevices?.isNotEmpty() == true
+                } catch (e: SecurityException) {
+                    false
+                }
                 connected == isConnected
             }
             TRIGGER_BOOT -> true // Handled by BootReceiver

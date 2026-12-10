@@ -27,8 +27,8 @@ work; 1.2 ships the HA engine. Every item below is `[ ]` until it is implemented
 - [ ] Unified guides and onboarding: one `GuideCore` JSON schema with why/requires/steps/action/check/troubleshoot, automatic step checks, saved progress, the same component in the dashboard and Android, a first-run wizard from zero to a configured server, and one guide source for the site.
 - [ ] Performance gates for the shell: ≤300 ms first paint on LAN, ≤100 ms view switch, ≤50 ms main-thread task, polling only while the tab is visible, virtualized long lists, lazy sections, and a 2 % APK growth budget.
 
-- [x] New Phone Server icon carrying the maintainer's **MA** monogram: `favicon.svg`, the adaptive launcher vector and its background colour, plus `site/img/icon-192.png`, `icon-512.png`, `apple-touch-icon.png` and `favicon-32.png` rendered by the repeatable `tools/marketing/render-icon.py` (1.1; visible on the phone after the next APK install).
-- [ ] Retake every GitHub/site capture from the current build: dashboard pages (desktop and mobile, light and dark), the guide stills and videos, the social card with the new icon, the Android phone screens and the Desktop app windows (requested 8 December 2026).
+- [x] New Phone Server icon from `docs/logo/phone-server-mark.svg` (a phone that serves a home: signal arcs, roof and two server units, green on dark): the adaptive launcher vector `ic_launcher_fg.xml`, a monochrome `ic_launcher_mono.xml` for Android 13 themed icons, the `launcher_bg` colour, the dashboard `/favicon.svg`, and `site/img/icon-192.png`, `icon-512.png`, `apple-touch-icon.png` and `favicon-32.png` (1.0.16; it replaces the earlier MA monogram so the app and the site share one mark).
+- [~] Retake every GitHub/site capture from the current build: the dashboard pages were recaptured at 1440×900, the social card was regenerated with the Phone Server 1.0.16 copy and the new mark, and the site icons/social preview were replaced (1.0.16). Still to do: the Android phone screens and the Desktop app windows, which need a real device/desktop capture session (requested 8 December 2026).
 - [~] IPCam media management: the gallery now shows photo thumbnails with preview/download per capture and a **Delete** button on every item with a typed confirmation (`camera/delete` endpoint on the phone, the mock confirms removal, and `tests/camera-delete.test.cjs` covers it in en, ar and pt-BR). Still to do: multi-select, free-space information and a polish pass on the empty state (requested 8 December 2026).
 - [~] High availability only for the apps the user picks, never for everything: the cluster page already toggles HA per app; 1.1 adds a per-app replication policy (stateless, config+data, database, media path, manual) and per-app failover settings so nothing becomes highly available by default.
 - [ ] A professional HA cluster dashboard: member cards with heartbeat age, round-trip time, version and health, the quorum and witness state, per-app owner/term/sync/RPO, a live timeline of leases and failovers, one-click Sync/Migrate/Fail over/Rollback, and the cluster network tools (ping, traceroute, speed test, reachability) on the same page (requested 8 December 2026).
@@ -38,6 +38,19 @@ work; 1.2 ships the HA engine. Every item below is `[ ]` until it is implemented
 
 - [~] A complete, easy naming scheme for every service and component (1.1): `ServiceNamesCore` gives each installed module and the phone's own tools a stable `<name>.home.arpa` plus a URL, and the Domains page lists them with Copy and Open and a **Publish to AdGuard** button that writes one rewrite per address (Tailscale first) without overwriting names the user set by hand. Still to do: publish automatically on a schedule, a reachability check, and names for cameras and deploys.
 - [ ] AdGuard Home DHCP guidance and control: show the DHCP settings (range, gateway, DNS handed to clients), let the user enable it from the dashboard, and say plainly when the phone cannot bind the privileged port 67 without root, with the working alternative of keeping the router as DHCP and AdGuard as DNS (requested 8 December 2026; the DHCP server must actually answer before it is called working).
+
+## Next major release — radical identity and editions (requested 10 December 2026)
+
+The maintainer asked for the next release to change the product identity radically and to ship it as
+many editions/variants (global/universal, per-ABI, and the other builds the old HomeDroid published).
+Every item below is `[ ]` until it ships; the whole roadmap must be reviewed in the same release so
+no earlier request is silently dropped.
+
+- [ ] Radical identity change: a new product identity (name treatment, mark, colour and type system, tone) across the Android app, launcher icon, dashboard, website, desktop app and release notes — not another rename. Agree it with the maintainer before implementation and update every surface in one release.
+- [ ] A full edition matrix for every release: global/universal plus per-ABI APKs (`arm64-v8a`, `armeabi-v7a`, `x86_64`), any lite/full split the maintainer names, and desktop archives per OS/arch; each edition explicitly named, versioned, signed, checksummed (`SHA256SUMS`) and uploaded to the same GitHub release.
+- [ ] Explain the editions on the site, README and release page: what each one contains, which phones/OSes it targets, the install/upgrade order, and a comparison table rather than a filename list.
+- [ ] Automate the matrix in CI so one tag builds every edition, fails loudly on a missing asset, and publishes only when the whole set is present.
+- [ ] Review every open `[ ]`/`[~]` item in this roadmap before the next release and either ship it, re-scope it with the maintainer, or keep it visibly open — never drop one.
 
 ## Identity & releases
 - [x] Sign with the maintainer key `CN=Mecheri Abdellatif` (from 0.9.9.x).

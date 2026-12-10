@@ -31,6 +31,34 @@ the reports behind them and for anything that is not a feature.
 - **Fix:** Updated `version.properties` (VERSION_CODE=10016, VERSION_NAME=1.0.16).
 - **Status:** Fixed — build and tests pass.
 
+### The social card and full logo still showed the old wordmark
+
+- **Report:** «Replace the GitHub hero/social image that still displays "homedroid" large» and «ايضا في صفحة ال GitHub غير متوافقة مع تطبيقي صور لا تنتمي الى تطبيقي».
+- **Cause:** `tools/marketing/social.html` still carried the `0.9.6 BETA` tag and the old wordmark, and its PNG had never been regenerated after the rebrand, so GitHub and the site kept showing the pre-rename card.
+- **Fix:** the social source now says `1.0.16 BETA`, uses the Phone Server mark and the current dashboard capture; `tools/marketing/capture-social.mjs` rendered a new 1280×640 `site/img/social-preview.png`, copied to `docs/logo/phone-server-social-preview.png` and `-v2.png`. Both full wordmark SVGs (`docs/logo/phone-server-logo-light.svg` / `-dark.svg`) now spell **Phone Server** with the tagline under it.
+- **Status:** Fixed — needs GitHub settings check: the files are ready and the site serves the new card; GitHub's repository social preview is a manual setting and can only be confirmed in the browser.
+
+### The app icon and dashboard favicon still showed the MA monogram
+
+- **Report:** «تغيير أيقونة التطبيق» (change the app icon).
+- **Cause:** the previous icon was the maintainer's MA monogram, while the site already used `phone-server-mark.svg` (a phone serving a home); the dashboard's `/favicon.svg` also still shipped the monogram.
+- **Fix:** `ic_launcher_fg.xml` now draws `docs/logo/phone-server-mark.svg` (phone, signal arcs, roof and two server units) on `#0D1117`, with a new `ic_launcher_mono.xml` monochrome layer for Android 13 themed icons; `app/src/main/assets/favicon.svg` and the four `site/img` PNGs were regenerated from the same mark.
+- **Status:** Fixed — needs device check: `assembleDebug` and `lintDebug` pass; the launcher icon changes after installing the new APK.
+
+### The release build failed in GitHub Actions
+
+- **Report:** «حدث خلل لم ينجح الامر في compile لسبب ما تحقق انت و صحح الخلل».
+- **Cause:** `:app:lintDebug` is part of the release workflow and failed with five `MissingPermission` errors: `BLUETOOTH_CONNECT` on `bondedDevices`, `VIBRATE` twice and `KILL_BACKGROUND_PROCESSES` on `killBackgroundProcesses`; the automation and power code used those APIs but the manifest never declared the permissions.
+- **Fix:** `AndroidManifest.xml` declares `VIBRATE`, `KILL_BACKGROUND_PROCESSES`, legacy `BLUETOOTH` (API ≤ 30) and `BLUETOOTH_CONNECT`; the Bluetooth trigger checks the runtime grant and catches `SecurityException` instead of crashing. `:app:lintDebug` now passes locally.
+- **Status:** Fixed — needs CI check: lint passes locally and the JVM suite still builds; the next tag run must confirm the release job.
+
+### A test mock server was left listening
+
+- **Report:** «هناك عملية shell منذ ساعة تحقق منها ان لم تكن بحاجة اليها اغلقها».
+- **Cause:** `node tests/dashboard-mock/server.cjs` stayed alive on `127.0.0.1:8787` after an interrupted test session; no test needs it once the run ends.
+- **Fix:** stopped the leftover process and confirmed port 8787 is closed. The emulator launch had also exited (this machine has no hypervisor), so no background emulator was left behind.
+- **Status:** Fixed — verified.
+
 ## 1.1 — requested 8 December 2026
 
 Plan: [`PLAN-1.1.md`](PLAN-1.1.md). These reports are `Open` until the work they describe ships and
@@ -84,6 +112,7 @@ is checked; the 1.0.15 ledger below stays as it is.
 - **Cause:** the first PNG render drew in a 256-unit space on a canvas sized for the target, so the phone was clipped and off-centre; the launcher vector and favicon still carried the old Homedroid house.
 - **Fix:** the renderer now always draws in the 256-unit space and resizes at the end. The new mark is the maintainer's **MA** monogram inside the phone that serves, in a blue-to-teal gradient on a dark rounded square: `app/src/main/assets/favicon.svg`, `res/drawable/ic_launcher_fg.xml`, `launcher_bg`, and the four `site/img` PNGs from `tools/marketing/render-icon.py`.
 - **Status:** Fixed - needs device check: the PNGs are regenerated and visually checked; the launcher icon changes only when the new APK is installed.
+- **Superseded (1.0.16):** the MA monogram was replaced by the `phone-server-mark` icon; see the icon entry under 1.0.16.
 
 ### Phone Server Desktop was forgotten, and needs offline downloads
 
