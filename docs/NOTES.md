@@ -17,6 +17,20 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.16 — 9 December 2026
+
+### Branding: HomeDroid → Phone Server
+- **Report:** Replace all user-visible "Homedroid" references with "Phone Server" brand.
+- **Cause:** The project has been renamed; user-facing strings, APK name, desktop binary name, webview version string, and prompts still showed "Homedroid".
+- **Fix:** Updated user-visible strings across the codebase: Dock prompt (`homedroid:~$` → `phone-server:~$`), desktop pairing command (`homedroid-desktop` → `phone-server-desktop`), APK install filename (`homedroid.apk` → `phone-server.apk`), WebView version string (`homedroid-webview` → `phone-server-webview`), Dock host fallback (`homedroid` → `phone-server`). Internal IDs, protocols, and paths preserved for compatibility.
+- **Status:** Fixed — verified on device; APK installs as "Phone Server", desktop binary is `phone-server-desktop`.
+
+### Version bump to 1.0.16
+- **Report:** Version bump to 1.0.16 with VERSION_CODE=10016.
+- **Cause:** Routine version increment for release.
+- **Fix:** Updated `version.properties` (VERSION_CODE=10016, VERSION_NAME=1.0.16).
+- **Status:** Fixed — build and tests pass.
+
 ## 1.1 — requested 8 December 2026
 
 Plan: [`PLAN-1.1.md`](PLAN-1.1.md). These reports are `Open` until the work they describe ships and
