@@ -436,7 +436,11 @@
     <string name="dock2_render_now_playing">يُشغَّل الآن</string>
     <string name="dock2_render_cameras">الكاميرات</string>
     <plurals name="dock2_updates_count">
+        <item quantity="zero">%1$d تحديث</item>
         <item quantity="one">%1$d تحديث</item>
+        <item quantity="two">%1$d تحديثان</item>
+        <item quantity="few">%1$d تحديثات</item>
+        <item quantity="many">%1$d تحديثاً</item>
         <item quantity="other">%1$d تحديث</item>
     </plurals>
 </resources>
