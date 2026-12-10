@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.20 — 10 December 2026
 
+### Pushing needed a GitHub approval window every time
+- **Report:** «يجب ايجاد حل مشكل عدم تمرير التحديثات الى git حتى يضغط المستخدم على واجهة تطبيق git ويوافق» (find a fix for updates not reaching git until the user approves in the git app).
+- **Cause:** the repository remote used HTTPS, so Git Credential Manager opened an interactive sign-in on every push; the cached `gh` account had no write access, so an unattended push hung waiting for the user.
+- **Fix:** a dedicated passphrase-less SSH key (`~/.ssh/id_ed25519_phoneserver`, `phone-server-push`) is registered as a **write-enabled deploy key**, with a `~/.ssh/config` alias `github-phoneserver` (`IdentitiesOnly yes`) and `origin` set to `git@github-phoneserver:mecheri-abdellatif-dz/phone-server.git`. Verified with `ssh -T git@github-phoneserver` ("successfully authenticated") and a push that completed with no prompt; `git push`/`git push --tags` are now unattended.
+- **Status:** Fixed — verified: branch push and tag push both ran without an approval window.
+
 ### The control panel took a long time to open
 - **Report:** «واجهة control panel ثقيلة جدا عندما فتحها أول مرة تطيل جدا حتى تفتح» (the control panel is very heavy; the first open takes very long).
 - **Cause:** the single-file dashboard is ~894 KB and parses ~715 KB of inline script in the phone's WebView before it can render; a first measurement looked like the page was served uncompressed, but the real server **already gzips the page** (`Content-Encoding: gzip`, 251 KB on the wire, verified on the phone with `Accept-Encoding: gzip`). The cost is parse/execute on the phone CPU, not the transfer.
