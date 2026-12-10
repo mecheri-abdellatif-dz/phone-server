@@ -434,6 +434,16 @@ class Ai(context: Context) {
                 refresh(p).fold({ Response.json(it.toPublic()) }, { Response.error(502, it.message ?: "Couldn't list models") })
             }
             r.method == "POST" && seg.size == 3 && seg[0] == "providers" && seg[2] == "models" -> saveModelVisibility(seg[1], body)
+            r.method == "POST" && seg.size == 3 && seg[0] == "providers" && seg[2] == "health" -> {
+                val p = cfg.providers.firstOrNull { it.id == seg[1] } ?: return Response.error(404, "No such service")
+                val started = System.currentTimeMillis()
+                val probe = refresh(p, save = false)
+                Response.json(JSONObject()
+                    .put("ok", probe.isSuccess)
+                    .put("ms", System.currentTimeMillis() - started)
+                    .put("models", probe.getOrNull()?.models?.size ?: 0)
+                    .put("error", probe.exceptionOrNull()?.message ?: JSONObject.NULL))
+            }
             r.method == "POST" && seg.size == 3 && seg[0] == "providers" && seg[2] == "prices" -> savePrices(seg[1], body)
             r.method == "DELETE" && seg.size == 2 && seg[0] == "providers" -> {
                 cfg.providers = cfg.providers.filter { it.id != seg[1] }

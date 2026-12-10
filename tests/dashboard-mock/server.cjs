@@ -295,6 +295,11 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
       return send(res, ok);
     }
     if (method !== 'POST') return false;
+    if (s.length === 3 && s[0] === 'providers' && s[2] === 'health') {
+      need(a.providers.find(x => x.id === s[1]), 'No such service');
+      const cloud = (F.aiJson(p).models || []).filter(m => !m.local).length;
+      return send(res, {ok: true, ms: 42, models: cloud || 1, error: null});
+    }
     if (action === 'chat') {
       if (!a.enabled) fail(409, 'Turn on AI first');
       const model = need(F.aiModels(p).find(x => x.id === b.model), 'No such model');

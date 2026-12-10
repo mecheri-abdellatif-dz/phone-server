@@ -586,3 +586,16 @@ const HaCore = {
     return selfId && HaCore.leader(onlineIds) === selfId;
   }
 };
+
+test('AI provider health check answers with latency and model count', async t => {
+  const f = await fixture(t);
+  const list = (await f.request('ai')).data;
+  const p = (list.providers || [])[0];
+  assert.ok(p, 'the fixture has a provider');
+  const h = await f.request(`ai/providers/${encodeURIComponent(p.id)}/health`, 'POST', {});
+  assert.equal(h.status, 200);
+  assert.equal(h.data.ok, true);
+  assert.ok(h.data.ms >= 0);
+  assert.ok(h.data.models >= 0);
+  assert.equal((await f.request('ai/providers/nope/health', 'POST', {})).status, 404);
+});
