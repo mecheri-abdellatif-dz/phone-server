@@ -20,9 +20,9 @@ What changed in each Phone Server release, newest first. Each release also has f
   preview, burn-in shift, a dim schedule, wake sources, RTL and a network-free invariant, in
   `Dock20Core.kt` with 17 tests.
 - **Notifications.** A **webhook** (validated http(s), POSTed as JSON) and a **daily digest** at a
-  chosen time.
-- **AI provider health.** `POST /api/ai/providers/<id>/health` probes `/models` and reports `ok`,
-  latency, the model count and the error.
+  chosen time, both with their own fields in the Notifications card.
+- **AI provider health.** A **Check** button on every provider, backed by
+  `POST /api/ai/providers/<id>/health` (ok, latency, model count, error).
 - **No more process death on an interrupted run.** Reading a child process's output no longer lets
   an `InterruptedIOException` escape the thread and kill the app when a run is stopped or restarted.
 - **Every text response compressed.** The dashboard page was already gzipped; the HTTP layer now
