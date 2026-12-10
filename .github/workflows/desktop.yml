@@ -73,9 +73,6 @@ jobs:
           - os: windows-latest
             platform: windows-x86_64
             target: x86_64-pc-windows-msvc
-          - os: macos-latest
-            platform: macos-universal
-            target: universal-apple-darwin
     runs-on: ${{ matrix.os }}
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
@@ -109,19 +106,6 @@ jobs:
           mkdir -p dist
           cp target/release/phone-server-desktop.exe target/release/phone_server_vcam.dll README.md dist/
           cd dist && 7z a -tzip ../phone-server-desktop-$TAG-${{ matrix.platform }}.zip .
-
-      - name: Build macOS universal
-        if: startsWith(matrix.platform, 'macos')
-        run: |
-          rustup target add aarch64-apple-darwin x86_64-apple-darwin
-          cargo build --release --target aarch64-apple-darwin
-          cargo build --release --target x86_64-apple-darwin
-          mkdir -p dist
-          lipo -create -output dist/phone-server-desktop \
-            target/aarch64-apple-darwin/release/phone-server-desktop \
-            target/x86_64-apple-darwin/release/phone-server-desktop
-          cp README.md dist/
-          tar -C dist -czf phone-server-desktop-$TAG-${{ matrix.platform }}.tar.gz .
 
       - uses: actions/upload-artifact@v4
         with:

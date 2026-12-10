@@ -59,6 +59,13 @@ the reports behind them and for anything that is not a feature.
 - **Fix:** stopped the leftover process and confirmed port 8787 is closed. The emulator launch had also exited (this machine has no hypervisor), so no background emulator was left behind.
 - **Status:** Fixed — verified.
 
+### macOS desktop builds were still being published
+
+- **Report:** «تنبيه حاليا لا اريد توفير نسخو macos فقط الكمبيوتر windows linux و اندريد بمختلف نسخه».
+- **Cause:** the 1.0.16 desktop workflow still built a macOS universal archive and the site, README and release notes advertised it, although the maintainer wants Windows, Linux and every Android ABI only.
+- **Fix:** removed the macOS matrix entry and build step from `.github/workflows/desktop.yml`; removed the macOS download card and macOS copy from `site/index.html`, `site/desktop/`, `site/faq/`, `site/macropads/`, `site/llms.txt`, `site/llms-full.txt`, `README.md`, `desktop/README.md` and `docs/desktop-protocol.md`; `docs/releases/v1.0.16.md` now states macOS is not shipped. The protocol still accepts `os: "macos"` for backward compatibility and the macOS source stays in the tree, but it is no longer built or offered.
+- **Status:** Fixed — verified: Node suite 217/218 pass (1 skipped), JSON-LD parses on the home, desktop and FAQ pages, and no macOS download link or release asset remains.
+
 ## 1.1 — requested 8 December 2026
 
 Plan: [`PLAN-1.1.md`](PLAN-1.1.md). These reports are `Open` until the work they describe ships and

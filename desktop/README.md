@@ -17,7 +17,7 @@ format is in [`docs/desktop-protocol.md`](../docs/desktop-protocol.md).
 
 Download `phone-server-desktop-<version>-<platform>` from the
 [GitHub releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases) page (Linux x86_64/aarch64
-static, Windows x86_64, macOS universal) and unpack it. On Linux/macOS:
+static, Windows x86_64) and unpack it. On Linux:
 
 ```sh
 tar xf phone-server-desktop-*-linux-x86_64.tar.gz
@@ -84,10 +84,8 @@ module the preview and `/stream` still work, and `status` says how to fix it.
   `mouse` `move` is relative here (a virtual device cannot know the screen).
 - **Windows**: `SendInput` (Unicode text with `KEYEVENTF_UNICODE`, `VK_MEDIA_*`/`VK_VOLUME_*`).
   It cannot type into elevated windows unless Phone Server Desktop is elevated too.
-- **macOS**: CoreGraphics events (grant *Accessibility* in System Settings). Volume and mute use
-  `osascript`; play/next/previous drive the Music app. Experimental, untested.
 
-`mouse` `move` takes absolute screen pixels on X11, Windows and macOS.
+`mouse` `move` takes absolute screen pixels on X11 and Windows.
 
 ## Windows virtual camera (Windows 11, beta)
 
@@ -111,9 +109,8 @@ DirectShow clients; not yet tried in Teams or Zoom themselves, so please report 
 
 ## macOS
 
-macOS only allows virtual cameras that ship as a signed system extension, which this project does
-not do. Use `http://127.0.0.1:8891/stream` as a Browser/Media source in OBS and enable
-*Start Virtual Camera* there. MacroPads works (see above).
+Not built or shipped for now. The supported desktop platforms are Windows x86_64,
+Linux x86_64 and Linux aarch64.
 
 ## OBS / any MJPEG consumer
 

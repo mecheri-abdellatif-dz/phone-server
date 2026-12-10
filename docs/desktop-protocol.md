@@ -1,6 +1,6 @@
 # Phone Server Desktop protocol (v1)
 
-Phone Server Desktop is a small companion program for Windows, Linux and macOS. It turns the
+Phone Server Desktop is a small companion program for Windows and Linux. It turns the
 phone's camera into a webcam on the computer and carries out MacroPads buttons (hotkeys,
 media keys, typing, launching apps) on the computer.
 

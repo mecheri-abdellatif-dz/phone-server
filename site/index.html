@@ -95,8 +95,7 @@
   "softwareVersion": "1.0.16",
   "operatingSystem": [
     "Linux",
-    "Windows",
-    "macOS"
+    "Windows"
   ],
   "applicationCategory": "UtilitiesApplication",
   "license": "https://github.com/mecheri-abdellatif-dz/phone-server/blob/my-main/LICENSE",
@@ -206,10 +205,10 @@
     },
     {
       "@type": "Question",
-      "name": "How do I use my phone as a webcam on Linux, Windows or macOS?",
+      "name": "How do I use my phone as a webcam on Linux or Windows?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Pair Phone Server Desktop with the phone and enable Desktop webcam access on the phone. Linux uses v4l2loopback; Windows 11 has an experimental virtual camera. All platforms can send the local MJPEG stream at http://127.0.0.1:8891/stream to OBS. macOS and Windows 10 use OBS for virtual camera output."
+        "text": "Pair Phone Server Desktop with the phone and enable Desktop webcam access on the phone. Linux uses v4l2loopback; Windows 11 has an experimental virtual camera. Both platforms can send the local MJPEG stream at http://127.0.0.1:8891/stream to OBS, and Windows 10 uses OBS for virtual camera output."
       }
     },
     {
@@ -1036,7 +1035,7 @@
 <div class="section-head">
 <div>
 <span class="eyebrow">NEW / PHONE SERVER DESKTOP</span>
-<h2>Use your phone as a webcam<br>on Linux, Windows or macOS.</h2>
+<h2>Use your phone as a webcam<br>on Linux or Windows.</h2>
 </div>
 <p>A small Rust companion, about 1 MB on Linux. Pair with a six-digit code to run MacroPads and bring the phone’s camera to your computer.</p>
 </div>
@@ -1053,7 +1052,7 @@
 <strong>Virtual camera / OBS</strong>
 </span>
 </div>
-<p>Linux uses v4l2loopback. Windows 11 virtual camera support is experimental. On macOS and Windows 10, use the local stream in OBS and start OBS Virtual Camera. macOS input is experimental and has not been tested on hardware.</p>
+<p>Linux uses v4l2loopback. Windows 11 virtual camera support is experimental. Windows 10 has no virtual camera API, so use the local stream in OBS and start OBS Virtual Camera.</p>
 <div class="downloads">
 <a class="download" data-os="linux" href="https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.16/phone-server-desktop-1.0.16-linux-x86_64.tar.gz">
 <span>Linux</span>
@@ -1076,15 +1075,8 @@
 <small>zip · <span class="os-hint">1.0.16</span>
 </small>
 </a>
-<a class="download" data-os="macos" href="https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.16/phone-server-desktop-1.0.16-macos-universal.tar.gz">
-<span>macOS</span>
-<strong>Universal <span aria-hidden="true">↗</span>
-</strong>
-<small>tar.gz · <span class="os-hint">1.0.16</span>
-</small>
-</a>
 </div>
-<p class="fine" id="os-note">Choose your operating system and CPU. All four downloads stay available.</p>
+<p class="fine" id="os-note">Choose your operating system and CPU. All three downloads stay available.</p>
 <div class="actions">
 <a class="button primary" href="https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.16">Get Phone Server Desktop <span aria-hidden="true">↓</span>
 </a>
@@ -1247,8 +1239,8 @@
 <p>Yes. Phone Server and Phone Server Desktop are free software under GPL-3.0. There is no Phone Server subscription. Optional cloud services, domains and hardware may have their own costs. Source and release downloads are on GitHub.</p>
 </details>
 <details>
-<summary>How do I use my phone as a webcam on Linux, Windows or macOS?</summary>
-<p>Pair Phone Server Desktop with the phone and enable Desktop webcam access on the phone. Linux uses v4l2loopback; Windows 11 has an experimental virtual camera. All platforms can send the local MJPEG stream at http://127.0.0.1:8891/stream to OBS. macOS and Windows 10 use OBS for virtual camera output.</p>
+<summary>How do I use my phone as a webcam on Linux or Windows?</summary>
+<p>Pair Phone Server Desktop with the phone and enable Desktop webcam access on the phone. Linux uses v4l2loopback; Windows 11 has an experimental virtual camera. Both platforms can send the local MJPEG stream at http://127.0.0.1:8891/stream to OBS, and Windows 10 uses OBS for virtual camera output.</p>
 </details>
 <details>
 <summary>How do MacroPads work?</summary>

@@ -149,7 +149,8 @@ arguments, it opens a local control page at `http://127.0.0.1:8891`.
 | Computer | Download |
 |---|---|
 | Windows x86_64 | [phone-server-desktop-1.0.16-windows-x86_64.zip](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.16/phone-server-desktop-1.0.16-windows-x86_64.zip) |
-| Linux x86_64, Linux ARM64, macOS | Build from source: `cd desktop && cargo build --release` ([instructions](desktop/README.md)) |
+| Linux x86_64 | [phone-server-desktop-1.0.16-linux-x86_64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.16/phone-server-desktop-1.0.16-linux-x86_64.tar.gz) |
+| Linux ARM64 | [phone-server-desktop-1.0.16-linux-aarch64.tar.gz](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.16/phone-server-desktop-1.0.16-linux-aarch64.tar.gz) |
 
 [All releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases) ·
 [Desktop setup and permissions](desktop/README.md) ·
@@ -388,9 +389,8 @@ phone-server-desktop status
   `phone-server-desktop.exe install-camera` once as administrator. "Phone Server Camera" then appears
   to Windows apps, offering NV12, YUY2 and RGB32 at 1280x720 and 30 fps. Tested on Windows 11
   through WinRT, Media Foundation and DirectShow; not yet tried in Teams or Zoom themselves.
-- **macOS and Windows 10:** add `http://127.0.0.1:8891/stream` to OBS and start OBS Virtual Camera.
-  No signed macOS camera extension is shipped. macOS input needs Accessibility permission and
-  remains experimental and untested on hardware.
+- **Windows 10:** add `http://127.0.0.1:8891/stream` to OBS and start OBS Virtual Camera.
+- **macOS:** not built or shipped for now; Windows and Linux are the supported desktop platforms.
 
 Enable Desktop webcam access on the phone first. There is one stream per phone; stop IPCam
 before starting the webcam because they reserve the camera exclusively. The camera picks a
