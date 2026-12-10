@@ -570,7 +570,7 @@ class Config(ctx: Context) {
     companion object {
         const val DEFAULT_SSH_PORT = 8022
 
-        /** Ports an app may listen on, minus the ones Phone Server itself uses. */
+        /** Ports an app may listen on, minus the ones Cellar itself uses. */
         fun validPort(port: Int) = port in 1024..65535 && port != 8800 && port != 8801 && port != 8080
     }
 }

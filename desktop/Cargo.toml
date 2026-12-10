@@ -3,7 +3,7 @@ name = "phone-server-desktop"
 version = "1.0.16"
 edition = "2021"
 license = "GPL-3.0-only"
-description = "Lightweight webcam and MacroPads companion for Phone Server"
+description = "Lightweight webcam and MacroPads companion for Cellar"
 
 [workspace]
 members = ["vcam-win"]

@@ -53,7 +53,7 @@ class DashboardActivity : MobileActivity() {
         }
         // A slim app bar: back to the native screens, the title and "open in browser".
         val bar = design.row().apply { minimumHeight = design.dp(56); setPadding(design.dp(4), 0, design.dp(4), 0) }
-        bar.addView(design.iconButton(Icon.ChevronRight, "Back to Phone Server") { finish() }.apply { rotation = 180f })
+        bar.addView(design.iconButton(Icon.ChevronRight, "Back to Cellar") { finish() }.apply { rotation = 180f })
         bar.addView(design.text("Control panel", TypeStyle.TitleLarge), design.lp(0, -2, 1f, start = Space.XS))
         bar.addView(design.iconButton(Icon.OpenExternal, "Open in browser") { openInBrowser() })
         root.addView(bar)
@@ -127,7 +127,7 @@ class DashboardActivity : MobileActivity() {
         }
         val engineVersion = WebView.getCurrentWebViewPackage()?.versionName?.substringBefore('.')?.toIntOrNull()
         if (engineVersion != null && engineVersion < 86) {
-            showError("Update Android System WebView to use the control panel inside Phone Server. You can also use a current browser. Use Back to Phone Server for native settings and app controls.")
+            showError("Update Android System WebView to use the control panel inside Cellar. You can also use a current browser. Use Back to Cellar for native settings and app controls.")
             browser.visibility = View.VISIBLE
             retry.text = "Update System WebView"
             retry.setOnClickListener {

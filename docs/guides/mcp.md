@@ -1,8 +1,8 @@
 # Connecting AI assistants (MCP)
 
-**Video:** [Watch the setup on the Phone Server website](https://mecheri-abdellatif-dz.github.io/phone-server/guides/mcp/)
+**Video:** [Watch the setup on the Cellar website](https://mecheri-abdellatif-dz.github.io/phone-server/guides/mcp/)
 
-Phone Server has a built-in [Model Context Protocol](https://modelcontextprotocol.io) server, so
+Cellar has a built-in [Model Context Protocol](https://modelcontextprotocol.io) server, so
 assistants such as Claude, Cursor and VS Code can check on the phone and, if you allow it,
 manage it: status, services and their logs, modules, deployments, files, the network, and
 Wake on LAN.
@@ -79,7 +79,7 @@ add it to `claude_desktop_config.json` through the `mcp-remote` bridge:
 ```json
 {
   "inputs": [
-    { "type": "promptString", "id": "phone-server-token", "description": "Phone Server MCP token", "password": true }
+    { "type": "promptString", "id": "phone-server-token", "description": "Cellar MCP token", "password": true }
   ],
   "servers": {
     "phone-server": {

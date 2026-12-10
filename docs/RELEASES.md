@@ -43,7 +43,7 @@ disabled. The local fallback is:
 ```sh
 dist/build-release.sh            # signed APK, refuses a debug-signed build
 gh release create vX.Y.Z dist/release-X.Y.Z/*.apk dist/release-X.Y.Z/SHA256SUMS \
-  --title "Phone Server X.Y.Z" --generate-notes --latest
+  --title "Cellar X.Y.Z" --generate-notes --latest
 ```
 
 `dist/build-release.sh` signs with the maintainer key (`CN=Mecheri Abdellatif`) and fails if the
@@ -63,7 +63,7 @@ Creating an organisation needs the `admin:org` scope, which the local token does
 ## Shipped
 
 - **1.0.1** — restored the control panel after the rebrand corrupted the CSRF header/ids/paths; whole-server one-file backup that reinstalls modules and restarts on restore.
-- **1.0.2** — emergency & recovery (safe mode, reset panel layout, pre-update settings snapshot, restore, update-to-latest) from the dashboard and MCP; Solver card fits phones; user-facing text is Phone Server.
+- **1.0.2** — emergency & recovery (safe mode, reset panel layout, pre-update settings snapshot, restore, update-to-latest) from the dashboard and MCP; Solver card fits phones; user-facing text is Cellar.
 - **1.0.3** (CI) — on-phone AI runtime (`llama-runtime-<abi>.tar.gz` + `assets/llama-runtime.json`) built and shipped by `release.yml`; runtime downloaded from this repo.
 - **1.0.4** — developer workspace over MCP for OpenCode (`list_projects`, `list_project_files`, `read_project_file`, `write_project_file`, `apply_patch`, `search_project`, `run_command`, `git`), optional shared projects folder; automatic `<name>.home.arpa` rewrites for tailnet devices in AdGuard.
 - **1.0.5** — MCP resources + prompts, AdGuard encrypted DNS (HTTPS admin + DoH + DoT 853), write settings/update preferences over MCP, Prometheus and Grafana modules.

@@ -115,7 +115,7 @@ object McpCore {
     private const val NAME = "^[A-Za-z0-9._-]{1,64}$"
 
     val TOOLS = listOf(
-        Tool("get_status", "Phone status", "Battery, temperature, memory, storage, CPU load, uptime and addresses of the Phone Server phone.", schema()),
+        Tool("get_status", "Phone status", "Battery, temperature, memory, storage, CPU load, uptime and addresses of the Cellar phone.", schema()),
         Tool("list_services", "List services", "Every service the supervisor runs, with its state and restart count.", schema()),
         Tool("get_service_logs", "Service logs", "The last lines a service wrote.", schema(
             "name" to string("Service name, from list_services", NAME, 64),
@@ -138,7 +138,7 @@ object McpCore {
         Tool("wake_on_lan", "Wake on LAN", "Wakes a saved Wake on LAN device by its name or id.", schema(
             "device" to string("Device name or id, as saved in Wake on LAN", maxLength = 64), required = listOf("device")), write = true),
         Tool("network_info", "Network info", "The phone's network interfaces and addresses, and how the dashboard is reachable (Tailscale, Cloudflare Tunnel).", schema()),
-        Tool("list_updates", "List updates", "Whether a newer Phone Server build is available, and which installed modules have updates.", schema()),
+        Tool("list_updates", "List updates", "Whether a newer Cellar build is available, and which installed modules have updates.", schema()),
         Tool("get_diagnostics", "Diagnostics", "Checks the installed native binaries (is tailscaled patched?) and the exact command/env the supervisor uses. For debugging.", schema()),
         Tool("get_settings", "Settings", "The saved dashboard settings: ports, autostart, language and the update preferences.", schema()),
         Tool("get_jobs", "Jobs", "The job running now (install, update, deploy): title, progress and recent lines.", schema()),
@@ -173,8 +173,8 @@ object McpCore {
             "package" to string("Android package name, from app_usage", "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$", 255),
             "action" to string("stop, active, working_set, frequent, rare, restricted or open", "^(stop|active|working_set|frequent|rare|restricted|open)$", 16),
             required = listOf("package", "action")), write = true),
-        Tool("shizuku_status", "Shizuku status", "Whether Shizuku is installed, running and granted, and whether Phone Server can use shell-level control.", schema()),
-        Tool("shizuku_grant", "Grant Shizuku", "Asks the Shizuku app on the phone to show its permission dialog for Phone Server.", schema(), write = true),
+        Tool("shizuku_status", "Shizuku status", "Whether Shizuku is installed, running and granted, and whether Cellar can use shell-level control.", schema()),
+        Tool("shizuku_grant", "Grant Shizuku", "Asks the Shizuku app on the phone to show its permission dialog for Cellar.", schema(), write = true),
         Tool("device_admin", "Device administrator", "Status of the optional Android device administrator, or lock the phone, reset its lock-screen password, or erase it. Erasing needs confirm=ERASE.", schema(
             "action" to string("status, lock, password or wipe", "^(status|lock|password|wipe)$", 16),
             "password" to string("New lock-screen password, for action=password", maxLength = 64),
@@ -182,7 +182,7 @@ object McpCore {
             required = listOf("action")), write = true),
         Tool("backup_status", "Backup status", "Whether a full backup is running or ready, with its real percentage and size.", schema()),
         Tool("backup_make", "Make full backup", "Builds a full one-file backup in the background; poll backup_status for progress, then save it from the dashboard.", schema(), write = true),
-        Tool("set_update_prefs", "Change update preferences", "Updates how Phone Server checks and installs its own updates. Omitted fields are left unchanged.", schema(
+        Tool("set_update_prefs", "Change update preferences", "Updates how Cellar checks and installs its own updates. Omitted fields are left unchanged.", schema(
             "channel" to string("stable or beta", "^(stable|beta)?$", 16),
             "checkEveryHours" to integer("Hours between checks", 1, 168, 12),
             "notify" to bool("Notify when an update is available", true),
@@ -193,10 +193,10 @@ object McpCore {
             "wifiOnly" to bool("Only download on Wi-Fi", true),
             "keepApk" to bool("Keep the downloaded APK", true),
             "sound" to bool("Play a sound for update notifications", true)), write = true),
-        Tool("get_config", "Get configuration", "Returns the full Phone Server configuration as a flat key-value map. Omit sensitive values.", schema(
+        Tool("get_config", "Get configuration", "Returns the full Cellar configuration as a flat key-value map. Omit sensitive values.", schema(
             "section" to string("Config section to retrieve (dashboard, updates, network, ha, modules, deployments, shizuku, backup, security, notification, omniroute, autoUpdate, custom, or all)", "^(dashboard|updates|network|ha|modules|deployments|shizuku|backup|security|notification|omniroute|autoUpdate|custom|all)$", 24),
             required = listOf("section")), write = false),
-        Tool("set_config", "Set configuration", "Updates Phone Server settings. Only the provided fields are changed. Supports dashboard, updates, network, HA, modules and deployments settings.", schema(
+        Tool("set_config", "Set configuration", "Updates Cellar settings. Only the provided fields are changed. Supports dashboard, updates, network, HA, modules and deployments settings.", schema(
             "section" to string("Config section to update (dashboard, updates, network, ha, modules, deployments, shizuku, backup, security, notification, omniroute, autoUpdate)", "^(dashboard|updates|network|ha|modules|deployments|shizuku|backup|security|notification|omniroute|autoUpdate)$", 24),
             "values" to JSONObject().put("type", "object").put("description", "Key-value pairs to update in the section").put("additionalProperties", true),
             required = listOf("section", "values")), write = true),
@@ -431,8 +431,8 @@ object McpCore {
                             .put("tools", JSONObject().put("listChanged", false))
                             .put("resources", JSONObject().put("listChanged", false).put("subscribe", false))
                             .put("prompts", JSONObject().put("listChanged", false)))
-                        .put("serverInfo", JSONObject().put("name", "phone-server").put("title", "Phone Server").put("version", serverVersion))
-                        .put("instructions", "Tools and resources to check on and manage a Phone Server home server, and to develop projects on it (files, search, run_command, git)."))
+                        .put("serverInfo", JSONObject().put("name", "phone-server").put("title", "Cellar").put("version", serverVersion))
+                        .put("instructions", "Tools and resources to check on and manage a Cellar home server, and to develop projects on it (files, search, run_command, git)."))
                     "ping" -> result(id, JSONObject())
                     "tools/list" -> result(id, JSONObject().put("tools", JSONArray().apply { tools().forEach { put(it.json()) } }))
                     "tools/call" -> call(id, params)

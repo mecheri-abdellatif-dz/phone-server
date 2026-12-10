@@ -95,7 +95,7 @@ class Notify(private val context: Context) {
 
     /** Used by the test button: sends even when the event is muted, but still needs a channel. */
     fun test(): JSONObject {
-        val title = "Phone Server test"
+        val title = "Cellar test"
         val body = "If you can read this, notifications from the phone work."
         return deliver("test", NotifyCore.Severity.INFO, title, body, "test", force = true)
     }
@@ -213,7 +213,7 @@ class Notify(private val context: Context) {
                 BatteryManager.BATTERY_STATUS_CHARGING, BatteryManager.BATTERY_STATUS_FULL,
             )
             if (charging) return
-            event("battery.low", "Phone Server: battery low", "The phone is at $level% and not charging.")
+            event("battery.low", "Cellar: battery low", "The phone is at $level% and not charging.")
         }
     }
 
@@ -286,9 +286,9 @@ class Notify(private val context: Context) {
         /** Calls from the service layer use these so every pushed message reads the same. */
         fun jobFinished(notify: Notify, title: String, error: String?) {
             if (error == null) {
-                notify.event("job.done", "Phone Server: job finished", title)
+                notify.event("job.done", "Cellar: job finished", title)
             } else {
-                notify.event("job.failed", "Phone Server: a job failed", "$title\n\n$error")
+                notify.event("job.failed", "Cellar: a job failed", "$title\n\n$error")
             }
         }
     }

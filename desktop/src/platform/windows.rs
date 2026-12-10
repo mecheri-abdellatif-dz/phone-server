@@ -233,7 +233,7 @@ pub struct CameraSink {
 }
 impl CameraSink {
     pub fn describe(&self) -> String {
-        "Phone Server Camera (Windows 11 virtual camera)".into()
+        "Cellar Camera (Windows 11 virtual camera)".into()
     }
     pub fn new(_: &crate::camera::Options) -> io::Result<Self> {
         unsafe {
@@ -245,7 +245,7 @@ impl CameraSink {
                 MFVirtualCameraType_SoftwareCameraSource,
                 MFVirtualCameraLifetime_Session,
                 MFVirtualCameraAccess_CurrentUser,
-                w!("Phone Server Camera"),
+                w!("Cellar Camera"),
                 w!("{6F3A82F0-5436-4C16-A591-888B064632A1}"),
                 None,
             )

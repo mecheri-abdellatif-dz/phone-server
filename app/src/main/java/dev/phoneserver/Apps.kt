@@ -86,7 +86,7 @@ class AppDef(
 
 /** The app directory: what can be installed, and what is. */
 class Apps(ctx: Context, private val paths: Paths) {
-    val catalog: List<AppDef> = ctx.assets.open("apps.json").bufferedReader().use { parse(it.readText()) }
+    val catalog: List<AppDef> = ctx.assets.open("apps.json").bufferedReader().use { parse(it.readText(), BuildConfig.LITE) }
 
     private val dir = File(paths.root, "apps").also { it.mkdirs() }
 
@@ -117,7 +117,7 @@ class Apps(ctx: Context, private val paths: Paths) {
     /**
      * What moves with [app] to another phone: its settings and database folders and, with
      * [library], its library. The parts are named by position, so both phones must run the same
-     * catalog (the cluster requires the same Phone Server version).
+     * catalog (the cluster requires the same Cellar version).
      */
     fun archiveRoots(app: AppDef, cfg: Config, alpine: Alpine, library: Boolean): List<AppArchive.Root> {
         val lib = libraryDir(app, cfg, alpine)
@@ -141,10 +141,13 @@ class Apps(ctx: Context, private val paths: Paths) {
     }
 
     companion object {
-        fun parse(json: String): List<AppDef> {
+        fun parse(json: String, lite: Boolean = false): List<AppDef> {
             val arr = JSONArray(json)
-            return (0 until arr.length()).map { i ->
+            return (0 until arr.length()).mapNotNull { i ->
                 val o = arr.getJSONObject(i)
+                // The Lite edition ships the core (dashboard, files/NAS, SSH, Direct Share, MCP,
+                // cloud AI); apps marked "full" need the Full edition's heavier modules.
+                if (lite && o.optString("edition", "any") == "full") return@mapNotNull null
                 val images = o.optJSONObject("images")?.toMap().orEmpty()
                 AppDef(
                     id = o.getString("id"),

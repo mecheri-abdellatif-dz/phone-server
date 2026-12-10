@@ -140,5 +140,5 @@ When changing `apps.json`, `media-stack.sh`, or module endpoints:
   ```
 - Run Kotlin compilation and JVM unit tests:
   ```sh
-  source tools/dev.sh && ./gradlew testDebugUnitTest compileDebugKotlin
+  source tools/dev.sh && ./gradlew testFullDebugUnitTest compileFullDebugKotlin
   ```

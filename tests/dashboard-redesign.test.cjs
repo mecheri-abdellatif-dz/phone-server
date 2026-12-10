@@ -675,7 +675,7 @@ test('the dock strip shows update, download, backup, cluster and HA state with a
     'ha': {members: 2, isLeader: true, apps: [{id: 'syncthing'}]},
     'backup/status': {running: true, percent: 42}});
   assert.match(html, /class="dot blink"/);
-  assert.match(html, /Update available: Phone Server 1\.0\.8 \+ 1 module/);
+  assert.match(html, /Update available: Cellar 1\.0\.8 \+ 1 module/);
   assert.match(html, /50% · 50 MB \/ 100 MB/);
   assert.match(html, /Backup 42%/);
   assert.match(html, /Cluster: 2 online · HA leader/);

@@ -15,7 +15,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Phone Server version
+      label: Cellar version
       placeholder: 1.0.16
     validations:
       required: true

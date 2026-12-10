@@ -15,7 +15,7 @@ import java.io.File
 
 /**
  * Optional bridge to Shizuku (https://shizuku.rikka.app), which runs a shell service over ADB
- * or root. With the user's permission it lets Phone Server do the few things Android reserves
+ * or root. With the user's permission it lets Cellar do the few things Android reserves
  * for adb: force-stop an app, change its standby bucket, set battery saver/brightness, and
  * install an update without the confirmation prompt. Everything degrades to a normal Android
  * action (or a clear message) when Shizuku is missing, stopped or not granted.
@@ -202,7 +202,7 @@ object ShizukuBridge {
 
     /** Runs [command] and returns its output; a friendlier error when Shizuku isn't ready. */
     fun run(command: String): String? = exec(command)?.let { if (it.ok) null else it.output.ifBlank { "command failed (${it.exit})" } }
-        ?: "Shizuku isn't connected. Install and start it, then grant Phone Server permission."
+        ?: "Shizuku isn't connected. Install and start it, then grant Cellar permission."
 
     private fun quote(s: String) = "'" + s.replace("'", "'\\''") + "'"
 
@@ -255,7 +255,7 @@ object ShizukuBridge {
     object AppContext {
         @Volatile private var ctx: Context? = null
         fun set(c: Context) { ctx = c.applicationContext }
-        fun get(): Context = ctx ?: throw IllegalStateException("Phone Server hasn't started yet")
+        fun get(): Context = ctx ?: throw IllegalStateException("Cellar hasn't started yet")
     }
 
     /** Called once from the server so permission requests work from the dashboard. */

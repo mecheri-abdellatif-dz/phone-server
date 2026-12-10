@@ -3,6 +3,26 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.18
+
+- **New identity: the product is now Cellar.** A new name, a new amber mark (a cellar arch with a
+  wine rack inside the phone) and a warmer colour system across the app, the launcher icon, the
+  dashboard, the website and the desktop companion. Old protocol ids, the package id and the
+  GPL-3.0 licence are unchanged.
+- **Lite and Full editions.** *Lite* is a minimal core — dashboard, files/NAS, SSH, Direct Share,
+  MCP and cloud AI — and ships only the core catalog apps; *Full* adds the media stack, the
+  on-device llama.cpp runtime and every optional module. Both share the package name, so switching
+  edition keeps your data.
+- **AI routing, usage and cost.** Providers keep an ordered routing chain per task (`default`,
+  `chat`, `brief`, `coding`) tried after the requested model, an OmniRoute preset, optional
+  per-provider prices driving a usage/cost/latency view, and a model manager that lists downloaded
+  GGUF files with Use and Delete.
+- **MCP control.** A per-tool permission matrix that hides a disabled tool from every client, a
+  per-client request limit (0–600 per minute, HTTP 429), and a test console that runs read-only
+  tools for real and only validates the arguments of tools that change the phone.
+- **OpenCode module.** Run the OpenCode coding agent on the phone with a generated login, a
+  browser UI on port 4096 and the developer workspace at `/mnt/homedroid/projects`.
+
 ## 1.0.17
 
 - **Hotfix — server stopped at launch on Android 14+:** the foreground service asked for the

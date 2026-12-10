@@ -150,5 +150,17 @@ class AppsTest {
         assertEquals("oci", apps[0].update.kind)
         assertEquals("manual", apps[1].update.kind)
     }
+
+    @Test fun liteEditionKeepsCoreAppsAndDropsFullOnlyOnes() {
+        val json = """
+            [
+              {"id": "core", "name": "Core", "description": "d", "port": 8000, "install": "true", "run": []},
+              {"id": "heavy", "category": "media", "edition": "full", "name": "Heavy", "description": "d",
+               "port": 8001, "install": "true", "run": []}
+            ]
+        """.trimIndent()
+        assertEquals(setOf("core", "heavy"), Apps.parse(json).map { it.id }.toSet())
+        assertEquals(listOf("core"), Apps.parse(json, lite = true).map { it.id })
+    }
 }
 

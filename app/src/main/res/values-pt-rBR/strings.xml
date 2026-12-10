@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Phone Server</string>
+    <string name="app_name">Cellar</string>
     <string name="start">Iniciar servidor</string>
     <string name="stop">Parar servidor</string>
     <string name="apps">Apps (Jellyfin, Home Assistant…)</string>
@@ -46,7 +46,7 @@
     <string name="label_apps">Apps</string>
     <string name="label_settings">Configurações</string>
     <string name="label_dashboard">Painel de controle</string>
-    <string name="label_lock">Phone Server</string>
+    <string name="label_lock">Cellar</string>
     <string name="label_dock">Dock</string>
 
     <string name="home_warm_title">Seu celular está quente</string>
@@ -95,7 +95,7 @@
     <string name="home_connect_wifi_share">Conecte-se ao Wi-Fi para compartilhar um endereço</string>
     <string name="home_dashboard_address">Endereço do painel</string>
     <string name="home_share">Compartilhar</string>
-    <string name="home_share_text">Painel do Phone Server: %1$s</string>
+    <string name="home_share_text">Painel do Cellar: %1$s</string>
     <string name="home_share_title">Compartilhar painel</string>
     <string name="home_dashboard_login">Acesso ao painel</string>
     <string name="home_dashboard_login_body">Use esta senha para entrar no painel a partir de outro dispositivo.</string>
@@ -111,7 +111,7 @@
     <string name="home_camera_permission">Permita Câmera para usar a câmera deste celular pelo painel de controle</string>
     <string name="home_camera_mic_later">A câmera está ligada. Permita Microfone nas configurações do Android para ouvir e gravar som.</string>
     <string name="home_camera_error">Não foi possível iniciar a câmera: %1$s</string>
-    <string name="home_standby_description">Tela de espera. Toque para voltar ao Phone Server.</string>
+    <string name="home_standby_description">Tela de espera. Toque para voltar ao Cellar.</string>
     <string name="home_server_online">Servidor online · %1$d em execução</string>
     <string name="home_server_starting">Servidor iniciando</string>
     <string name="home_server_off">Servidor desligado</string>
@@ -152,14 +152,14 @@
     <string name="service_tailscale">Tailscale</string>
     <string name="service_ai">IA (llama.cpp)</string>
 
-    <string name="lock_title">O Phone Server está bloqueado</string>
+    <string name="lock_title">O Cellar está bloqueado</string>
     <string name="lock_subtitle">Digite seu PIN para continuar.</string>
     <string name="lock_pin">PIN</string>
     <string name="lock_wrong_pin">PIN incorreto</string>
     <string name="lock_wait">Muitos PINs errados. Tente de novo em %1$d s.</string>
     <string name="lock_unlock">Desbloquear</string>
     <string name="lock_biometric">Usar digital ou rosto</string>
-    <string name="lock_biometric_title">Desbloquear o Phone Server</string>
+    <string name="lock_biometric_title">Desbloquear o Cellar</string>
     <string name="lock_use_pin">Usar PIN</string>
 
     <string name="settings_language">Idioma</string>
@@ -210,7 +210,7 @@
     <string name="settings_mcp_token_body">Copie para o seu cliente MCP</string>
     <string name="settings_mcp_token">Token de acesso</string>
     <string name="settings_app_lock">Bloqueio do app</string>
-    <string name="settings_app_lock_body">Peça um PIN antes de qualquer pessoa abrir o Phone Server neste celular.</string>
+    <string name="settings_app_lock_body">Peça um PIN antes de qualquer pessoa abrir o Cellar neste celular.</string>
     <string name="settings_pin_lock">Bloqueio por PIN</string>
     <string name="settings_pin_lock_body">4 a 8 dígitos</string>
     <string name="settings_change_pin">Alterar PIN</string>
@@ -245,11 +245,11 @@
     <string name="settings_admin_active">Ativo: bloquear, apagar e redefinir a senha</string>
     <string name="settings_admin_inactive">Opcional: bloquear, apagar e redefinir a senha</string>
     <string name="settings_admin_owner">Este app é o proprietário do dispositivo</string>
-    <string name="admin_explanation">Permite que o Phone Server bloqueie a tela, apague todos os dados ou redefina a senha da tela de bloqueio quando você pedir no painel. Nada acontece sem a sua confirmação.</string>
+    <string name="admin_explanation">Permite que o Cellar bloqueie a tela, apague todos os dados ou redefina a senha da tela de bloqueio quando você pedir no painel. Nada acontece sem a sua confirmação.</string>
     <string name="settings_about">Sobre</string>
     <string name="settings_updates">Atualizações do app</string>
     <string name="settings_updates_body">Verifique atualizações ou instale um APK</string>
-    <string name="settings_version">Phone Server %1$s\nSeu celular antigo, agora um servidor doméstico.</string>
+    <string name="settings_version">Cellar %1$s\nSeu celular antigo, agora um servidor doméstico.</string>
     <string name="settings_maintained_by">Mantido por</string>
     <string name="settings_maintainer" translatable="false">Mecheri Abdellatif</string>
     <string name="settings_burn_in_on_body">Uma Visão geral sem toques vira um relógio apagado que se move a cada minuto</string>
@@ -267,7 +267,7 @@
     <string name="settings_mcp_no_ip">Ativado · conecte-se ao Wi-Fi para usar</string>
     <string name="settings_mcp_write_body">Assistentes podem reiniciar serviços, reimplantar e acordar dispositivos</string>
     <string name="settings_mcp_readonly_body">Somente leitura: assistentes podem ver, mas não alterar nada</string>
-    <string name="settings_battery_ok">A otimização de bateria está desligada para o Phone Server</string>
+    <string name="settings_battery_ok">A otimização de bateria está desligada para o Cellar</string>
     <string name="settings_battery_action">Permita para o servidor continuar rodando com a tela desligada</string>
     <string name="settings_allowed">Permitido</string>
     <string name="settings_action_needed">Ação necessária</string>
@@ -278,8 +278,8 @@
     <string name="settings_repeater_details">Rede: %1$s\nSenha: %2$s\nProxy: %3$s\nSOCKS5: %4$s\nConfiguração automática: %5$s\n\nO painel da web (Módulos, Repetidor Wi-Fi) tem um QR code e instruções passo a passo para cada dispositivo.</string>
     <string name="settings_ssh_port_sheet_body">Outro servidor SSH no celular (o do Termux, por exemplo) pode já usar a porta %1$d.</string>
     <string name="settings_port">Porta</string>
-    <string name="settings_port_support">1024–65535. O Phone Server usa 8080, 8800 e 8801.</string>
-    <string name="settings_port_error">Escolha uma porta entre 1024 e 65535 que o Phone Server não use</string>
+    <string name="settings_port_support">1024–65535. O Cellar usa 8080, 8800 e 8801.</string>
+    <string name="settings_port_error">Escolha uma porta entre 1024 e 65535 que o Cellar não use</string>
     <string name="settings_port_taken">Outro app no celular já usa a porta %1$d</string>
     <string name="settings_ssh_port_changed">O SSH agora usa a porta %1$d</string>
     <string name="settings_restarting_suffix">. Reiniciando os serviços.</string>
@@ -308,7 +308,7 @@
     <string name="settings_new_token_body">Assistentes que usam o token atual param de funcionar até você entregar o novo.</string>
     <string name="settings_new_token_made">Novo token criado</string>
     <string name="settings_set_pin">Definir um PIN</string>
-    <string name="settings_pin_sheet_body">Use de 4 a 8 dígitos. Você vai precisar dele para abrir o Phone Server neste celular.</string>
+    <string name="settings_pin_sheet_body">Use de 4 a 8 dígitos. Você vai precisar dele para abrir o Cellar neste celular.</string>
     <string name="settings_current_pin">PIN atual</string>
     <string name="settings_new_pin">Novo PIN</string>
     <string name="settings_confirm_pin">Confirme o novo PIN</string>
@@ -320,7 +320,7 @@
     <string name="settings_pin_changed">PIN alterado</string>
     <string name="settings_app_lock_on">Bloqueio do app ativado</string>
     <string name="settings_lock_off_title">Desativar o bloqueio do app?</string>
-    <string name="settings_lock_off_body">Digite seu PIN para confirmar. Qualquer pessoa com este celular poderá abrir o Phone Server.</string>
+    <string name="settings_lock_off_body">Digite seu PIN para confirmar. Qualquer pessoa com este celular poderá abrir o Cellar.</string>
     <string name="settings_pin">PIN</string>
     <string name="settings_turn_off">Desativar</string>
     <string name="settings_app_lock_off">Bloqueio do app desativado</string>
@@ -354,15 +354,15 @@
     <string name="apps_connection_details">Porta %1$d\nUsuário %2$s\nSenha padrão %3$s</string>
     <string name="update_notif_channel">Atualizações do app</string>
     <string name="update_notif_channel_silent">Atualizações do app (silencioso)</string>
-    <string name="update_available_title">Phone Server %1$s está disponível</string>
+    <string name="update_available_title">Cellar %1$s está disponível</string>
     <string name="update_available_text">Toque em Baixar para obter %1$s (%2$s). Configurações, apps e dados são mantidos.</string>
     <string name="update_download_action">Baixar</string>
     <string name="update_install_action">Instalar</string>
-    <string name="update_downloading_title">Baixando a atualização do Phone Server</string>
+    <string name="update_downloading_title">Baixando a atualização do Cellar</string>
     <string name="update_progress">%1$s de %2$s</string>
-    <string name="update_ready_title">Atualização do Phone Server pronta</string>
+    <string name="update_ready_title">Atualização do Cellar pronta</string>
     <string name="update_ready_text">Toque para instalar</string>
     <string name="shizuku_channel">Shizuku</string>
     <string name="shizuku_open_title">Abrir o Shizuku</string>
-    <string name="shizuku_open_text">Toque para iniciar o Shizuku ou revisar a permissão do Phone Server.</string>
+    <string name="shizuku_open_text">Toque para iniciar o Shizuku ou revisar a permissão do Cellar.</string>
 </resources>

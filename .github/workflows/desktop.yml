@@ -1,6 +1,6 @@
 name: Desktop
 
-# Phone Server Desktop (desktop/): checks on every change, release binaries on v* tags.
+# Cellar Desktop (desktop/): checks on every change, release binaries on v* tags.
 on:
   push:
     branches: ["**"]

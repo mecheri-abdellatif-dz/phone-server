@@ -18,7 +18,7 @@ object RepeaterCore {
     const val HTTP_PORT = 8282
     const val PAC_PORT = 8283
     const val SOCKS_PORT = 8284
-    const val DEFAULT_NAME = "DIRECT-hd-Phone Server"
+    const val DEFAULT_NAME = "DIRECT-hd-Cellar"
     const val MAX_NAME_BYTES = 32
 
     // --- the Wi-Fi group ---------------------------------------------------------------------------------
@@ -32,7 +32,7 @@ object RepeaterCore {
         if (Regex("DIRECT-[A-Za-z0-9]{2}-.{1,21}").matches(given) && given.toByteArray().size <= MAX_NAME_BYTES && given.all { it.code in 32..126 }) return given
         val tail = given.removePrefix("DIRECT-").filter { it.code in 32..126 }.trim()
             .replace(Regex("^[A-Za-z0-9]{2}-(?=.)"), "")
-        val clean = tail.ifEmpty { "Phone Server" }.take(MAX_NAME_BYTES - "DIRECT-hd-".length).trim().ifEmpty { "Phone Server" }
+        val clean = tail.ifEmpty { "Cellar" }.take(MAX_NAME_BYTES - "DIRECT-hd-".length).trim().ifEmpty { "Cellar" }
         return "DIRECT-hd-$clean"
     }
 

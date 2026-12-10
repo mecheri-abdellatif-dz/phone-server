@@ -43,7 +43,7 @@ const ua = navigator.userAgent;
 const os = /Android|iPhone|iPad|iPod/i.test(ua) || (/Mac/i.test(platform) && navigator.maxTouchPoints > 1) ? '' : /Win/i.test(platform) ? 'windows' : /Mac/i.test(platform) ? 'macos' : /Linux/i.test(platform) ? 'linux' : '';
 const note = document.getElementById('os-note');
 if (os === 'macos') {
-  if (note) note.textContent = 'Phone Server Desktop is available for Linux and Windows.';
+  if (note) note.textContent = 'Cellar Desktop is available for Linux and Windows.';
 } else if (os) {
   document.querySelectorAll(`[data-os="${os}"]`).forEach(a => {
     a.classList.add('detected');

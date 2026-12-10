@@ -25,6 +25,18 @@ the reports behind them and for anything that is not a feature.
 - **Fix:** the catalog gains an `opencode` module under AI: it installs the musl npm build for `arm64`/`amd64`, verifies the registry SHA-512, writes `/opt/opencode/version` last, generates `/var/lib/opencode/password`, and runs `opencode serve` on port 4096 with the developer workspace at `/mnt/homedroid/projects`. The module card shows the generated login through **Connection details** and a five-step guide (EN/AR/PT-BR) explains the first model and security. A reusable `npm` update driver (`AppUpdatesCore.checkNpm`) checks `registry.npmjs.org/<package>/latest` and is covered by JVM and Node schema tests. `docs/guides/opencode.md` now documents both the on-phone module and the existing external MCP setup.
 - **Status:** Fixed — needs device check: Kotlin compilation, JVM tests and the dashboard/i18n/Node checks pass; installing the module, signing in and running one tool call with a real model still need a phone.
 
+### New identity: the product is now Cellar
+- **Report:** «تغيير هوية المنتج جذرياً وإصداره بعدة إصدارات» (change the product identity radically and ship it as several editions).
+- **Cause:** after the HomeDroid → Phone Server rename the product still carried the descriptive name and the green phone mark, so it had no identity of its own; the roadmap required agreeing a new one with the maintainer before implementation.
+- **Fix:** the maintainer chose **Cellar**, so the name changes across the Android app (`app_name`, widget and notification text, EN/AR/PT-BR), the dashboard (title, brand, guide copy, the default `Cellar Dark`/`Cellar Light` skins) and the website, README and guides. The mark is new too: a warm amber cellar arch with a wine rack inside the phone, in `docs/logo/phone-server-mark.svg`, `site/img/*.svg`, the Android `ic_launcher_fg`/`ic_launcher_mono`/`ic_stat` vectors and the regenerated PNG icons (`tools/marketing/render-icon.py`). The site palette and the dashboard default accent move from green/indigo to amber and pass the existing WCAG AA theme test. The GPL-3.0 `LICENSE`, the `dev.phoneserver` package id, the repo and asset names and the internal `X-Homedroid-*` / `_homedroid._tcp` / `.homedroid` identifiers are kept, so upgrades and existing clients keep working.
+- **Status:** Fixed — needs device check: `tests/dashboard-prefs.test.cjs` (theme contrast), the site checker, the i18n/roadmap/notes checks and the JVM suite pass; the launcher icon and the dashboard need one look on a phone.
+
+### Lite and Full editions
+- **Report:** the maintainer named the two editions: **Lite** is a minimal core (dashboard, files/NAS, SSH, Direct Share, MCP, cloud AI) and **Full** is everything, including the media stack, the on-device llama.cpp runtime and the optional modules.
+- **Cause:** one build exposed every heavy module, so a user who only wants a files/NAS server still browsed Jellyfin, Immich and the *arr stack.
+- **Fix:** `app/build.gradle.kts` gains an `edition` product flavor (`lite`, `full`) with a `BuildConfig.LITE` flag; `apps.json` marks every non-core app `"edition": "full"` and `Apps.parse` drops them in Lite; the AI endpoints refuse the on-device runtime, local-model downloads and benchmarking in Lite. The Release workflow builds both and names the Lite assets `phone-server-<version>-lite-<abi>.apk` while Full keeps the existing names. The README and site explain the two editions.
+- **Status:** Fixed — needs device check: `compileFullDebugKotlin` and `compileLiteDebugKotlin` build; a CI release run and a phone install of each edition still need to confirm the split.
+
 ## 1.0.17 — 10 December 2026
 
 ### Server stopped as soon as it started on Android 14+

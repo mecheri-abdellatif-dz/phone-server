@@ -1,11 +1,11 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/logo/phone-server-logo-dark.svg">
-    <img src="docs/logo/phone-server-logo-light.svg" alt="Phone Server: turn an old Android phone into a home server" width="520">
+    <img src="docs/logo/phone-server-logo-light.svg" alt="Cellar: turn an old Android phone into a home server" width="520">
   </picture>
 </p>
 
-# Phone Server: turn an old Android phone into a home server
+# Cellar: turn an old Android phone into a home server
 
 > **Built and maintained by [Mecheri Abdellatif](https://github.com/beta700).** Signed releases are
 > published here; the Android app adds per-device DNS client IPs over Tailscale, DNS-over-HTTPS,
@@ -20,15 +20,15 @@
 **[Website](https://mecheri-abdellatif-dz.github.io/phone-server/) · [Video guides](https://mecheri-abdellatif-dz.github.io/phone-server/guides/) · [Download 1.0.17](https://github.com/mecheri-abdellatif-dz/phone-server/releases/tag/v1.0.17) · [Desktop companion](#phone-server-desktop-downloads) · [Send feedback](https://github.com/mecheri-abdellatif-dz/phone-server/issues/new/choose)**
 
 That phone in your drawer still has a CPU, a camera, Wi-Fi and storage. It can do more than
-hold a charge badly. **Phone Server turns an old Android phone into a self-hosted home server**:
+hold a charge badly. **Cellar turns an old Android phone into a self-hosted home server**:
 Jellyfin, a NAS for USB drives and microSD cards, photo backup, web apps, local AI and home
 automation. Install one APK, start the server, open the web dashboard. **No root or Termux.**
 
 It also earns its place on the desk: a standby clock, a MacroPads button
-deck and a wireless webcam through Phone Server Desktop. Free software, built and maintained by
+deck and a wireless webcam through Cellar Desktop. Free software, built and maintained by
 Mecheri Abdellatif.
 
-<img src="docs/screenshots/dashboard-overview-dark.png" width="1000" alt="Phone Server 1.0.17 web dashboard: an old Android phone home server, sidebar layout, server health and live vitals">
+<img src="docs/screenshots/dashboard-overview-dark.png" width="1000" alt="Cellar 1.0.17 web dashboard: an old Android phone home server, sidebar layout, server health and live vitals">
 
 *Phone screenshots are from an emulator. Dashboard screenshots use the actual dashboard with
 mock API data, not hardware benchmarks. Last updated: 10 December 2026.*
@@ -52,7 +52,7 @@ its own page for launchable apps, screen time, power, Shizuku and device adminis
 **1.0.16** also adds **AI usage and cost tracking** with per-provider latency and a **model
 manager** for downloaded GGUF files. **HA** replication encrypts every chunk at rest with
 AES-256-GCM and keeps delta sync. The rebrand is complete: the phone app, dashboard, desktop
-companion, site and docs use the Phone Server name, and the dashboard screenshots are recaptured
+companion, site and docs use the Cellar name, and the dashboard screenshots are recaptured
 from the current build.
 
 **1.0.15** makes the phone dependable and easier to run. The server comes back after a reboot,
@@ -86,7 +86,7 @@ and recovers it through pinned Tailscale probing when it changes networks.
 **1.0.12** makes the dashboard easier to scan. The sidebar opens one group at a time and remembers
 it, Settings is split into Server, Appearance, Updates, Backup and Recovery, and module categories
 come from `apps.json` so the web dashboard and the Android app library group apps the same way.
-Direct Share gets its Phone Server title, one clear file picker, a selection summary and a visible
+Direct Share gets its Cellar title, one clear file picker, a selection summary and a visible
 **Create invitation** fallback when the other browser is not listed.
 
 **1.0.11** puts phone features where they belong. Power profiles, app use and Shizuku now have a
@@ -127,7 +127,7 @@ feature — what it does, when to use it and how to check it — read the
 
 ## Download
 
-Phone Server is **1.0.17**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
+Cellar is **1.0.17**. Android 10+ is required. Use the ARM64 APK for modern phones; Immich
 and local llama.cpp need 64-bit. The APK is about 52 MB; apps and AI models download separately.
 
 | Phone | APK |
@@ -137,6 +137,23 @@ and local llama.cpp need 64-bit. The APK is about 52 MB; apps and AI models down
 Older 32-bit ARM and x86_64 builds are published by the release workflow when they are needed;
 see [all releases](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+### Lite or Full?
+
+Two editions share the same package name and version, so switching edition replaces the app and
+keeps your data:
+
+| | Lite | Full |
+|---|:--:|:--:|
+| Dashboard, files/NAS, SSH, Direct Share, MCP, cloud AI | ✅ | ✅ |
+| Core catalog apps (Syncthing, MinIO, Memos, Radicale) | ✅ | ✅ |
+| Media stack (Jellyfin, Immich, the *arr apps) | — | ✅ |
+| On-device llama.cpp runtime and local models | — | ✅ |
+| Other optional modules (Home Assistant, Vaultwarden, Gitea, OpenCode and more) | — | ✅ |
+
+**Full** is the default download above. **Lite** files are named
+`phone-server-<version>-lite-<abi>.apk` on the releases page: pick it for a minimal files-and-AI
+server with none of the heavy media or local-model code.
+
 Open the APK on the phone and allow installation from your browser or file manager, or run:
 
 ```sh
@@ -145,10 +162,10 @@ adb install phone-server-1.0.17-arm64-v8a.apk
 
 Check APK downloads against [SHA256SUMS](https://github.com/mecheri-abdellatif-dz/phone-server/releases/download/v1.0.17/SHA256SUMS).
 Signed releases install over earlier signed releases and keep your apps and data.
-**Updating Phone Server:** dashboard → Settings → Updates. Android may ask for confirmation
+**Updating Cellar:** dashboard → Settings → Updates. Android may ask for confirmation
 on the phone. **Updating installed server apps:** use their Update button in Apps or Modules.
 
-### Phone Server Desktop downloads
+### Cellar Desktop downloads
 
 The companion is a small Rust binary, about 1 MB on Linux, with no separate language runtime.
 Unpack it and run `phone-server-desktop` (`phone-server-desktop.exe` on Windows). With no
@@ -166,11 +183,11 @@ arguments, it opens a local control page at `http://127.0.0.1:8891`.
 
 ## Getting started
 
-1. Install the APK and open Phone Server.
+1. Install the APK and open Cellar.
 2. Tap **Start server**. Copy the dashboard address, such as `http://192.168.1.20:8800`.
    **Dashboard login** shows the password.
 3. Let it run in the background: **Settings → Battery settings → allow**. On Samsung, add
-   Phone Server to *Never sleeping apps*. Follow the app’s Android 12+ process-limit guidance.
+   Cellar to *Never sleeping apps*. Follow the app’s Android 12+ process-limit guidance.
 4. Open that address from a browser on the same trusted network, or tap **Open control panel**
    on the phone. Install the modules you want.
 5. For SSH, add your public key (`~/.ssh/id_ed25519.pub`) under **Settings → SSH public keys**.
@@ -279,7 +296,7 @@ each module card, and the phone app on each app.
 | Syncthing | 40–150 MB | medium | Grows with the number of files it keeps in sync. Scanning and hashing new or changed files keeps a core busy for a while. |
 | Vaultwarden | 30–90 MB | low | About 32 MB idle; rises briefly during Argon2 logins or vault sync. |
 
-Phone Server itself takes about 75 MB. As a rule of thumb, a phone with 3 GB of RAM runs the file
+Cellar itself takes about 75 MB. As a rule of thumb, a phone with 3 GB of RAM runs the file
 server, Jellyfin, qBittorrent and a few small services comfortably. Add the whole media
 automation set and you want 4 GB; Immich or a local AI model want 6 GB or more. Android closes
 background apps when memory runs low, so leave some headroom.
@@ -287,9 +304,9 @@ background apps when memory runs low, so leave some headroom.
 ## The phone app and dashboard
 
 <p>
-  <img src="docs/screenshots/phone-main.png" width="210" alt="Phone Server Material 3 phone overview with server vitals">
-  <img src="docs/screenshots/phone-apps.png" width="210" alt="Phone Server app library with install and update controls">
-  <img src="docs/screenshots/phone-settings.png" width="210" alt="Phone Server settings in the OLED black theme">
+  <img src="docs/screenshots/phone-main.png" width="210" alt="Cellar Material 3 phone overview with server vitals">
+  <img src="docs/screenshots/phone-apps.png" width="210" alt="Cellar app library with install and update controls">
+  <img src="docs/screenshots/phone-settings.png" width="210" alt="Cellar settings in the OLED black theme">
 </p>
 
 The phone app follows your wallpaper colours on Android 12+, or uses light, dark and OLED
@@ -333,15 +350,15 @@ Browsers with a native save picker can stream files to disk. Other browsers can 
 128 MiB per file as a download.
 
 <p>
-  <img src="docs/screenshots/dashboard-overview-light.png" width="440" alt="Phone Server web dashboard with top bar layout and light theme">
+  <img src="docs/screenshots/dashboard-overview-light.png" width="440" alt="Cellar web dashboard with top bar layout and light theme">
   <img src="docs/screenshots/dashboard-customize.png" width="440" alt="Dashboard customization panel for themes, fonts and layouts">
 </p>
 
 The dashboard has pages for Domains, Databases, MCP, Mail and Desktop & MacroPads:
 
 <p>
-  <img src="docs/screenshots/dashboard-domains-dark.png" width="440" alt="Phone Server Domains page for custom domains with verification">
-  <img src="docs/screenshots/dashboard-desktop-dark.png" width="440" alt="Phone Server Desktop and MacroPads page with the deck editor">
+  <img src="docs/screenshots/dashboard-domains-dark.png" width="440" alt="Cellar Domains page for custom domains with verification">
+  <img src="docs/screenshots/dashboard-desktop-dark.png" width="440" alt="Cellar Desktop and MacroPads page with the deck editor">
 </p>
 
 [Watch the current short phone and dashboard recordings](https://mecheri-abdellatif-dz.github.io/phone-server/#tour).
@@ -350,7 +367,7 @@ still demonstrates media, storage, AI and clusters, but its interface predates t
 
 ## Dock mode
 
-<img src="docs/screenshots/phone-dock.png" width="900" alt="Phone Server Dock mode: Android standby clock with server, battery, CPU and memory tiles">
+<img src="docs/screenshots/phone-dock.png" width="900" alt="Cellar Dock mode: Android standby clock with server, battery, CPU and memory tiles">
 
 The server phone can be a clock while it charges. Pick one of five faces and add tiles for
 server status, battery, CPU, memory, storage, network, uptime, Tailscale or the next alarm.
@@ -370,7 +387,7 @@ mouse action or command. Make profiles and pages, change icons and colours, or c
 actions into sequences. Grids range from 2×2 to 6×8. Import/export JSON backs up your deck. Restyle the deck with a
 background colour, gradient or photo, your own font, key corners and glow, and 88 icons or your own images.
 
-Tap the computer icon to pair Phone Server Desktop with a six-digit code. Codes last five minutes;
+Tap the computer icon to pair Cellar Desktop with a six-digit code. Codes last five minutes;
 you can pair up to eight computers. The companion stays connected and acknowledges each action.
 **Commands are refused until Allow commands is enabled on the computer.** Phone-side HTTP
 buttons can call Home Assistant webhooks; the example is disabled until configured.
@@ -379,7 +396,7 @@ A toggle button’s colour is local feedback, not the computer’s measured mute
 The starter shortcuts may need changing for your OS and apps.
 [MacroPads editing, pairing and action guide](docs/guides/macropads.md).
 
-## Phone Server Desktop
+## Cellar Desktop
 
 Use the old Android phone as a wireless webcam and run MacroPads actions from the same companion.
 The computer connects to the phone’s port 8800. Pair on a trusted LAN or use Tailscale; plain
@@ -396,7 +413,7 @@ phone-server-desktop status
   the network stream still work. MacroPads uses XTEST on X11 or uinput on Wayland; uinput needs
   device permissions.
 - **Windows 11:** virtual camera (beta). Keep the DLL beside the executable and run
-  `phone-server-desktop.exe install-camera` once as administrator. "Phone Server Camera" then appears
+  `phone-server-desktop.exe install-camera` once as administrator. "Cellar Camera" then appears
   to Windows apps, offering NV12, YUY2 and RGB32 at 1280x720 and 30 fps. Tested on Windows 11
   through WinRT, Media Foundation and DirectShow; not yet tried in Teams or Zoom themselves.
 - **Windows 10:** add `http://127.0.0.1:8891/stream` to OBS and start OBS Virtual Camera.
@@ -417,8 +434,8 @@ accessible volumes under `/storage/<volume-id>` for sshfs, rclone, WinSCP or Cyb
 
 Choose a storage location per app. Media can go on removable storage; settings and databases
 stay internal because removable drives are often FAT32 or exFAT. On Android 11+, granting
-All files access allows a visible `Phone Server/<name>` folder. On Android 10, app-owned folders
-on removable storage are deleted when Phone Server is uninstalled. The picker explains the limit.
+All files access allows a visible `Cellar/<name>` folder. On Android 10, app-owned folders
+on removable storage are deleted when Cellar is uninstalled. The picker explains the limit.
 FAT32 cannot hold files over 4 GB. If a drive disappears, apps wait for it instead of writing
 somewhere unexpected.
 
@@ -434,7 +451,7 @@ local discovery uses UDP 21027.
 Jellyfin and qBittorrent share the Media folder. Completed downloads appear in Jellyfin’s
 Downloads library. Add **Prowlarr, Radarr, Sonarr and Jellyseerr** and the phone runs the whole
 *arr stack: request a movie or show, and it is found, downloaded, renamed and filed in a Movies
-or Shows library in Jellyfin. Phone Server connects the apps to each other and to qBittorrent and
+or Shows library in Jellyfin. Cellar connects the apps to each other and to qBittorrent and
 Jellyfin for you. See the [media automation guide](docs/guides/media-automation.md). Indexers
 that sit behind a Cloudflare check are covered [below](#indexers-behind-a-cloudflare-check).
 
@@ -459,12 +476,12 @@ Some indexers show a Cloudflare "checking your browser" page. Turn on **Cloudfla
 it passes the check with the phone's own WebView and is connected to Prowlarr for you as a FlareSolverr
 proxy.
 
-- Phone Server gives every Prowlarr indexer the `flaresolverr` tag, once, because Prowlarr only uses the
+- Cellar gives every Prowlarr indexer the `flaresolverr` tag, once, because Prowlarr only uses the
   proxy for tagged indexers, and then only when a site actually shows a check.
 - An indexer you add later is tagged within about 15 seconds. One whose tag you remove stays as it is.
 
 > [!IMPORTANT]
-> **Adding a new indexer that sits behind a Cloudflare check?** Prowlarr tests it before Phone Server can
+> **Adding a new indexer that sits behind a Cloudflare check?** Prowlarr tests it before Cellar can
 > tag it, so the first **Save** is refused with "blocked by CloudFlare Protection". Either:
 > 1. press **Save** a second time without changing anything (it then saves), wait about 15 seconds and
 >    press **Test**; or
@@ -475,9 +492,9 @@ Checks that need a click, and sites that block outright, still fail. More in the
 
 ## Hosting and deploying from GitHub
 
-<img src="docs/screenshots/dashboard-deploys-dark.png" width="900" alt="Phone Server deployments dashboard with a build pipeline and its recent runs">
+<img src="docs/screenshots/dashboard-deploys-dark.png" width="900" alt="Cellar deployments dashboard with a build pipeline and its recent runs">
 
-Give Phone Server a repository URL, branch and port. Set build/start commands and environment
+Give Cellar a repository URL, branch and port. Set build/start commands and environment
 variables as needed; apps receive `$PORT`. A failed build keeps the previous version running.
 Auto-deploy checks the branch every five minutes. The runtime backend supports Node.js,
 Python, Go, PHP, Bun, Deno and static sites.
@@ -512,13 +529,13 @@ explicit confirmation and are refused while the owning app is running. A JSON do
 sits next to it under **Documents**.
 
 <p>
-  <img src="docs/screenshots/dashboard-databases-dark.png" width="440" alt="Phone Server Databases page with a SQLite schema diagram of tables and foreign keys">
-  <img src="docs/screenshots/dashboard-mcp-dark.png" width="440" alt="Phone Server MCP page with server addresses, token and write-access switch for AI assistants">
+  <img src="docs/screenshots/dashboard-databases-dark.png" width="440" alt="Cellar Databases page with a SQLite schema diagram of tables and foreign keys">
+  <img src="docs/screenshots/dashboard-mcp-dark.png" width="440" alt="Cellar MCP page with server addresses, token and write-access switch for AI assistants">
 </p>
 
 ## Your own mail server
 
-<img src="docs/screenshots/dashboard-mail-dark.png" width="900" alt="Phone Server Mail page for a Stalwart mail server on an old Android phone, with DNS records to copy">
+<img src="docs/screenshots/dashboard-mail-dark.png" width="900" alt="Cellar Mail page for a Stalwart mail server on an old Android phone, with DNS records to copy">
 
 Install **Mail server (Stalwart)** from Modules, then open **Mail** in the dashboard. A wizard
 asks for your domain, hostname and how mail reaches the phone. After that you get the DNS
@@ -550,7 +567,7 @@ fraction of your line speed because one radio serves both connections. Turn it o
 ## Network services and phone clusters
 
 **AdGuard Home** answers on **1053** because unrooted Android apps cannot bind port 53.
-Phone Server’s Tailscale forwards tailnet DNS port 53 to it. Set the phone as a custom nameserver
+Cellar’s Tailscale forwards tailnet DNS port 53 to it. Set the phone as a custom nameserver
 and enable Override DNS servers in Tailscale, or use a router that supports an upstream DNS
 port. AdGuard’s UI is on 3000.
 
@@ -572,10 +589,10 @@ every dashboard. General app failover is not automatic.
   roughly 900 MB. Sizes vary as upstream packages change.
 - Linux apps use proot. System-call-heavy work, such as package installation and databases,
   has overhead. This is not a replacement for full Linux hardware access.
-- Dashboard CPU is the load of Phone Server’s processes. Temperature is battery temperature and
+- Dashboard CPU is the load of Cellar’s processes. Temperature is battery temperature and
   thermal status, plus CPU temperature where the phone exposes it.
 - Battery savers can stop servers. Follow setup guidance, watch heat under load, and use a
-  healthy battery. Phone Server cannot add charge limiting without root.
+  healthy battery. Cellar cannot add charge limiting without root.
 - Local HTTP is unencrypted. Use Tailscale or Cloudflare Tunnel for remote access.
 
 A phone is useful for files, media and small services. A Raspberry Pi is a better fit for
@@ -584,7 +601,7 @@ GPIO, USB radios and an unrestricted Linux system.
 
 ## How it works
 
-Android will not run downloaded executables from app storage. Phone Server’s native servers are
+Android will not run downloaded executables from app storage. Cellar’s native servers are
 packaged as `lib*.so` files so Android extracts them into the executable native-library path.
 Linux apps run in Alpine under proot. Container images are unpacked and their processes run
 under proot; there is no Docker daemon.
@@ -594,11 +611,11 @@ MediaCodec. The rest goes to Jellyfin’s own FFmpeg. Patches and build scripts 
 [`native/`](native/). The supervisor handles process groups so stopping proot does not leave
 its child servers behind.
 
-<img src="docs/architecture.svg" width="900" alt="Phone Server architecture: Android app, native services, Alpine apps and web dashboard">
+<img src="docs/architecture.svg" width="900" alt="Cellar architecture: Android app, native services, Alpine apps and web dashboard">
 
 ## Security
 
-**No telemetry.** Phone Server has no analytics, tracking, crash reporting or accounts, and sends
+**No telemetry.** Cellar has no analytics, tracking, crash reporting or accounts, and sends
 nothing about you, your phone or your files anywhere. It connects to the internet only for
 features you use: downloading apps and AI models, your own tunnel, Tailscale or dynamic DNS,
 notifications you set up, and checking GitHub's public release list for updates (a plain
@@ -654,7 +671,7 @@ to a release only after it is complete (four APKs, `SHA256SUMS` and the four des
    same; it refuses (exit code 3) and changes nothing while GitHub's release is incomplete.
 
 ```sh
-./gradlew testDebugUnitTest
+./gradlew testFullDebugUnitTest
 node --test tests/*.test.cjs
 cd desktop
 cargo build --release
@@ -679,7 +696,7 @@ emulator throughput is not evidence of real Wi-Fi performance.
 
 ## Credits and license
 
-Built and maintained by **Mecheri Abdellatif** and contributors. Phone Server and Phone Server Desktop
+Built and maintained by **Mecheri Abdellatif** and contributors. Cellar and Cellar Desktop
 are free software under the [GNU General Public License v3.0](LICENSE). Copyright notices and the
 provenance of bundled components are preserved in [`LICENSE`](LICENSE) and
 [`THIRD_PARTY.md`](THIRD_PARTY.md). The earlier media walkthrough uses Blender

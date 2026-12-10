@@ -2,6 +2,7 @@
   {
     "id": "jellyfin",
     "category": "media",
+    "edition": "full",
     "name": "Jellyfin",
     "description": "Stream your movies, shows and music to any device. Uses the phone's hardware video encoder.",
     "i18n": { "ar": { "description": "بثّ أفلامك ومسلسلاتك وموسيقاك إلى أي جهاز. يستخدم مُرمِّز الفيديو العتادي في الهاتف." } },
@@ -45,12 +46,13 @@
   {
     "id": "qbittorrent",
     "category": "media",
+    "edition": "full",
     "name": "qBittorrent",
     "description": "Torrent client. Downloads go to the media library's Downloads folder, in order (stream while downloading), and keep seeding. Add from SSH: torrent 'magnet:?…'",
     "i18n": { "ar": { "description": "عميل تورنت. تذهب التنزيلات إلى مجلد Downloads في مكتبة الوسائط، بالترتيب (شاهد أثناء التنزيل)، وتستمر في الزرع (seeding). أضف من SSH: torrent 'magnet:?…'" } },
     "port": 8081,
     "size": "≈ 60 MB",
-    "install": "apk add --no-cache qbittorrent-nox curl jq\nmkdir -p /media/Downloads /var/lib/qbittorrent/qBittorrent/config\n# Only on first install, so the user's own settings are kept.\n[ -e /var/lib/qbittorrent/qBittorrent/config/qBittorrent.conf ] || cat > /var/lib/qbittorrent/qBittorrent/config/qBittorrent.conf <<'CONF'\n[LegalNotice]\nAccepted=true\n\n[BitTorrent]\nSession\\DefaultSavePath=/media/Downloads\nSession\\TempPathEnabled=false\nSession\\GlobalMaxRatio=-1\nSession\\GlobalMaxSeedingMinutes=-1\nSession\\QueueingSystemEnabled=false\n\n[Preferences]\nWebUI\\Port=8081\nWebUI\\LocalHostAuth=false\nCONF\n# qBittorrent prints a temporary Web UI password on every start until a permanent one is set.\n# Keep it in a private file and out of the daemon log, so the five-second status poll and the\n# log viewer never carry a credential.\ncat > /usr/local/bin/homedroid-qbittorrent <<'SH'\n#!/bin/sh\n# Written by Homedroid's qBittorrent module; edits are overwritten.\numask 077\nrm -f /var/lib/qbittorrent/.temporary-password\n/usr/bin/qbittorrent-nox --profile=/var/lib/qbittorrent --confirm-legal-notice 2>&1 |\nwhile IFS= read -r line; do\n  case \"$line\" in\n    *\"temporary password is provided for this session: \"*)\n      printf '%s' \"${line##*temporary password is provided for this session: }\" > /var/lib/qbittorrent/.temporary-password\n      echo \"qBittorrent generated a Web UI password; open Connection details in Phone Server.\"\n      ;;\n    *) printf '%s\\n' \"$line\" ;;\n  esac\ndone\nSH\nchmod +x /usr/local/bin/homedroid-qbittorrent\ncat > /usr/local/bin/torrent <<'SH'\n#!/bin/sh\n# torrent <magnet or .torrent URL>...   add, downloading pieces in order\n# torrent list                          show progress\napi=http://127.0.0.1:8081/api/v2\nif ! curl -fsS -o /dev/null \"$api/app/version\" 2>/dev/null; then\n  echo 'qBittorrent is not running: start the server in the Homedroid app.' >&2; exit 1\nfi\ncase $1 in\n''|-h|--help) sed -n '2,3s/^# //p' \"$0\"; exit 2 ;;\nlist) curl -fsS \"$api/torrents/info\" | jq -r '.[] | \"\\(.progress * 100 | floor)%\\t\\(.state)\\t\\(.name)\"'; exit ;;\nesac\nfor link do\n  curl -fsS -F \"urls=$link\" -F sequentialDownload=true -F firstLastPiecePrio=true \"$api/torrents/add\" >/dev/null &&\n    echo \"Added: $link\"\ndone\nSH\nchmod +x /usr/local/bin/torrent\n# Torrent downloads show up in Jellyfin: a \"Downloads\" library (mixed movies and shows,\n# watched for new files) once Jellyfin and a torrent client are installed. Only once, so a user who\n# removes the library in Jellyfin keeps it removed.\nif [ -x /usr/bin/jellyfin ] && { [ -x /usr/bin/qbittorrent-nox ] || [ -x /usr/bin/aria2c ]; } && [ ! -e /var/lib/jellyfin/.downloads-library ]; then\n  mkdir -p /media/Downloads /var/lib/jellyfin/root/default/Downloads\n  cd /var/lib/jellyfin/root/default/Downloads\n  printf /media/Downloads > Downloads.mblink\n  cat > options.xml <<'XML'\n<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<LibraryOptions xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\">\n  <Enabled>true</Enabled>\n  <EnablePhotos>true</EnablePhotos>\n  <EnableRealtimeMonitor>true</EnableRealtimeMonitor>\n  <EnableLUFSScan>false</EnableLUFSScan>\n  <EnableChapterImageExtraction>false</EnableChapterImageExtraction>\n  <ExtractChapterImagesDuringLibraryScan>false</ExtractChapterImagesDuringLibraryScan>\n  <EnableTrickplayImageExtraction>false</EnableTrickplayImageExtraction>\n  <ExtractTrickplayImagesDuringLibraryScan>false</ExtractTrickplayImagesDuringLibraryScan>\n  <PathInfos>\n    <MediaPathInfo>\n      <Path>/media/Downloads</Path>\n    </MediaPathInfo>\n  </PathInfos>\n  <SaveLocalMetadata>false</SaveLocalMetadata>\n  <EnableAutomaticSeriesGrouping>true</EnableAutomaticSeriesGrouping>\n  <EnableEmbeddedTitles>false</EnableEmbeddedTitles>\n  <EnableEmbeddedExtrasTitles>false</EnableEmbeddedExtrasTitles>\n  <EnableEmbeddedEpisodeInfos>false</EnableEmbeddedEpisodeInfos>\n  <AutomaticRefreshIntervalDays>0</AutomaticRefreshIntervalDays>\n  <SeasonZeroDisplayName>Specials</SeasonZeroDisplayName>\n  <DisabledLocalMetadataReaders />\n  <DisabledSubtitleFetchers />\n  <SubtitleFetcherOrder />\n  <DisabledMediaSegmentProviders />\n  <MediaSegmentProviderOrder />\n  <SkipSubtitlesIfEmbeddedSubtitlesPresent>false</SkipSubtitlesIfEmbeddedSubtitlesPresent>\n  <SkipSubtitlesIfAudioTrackMatches>true</SkipSubtitlesIfAudioTrackMatches>\n  <RequirePerfectSubtitleMatch>true</RequirePerfectSubtitleMatch>\n  <SaveSubtitlesWithMedia>true</SaveSubtitlesWithMedia>\n  <DisabledLyricFetchers />\n  <LyricFetcherOrder />\n  <CustomTagDelimiters>\n    <string>/</string>\n    <string>|</string>\n    <string>;</string>\n    <string>\\</string>\n  </CustomTagDelimiters>\n  <DelimiterWhitelist />\n  <AutomaticallyAddToCollection>false</AutomaticallyAddToCollection>\n  <AllowEmbeddedSubtitles>AllowAll</AllowEmbeddedSubtitles>\n  <TypeOptions />\n</LibraryOptions>\nXML\n  touch /var/lib/jellyfin/.downloads-library\nfi",
+    "install": "apk add --no-cache qbittorrent-nox curl jq\nmkdir -p /media/Downloads /var/lib/qbittorrent/qBittorrent/config\n# Only on first install, so the user's own settings are kept.\n[ -e /var/lib/qbittorrent/qBittorrent/config/qBittorrent.conf ] || cat > /var/lib/qbittorrent/qBittorrent/config/qBittorrent.conf <<'CONF'\n[LegalNotice]\nAccepted=true\n\n[BitTorrent]\nSession\\DefaultSavePath=/media/Downloads\nSession\\TempPathEnabled=false\nSession\\GlobalMaxRatio=-1\nSession\\GlobalMaxSeedingMinutes=-1\nSession\\QueueingSystemEnabled=false\n\n[Preferences]\nWebUI\\Port=8081\nWebUI\\LocalHostAuth=false\nCONF\n# qBittorrent prints a temporary Web UI password on every start until a permanent one is set.\n# Keep it in a private file and out of the daemon log, so the five-second status poll and the\n# log viewer never carry a credential.\ncat > /usr/local/bin/homedroid-qbittorrent <<'SH'\n#!/bin/sh\n# Written by Homedroid's qBittorrent module; edits are overwritten.\numask 077\nrm -f /var/lib/qbittorrent/.temporary-password\n/usr/bin/qbittorrent-nox --profile=/var/lib/qbittorrent --confirm-legal-notice 2>&1 |\nwhile IFS= read -r line; do\n  case \"$line\" in\n    *\"temporary password is provided for this session: \"*)\n      printf '%s' \"${line##*temporary password is provided for this session: }\" > /var/lib/qbittorrent/.temporary-password\n      echo \"qBittorrent generated a Web UI password; open Connection details in Cellar.\"\n      ;;\n    *) printf '%s\\n' \"$line\" ;;\n  esac\ndone\nSH\nchmod +x /usr/local/bin/homedroid-qbittorrent\ncat > /usr/local/bin/torrent <<'SH'\n#!/bin/sh\n# torrent <magnet or .torrent URL>...   add, downloading pieces in order\n# torrent list                          show progress\napi=http://127.0.0.1:8081/api/v2\nif ! curl -fsS -o /dev/null \"$api/app/version\" 2>/dev/null; then\n  echo 'qBittorrent is not running: start the server in the Homedroid app.' >&2; exit 1\nfi\ncase $1 in\n''|-h|--help) sed -n '2,3s/^# //p' \"$0\"; exit 2 ;;\nlist) curl -fsS \"$api/torrents/info\" | jq -r '.[] | \"\\(.progress * 100 | floor)%\\t\\(.state)\\t\\(.name)\"'; exit ;;\nesac\nfor link do\n  curl -fsS -F \"urls=$link\" -F sequentialDownload=true -F firstLastPiecePrio=true \"$api/torrents/add\" >/dev/null &&\n    echo \"Added: $link\"\ndone\nSH\nchmod +x /usr/local/bin/torrent\n# Torrent downloads show up in Jellyfin: a \"Downloads\" library (mixed movies and shows,\n# watched for new files) once Jellyfin and a torrent client are installed. Only once, so a user who\n# removes the library in Jellyfin keeps it removed.\nif [ -x /usr/bin/jellyfin ] && { [ -x /usr/bin/qbittorrent-nox ] || [ -x /usr/bin/aria2c ]; } && [ ! -e /var/lib/jellyfin/.downloads-library ]; then\n  mkdir -p /media/Downloads /var/lib/jellyfin/root/default/Downloads\n  cd /var/lib/jellyfin/root/default/Downloads\n  printf /media/Downloads > Downloads.mblink\n  cat > options.xml <<'XML'\n<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<LibraryOptions xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\">\n  <Enabled>true</Enabled>\n  <EnablePhotos>true</EnablePhotos>\n  <EnableRealtimeMonitor>true</EnableRealtimeMonitor>\n  <EnableLUFSScan>false</EnableLUFSScan>\n  <EnableChapterImageExtraction>false</EnableChapterImageExtraction>\n  <ExtractChapterImagesDuringLibraryScan>false</ExtractChapterImagesDuringLibraryScan>\n  <EnableTrickplayImageExtraction>false</EnableTrickplayImageExtraction>\n  <ExtractTrickplayImagesDuringLibraryScan>false</ExtractTrickplayImagesDuringLibraryScan>\n  <PathInfos>\n    <MediaPathInfo>\n      <Path>/media/Downloads</Path>\n    </MediaPathInfo>\n  </PathInfos>\n  <SaveLocalMetadata>false</SaveLocalMetadata>\n  <EnableAutomaticSeriesGrouping>true</EnableAutomaticSeriesGrouping>\n  <EnableEmbeddedTitles>false</EnableEmbeddedTitles>\n  <EnableEmbeddedExtrasTitles>false</EnableEmbeddedExtrasTitles>\n  <EnableEmbeddedEpisodeInfos>false</EnableEmbeddedEpisodeInfos>\n  <AutomaticRefreshIntervalDays>0</AutomaticRefreshIntervalDays>\n  <SeasonZeroDisplayName>Specials</SeasonZeroDisplayName>\n  <DisabledLocalMetadataReaders />\n  <DisabledSubtitleFetchers />\n  <SubtitleFetcherOrder />\n  <DisabledMediaSegmentProviders />\n  <MediaSegmentProviderOrder />\n  <SkipSubtitlesIfEmbeddedSubtitlesPresent>false</SkipSubtitlesIfEmbeddedSubtitlesPresent>\n  <SkipSubtitlesIfAudioTrackMatches>true</SkipSubtitlesIfAudioTrackMatches>\n  <RequirePerfectSubtitleMatch>true</RequirePerfectSubtitleMatch>\n  <SaveSubtitlesWithMedia>true</SaveSubtitlesWithMedia>\n  <DisabledLyricFetchers />\n  <LyricFetcherOrder />\n  <CustomTagDelimiters>\n    <string>/</string>\n    <string>|</string>\n    <string>;</string>\n    <string>\\</string>\n  </CustomTagDelimiters>\n  <DelimiterWhitelist />\n  <AutomaticallyAddToCollection>false</AutomaticallyAddToCollection>\n  <AllowEmbeddedSubtitles>AllowAll</AllowEmbeddedSubtitles>\n  <TypeOptions />\n</LibraryOptions>\nXML\n  touch /var/lib/jellyfin/.downloads-library\nfi",
     "uninstall": "apk del qbittorrent-nox; rm -f /usr/local/bin/torrent /usr/local/bin/homedroid-qbittorrent",
     "data": [
       "/var/lib/qbittorrent"
@@ -79,6 +81,7 @@
   {
     "id": "aria2",
     "category": "media",
+    "edition": "full",
     "name": "aria2",
     "description": "Lightweight torrent client, about 10 MB of memory: an alternative to qBittorrent with no web page of its own. Downloads go to the media library's Downloads folder and seed to a ratio of 1. Radarr, Sonarr and Prowlarr use it through its RPC on port 6800; add from SSH: torrent 'magnet:?…'",
     "i18n": { "ar": { "description": "عميل تورنت خفيف، نحو 10 م.ب من الذاكرة: بديل qBittorrent بلا صفحة ويب خاصة. تذهب التنزيلات إلى Downloads ويزرع حتى نسبة 1. يستخدمه Radarr وSonarr وProwlarr عبر RPC على المنفذ 6800؛ أضف من SSH: torrent 'magnet:?…'" } },
@@ -113,6 +116,7 @@
   {
     "id": "prowlarr",
     "category": "media",
+    "edition": "full",
     "name": "Prowlarr",
     "description": "Keeps your torrent indexers in one place and hands them to Radarr and Sonarr, so you add each site once. Connected to Radarr, Sonarr and qBittorrent automatically.",
     "i18n": { "ar": { "description": "يجمع فهارس التورنت في مكان واحد ويسلّمها إلى Radarr وSonarr، فتضيف كل موقع مرة واحدة. يُربط بـ Radarr وSonarr وqBittorrent تلقائياً." } },
@@ -151,6 +155,7 @@
   {
     "id": "radarr",
     "category": "media",
+    "edition": "full",
     "name": "Radarr",
     "description": "Finds, downloads and files movies for you. Sends downloads to qBittorrent and files finished movies in Movies, which Jellyfin shows as its own library.",
     "i18n": { "ar": { "description": "يجد الأفلام وينزّلها ويرتّبها لك. يرسل التنزيلات إلى qBittorrent ويضع الأفلام المكتملة في Movies، التي يعرضها Jellyfin كمكتبة خاصة." } },
@@ -189,6 +194,7 @@
   {
     "id": "sonarr",
     "category": "media",
+    "edition": "full",
     "name": "Sonarr",
     "description": "Does the same for TV: watches for new episodes, downloads them with qBittorrent and files them by show and season in Shows, a Jellyfin library. This is Sonarr 5, Sonarr's test release: version 4 can't run on Android.",
     "i18n": { "ar": { "description": "يفعل الشيء نفسه للمسلسلات: يراقب الحلقات الجديدة، وينزّلها عبر qBittorrent ويرتّبها حسب المسلسل والموسم في Shows، مكتبة Jellyfin. هذا Sonarr 5، إصدار الاختبار: الإصدار 4 لا يعمل على أندرويد." } },
@@ -231,6 +237,7 @@
   {
     "id": "seerr",
     "category": "media",
+    "edition": "full",
     "name": "Jellyseerr (Seerr)",
     "description": "A friendly page for finding movies and shows and asking for them; requests go to Radarr and Sonarr. Jellyseerr is now called Seerr. Sign in with your Jellyfin account; Radarr and Sonarr are added for you after that.",
     "i18n": { "ar": { "description": "صفحة سهلة للبحث عن الأفلام والمسلسلات وطلبها؛ تذهب الطلبات إلى Radarr وSonarr. صار Jellyseerr يُسمى Seerr. سجّل الدخول بحساب Jellyfin؛ وبعدها يُضاف Radarr وSonarr تلقائياً." } },
@@ -292,6 +299,7 @@
   {
     "id": "homeassistant",
     "category": "home",
+    "edition": "full",
     "name": "Home Assistant",
     "description": "Home automation hub. Network and cloud integrations work; USB radios and Bluetooth need root.",
     "i18n": { "ar": { "description": "مركز أتمتة المنزل. تعمل تكاملات الشبكة والسحابة؛ أما راديو USB والبلوتوث فيحتاجان root." } },
@@ -321,6 +329,7 @@
   {
     "id": "mosquitto",
     "category": "home",
+    "edition": "full",
     "name": "Eclipse Mosquitto",
     "description": "MQTT broker for Home Assistant, Zigbee2MQTT and other smart home devices.",
     "i18n": { "ar": { "description": "وسيط MQTT لأجهزة Home Assistant وZigbee2MQTT وغيرها." } },
@@ -337,6 +346,7 @@
   {
     "id": "immich",
     "category": "media",
+    "edition": "full",
     "name": "Immich",
     "description": "Photo and video backup with the Immich phone apps. Face and object recognition are off: too heavy for phones.",
     "i18n": { "ar": { "description": "نسخ احتياطي للصور والفيديو مع تطبيقات Immich. التعرّف على الوجوه والأجسام مُعطَّل: ثقيل جداً على الهواتف." } },
@@ -429,6 +439,7 @@
   {
     "id": "adguard",
     "category": "security",
+    "edition": "full",
     "name": "AdGuard Home",
     "description": "Network-wide ad and tracker blocking. DNS on port 1053; devices on your tailnet can use the phone as their DNS server directly. Blocklists, statistics and a query log in its web UI.",
     "i18n": { "ar": { "description": "حجب الإعلانات والمتتبعات على مستوى الشبكة. DNS على المنفذ 1053؛ يمكن لأجهزة tailnet استخدام الهاتف كخادم DNS مباشرة. قوائم الحجب والإحصاءات وسجل الاستعلامات في واجهته." } },
@@ -460,6 +471,7 @@
   {
     "id": "stalwart",
     "category": "mail",
+    "edition": "full",
     "name": "Mail server (Stalwart)",
     "description": "Your own email: SMTP, IMAP and JMAP with a web admin. Open Mail in the dashboard for the setup wizard, the DNS records to add and the settings for your mail apps. Home internet connections often block port 25; read the mail guide first.",
     "i18n": { "ar": { "description": "بريدك الخاص: SMTP وIMAP وJMAP مع إدارة ويب. افتح Mail في اللوحة لمعالج الإعداد وسجلات DNS المطلوبة وإعدادات تطبيقات البريد. كثيراً ما تحجب اتصالات المنزل المنفذ 25؛ اقرأ دليل البريد أولاً." } },
@@ -529,6 +541,7 @@
   {
     "id": "vaultwarden",
     "category": "security",
+    "edition": "full",
     "name": "Vaultwarden",
     "description": "Self-hosted Bitwarden password manager. Use with Bitwarden mobile, desktop and browser apps. Open the setup guide for HTTPS access.",
     "i18n": { "ar": { "description": "مدير كلمات مرور Bitwarden مستضاف ذاتياً. استخدمه مع تطبيقات Bitwarden للهاتف والحاسوب والمتصفح. افتح دليل الإعداد للوصول عبر HTTPS." } },
@@ -568,6 +581,7 @@
   {
     "id": "gitea",
     "category": "dev",
+    "edition": "full",
     "name": "Gitea",
     "description": "Self-hosted Git: repositories, issues and pull requests, served from this phone.",
     "i18n": { "ar": { "description": "Git مستضاف ذاتياً: مستودعات ومشكلات وطلبات دمج، يعمل من هذا الهاتف." } },
@@ -583,6 +597,7 @@
   {
     "id": "forgejo",
     "category": "dev",
+    "edition": "full",
     "name": "Forgejo",
     "description": "Community-run Git forge (a Gitea fork): repositories, issues and pull requests, served from this phone.",
     "i18n": { "ar": { "description": "منصة Git مجتمعية (تفرع من Gitea): مستودعات ومشكلات وطلبات دمج، تعمل من هذا الهاتف." } },
@@ -598,6 +613,7 @@
   {
     "id": "navidrome",
     "category": "media",
+    "edition": "full",
     "name": "Navidrome",
     "description": "Stream your music from the phone's media library to any device.",
     "i18n": { "ar": { "description": "بثّ موسيقاك من مكتبة الوسائط في الهاتف إلى أي جهاز." } },
@@ -629,6 +645,7 @@
   {
     "id": "prometheus",
     "category": "dev",
+    "edition": "full",
     "name": "Prometheus",
     "description": "Metrics database: scrapes CPU, memory, disk and every service on this phone so you can chart them in Grafana.",
     "i18n": { "ar": { "description": "قاعدة قياسات: يجمع المعالج والذاكرة والقرص وكل خدمة على هذا الهاتف لترسمها في Grafana." } },
@@ -644,6 +661,7 @@
   {
     "id": "grafana",
     "category": "dev",
+    "edition": "full",
     "name": "Grafana",
     "description": "Dashboards and alerts for the metrics Prometheus collects, served from this phone.",
     "i18n": { "ar": { "description": "لوحات وتنبيهات لقياسات Prometheus، تعمل من هذا الهاتف." } },
@@ -661,6 +679,7 @@
   {
     "id": "ntfy",
     "category": "home",
+    "edition": "full",
     "name": "Ntfy",
     "description": "Push notifications from any script or module to your phone, with an app for Android, iOS and the browser. Log in with the generated admin account and subscribe to a topic.",
     "i18n": { "ar": { "description": "إشعارات فورية من أي سكربت أو وحدة إلى هاتفك، مع تطبيق لأندرويد وiOS والمتصفح. سجّل الدخول بحساب المدير المُولَّد واشترك في موضوع." } },
@@ -711,6 +730,7 @@
   {
     "id": "gonic",
     "category": "media",
+    "edition": "full",
     "name": "Gonic",
     "description": "A small Subsonic-compatible music server for the songs in Media/Music, lighter than Navidrome. Point any Subsonic app at this phone; the first login is admin / admin, change it in the web UI.",
     "i18n": { "ar": { "description": "خادم موسيقى صغير متوافق مع Subsonic لأغاني Media/Music، أخف من Navidrome. وجّه أي تطبيق Subsonic إلى هذا الهاتف؛ أول دخول admin / admin، وغيّره في الواجهة." } },
@@ -727,6 +747,7 @@
   {
     "id": "vnstat",
     "category": "dev",
+    "edition": "full",
     "name": "vnStat",
     "description": "Per-interface traffic counters for Wi-Fi and mobile data, kept on the phone. Read them in the SSH terminal with `vnstat` (or `vnstat -i wlan0 -m`), or let an MCP agent run it for you.",
     "i18n": { "ar": { "description": "عدّادات مرور لكل واجهة لشبكة Wi-Fi وبيانات الهاتف، محفوظة على الهاتف. اقرأها في طرفية SSH بالأمر vnstat (أو vnstat -i wlan0 -m)، أو دع وكيل MCP يشغّلها لك." } },
@@ -742,9 +763,10 @@
   {
     "id": "opencode",
     "category": "ai",
+    "edition": "full",
     "name": "OpenCode",
-    "description": "An AI coding agent with a browser UI that works on the projects in your Phone Server workspace. It reads and edits files and runs commands inside the phone; git, bash and ripgrep are included. Open the web UI on port 4096 and sign in with the password under Connection details.",
-    "i18n": { "ar": { "description": "وكيل برمجة بالذكاء الاصطناعي بواجهة في المتصفح، يعمل على مشاريع مساحة عمل Phone Server. يقرأ الملفات ويعدّلها ويشغّل الأوامر داخل الهاتف؛ git وbash وripgrep مثبّتة معه. افتح الواجهة على المنفذ 4096 وسجّل الدخول بكلمة المرور في تفاصيل الاتصال." } },
+    "description": "An AI coding agent with a browser UI that works on the projects in your Cellar workspace. It reads and edits files and runs commands inside the phone; git, bash and ripgrep are included. Open the web UI on port 4096 and sign in with the password under Connection details.",
+    "i18n": { "ar": { "description": "وكيل برمجة بالذكاء الاصطناعي بواجهة في المتصفح، يعمل على مشاريع مساحة عمل Cellar. يقرأ الملفات ويعدّلها ويشغّل الأوامر داخل الهاتف؛ git وbash وripgrep مثبّتة معه. افتح الواجهة على المنفذ 4096 وسجّل الدخول بكلمة المرور في تفاصيل الاتصال." } },
     "port": 4096,
     "size": "≈ 230 MB",
     "arches": ["arm64", "amd64"],

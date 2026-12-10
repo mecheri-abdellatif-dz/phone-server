@@ -324,8 +324,8 @@ class Ai(context: Context) {
     // --- the API for other apps -------------------------------------------------------------
 
     private fun handleApi(r: Request): Response {
-        if (r.method == "GET" && r.path == "/") return Response(200, "Phone Server AI: OpenAI-compatible API at /v1\n".toByteArray(), "text/plain")
-        val given = AuthSecurity.bearer(r.headers) ?: return Response.error(401, "Send the Phone Server AI key as: Authorization: Bearer <key>")
+        if (r.method == "GET" && r.path == "/") return Response(200, "Cellar AI: OpenAI-compatible API at /v1\n".toByteArray(), "text/plain")
+        val given = AuthSecurity.bearer(r.headers) ?: return Response.error(401, "Send the Cellar AI key as: Authorization: Bearer <key>")
         val result = guard.password(r.remote) { MessageDigest.isEqual(given.toByteArray(), cfg.key.toByteArray()) }
         if (!result.accepted) {
             return if (result.retrySeconds > 0) Response.json(JSONObject().put("error", "Too many wrong keys; try again in ${result.retrySeconds} seconds"), 429)
@@ -356,7 +356,8 @@ class Ai(context: Context) {
             .put("ips", jsonArray(dev.ips))
             .put("ramTotalMb", dev.ramTotalMb)
             .put("cores", Runtime.getRuntime().availableProcessors())
-            .put("localSupported", localSupported)
+            .put("localSupported", localSupported && !BuildConfig.LITE)
+            .put("lite", BuildConfig.LITE)
             .put("runtimeInstalled", runtimeInstalled)
             .put("runtimeOutdated", llama.outdated)
             .put("runtimeBytes", llama.bundle?.optLong("bytes") ?: 0)
@@ -412,6 +413,11 @@ class Ai(context: Context) {
         val body by lazy { if (r.method == "POST") r.json() else JSONObject() }
         return when {
             r.method == "GET" && seg.isEmpty() -> Response.json(json())
+            // The Lite edition ships the cloud-AI core only; the on-device runtime, local models
+            // and benchmarking are part of the Full edition.
+            BuildConfig.LITE && (seg.firstOrNull() == "download" || seg.firstOrNull() == "benchmark" ||
+                (seg.firstOrNull() == "runtime" && seg.getOrNull(1) in listOf("install", "upload"))) ->
+                Response.error(403, "Local AI is part of the Full edition")
             r.method == "POST" && seg == listOf("chat") -> {
                 val task = body.optString("task", "chat").takeIf { it in AiUsageCore.TASKS } ?: "chat"
                 body.remove("task")

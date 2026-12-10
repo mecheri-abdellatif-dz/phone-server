@@ -14,13 +14,13 @@ class RepeaterCoreTest {
     private fun ip(s: String) = InetAddress.getByName(s)
 
     @Test fun networkNamesGetTheDirectPrefix() {
-        assertEquals("DIRECT-hd-Phone Server", RepeaterCore.networkName(""))
+        assertEquals("DIRECT-hd-Cellar", RepeaterCore.networkName(""))
         assertEquals("DIRECT-hd-Kitchen", RepeaterCore.networkName("Kitchen"))
         assertEquals("DIRECT-xy-Kitchen", RepeaterCore.networkName("DIRECT-xy-Kitchen"))
         assertEquals("DIRECT-hd-Kitchen", RepeaterCore.networkName("DIRECT-Kitchen"))
         assertTrue(RepeaterCore.networkName("x".repeat(100)).toByteArray().size <= 32)
         assertTrue(RepeaterCore.networkName("Küche ☕").all { it.code in 32..126 })
-        assertEquals("DIRECT-hd-Phone Server", RepeaterCore.networkName("DIRECT-"))
+        assertEquals("DIRECT-hd-Cellar", RepeaterCore.networkName("DIRECT-"))
     }
 
     @Test fun passphrasesAreWpa2Sized() {

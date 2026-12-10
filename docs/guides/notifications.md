@@ -1,9 +1,9 @@
 # Notifications on your phone (ntfy and Telegram)
 
-Phone Server can tell you when something happens on the phone: a job failed, updates are waiting,
+Cellar can tell you when something happens on the phone: a job failed, updates are waiting,
 the battery is low, or the server came back. It sends those events through the **ntfy** or
 **Telegram** settings you already use for routines. There is no second notification server and no
-account with Phone Server.
+account with Cellar.
 
 The same guide is inside the dashboard: **AI → Notifications → Guide**.
 
@@ -11,7 +11,7 @@ The same guide is inside the dashboard: **AI → Notifications → Guide**.
 
 - The ntfy app on the phone that should receive the message (Android, iOS or the web app), **or** a
   Telegram account.
-- Phone Server reachable at home or over Tailscale.
+- Cellar reachable at home or over Tailscale.
 - Nothing else. ntfy.sh and Telegram are free for personal use, and the phone talks to them
   directly.
 
