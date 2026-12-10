@@ -5402,6 +5402,7 @@ function renderAiCloud(s) {
       <div class="grow"><div class="name">${esc(p.name)}</div><div class="hint ellipsis">${visible} / ${p.models.length} ${tx('ai.shown', 'shown')} · <span class="mono">${esc(p.baseUrl)}</span></div></div>
       <div class="acts"><button class="btn ghost sm" data-act="aiProviderModels" data-id="${esc(p.id)}">${icon('edit')}${tx('ai.models', 'Models')}</button>
       <button class="btn ghost sm" data-act="aiRefresh" data-id="${esc(p.id)}">${icon('sync')}${tx('common.refresh', 'Refresh')}</button>
+      <button class="btn ghost sm" data-act="aiHealth" data-id="${esc(p.id)}">${icon('info')}${tx('ai.health', 'Check')}</button>
       <button class="btn ghost sm icon danger" data-act="aiRemoveProvider" data-id="${esc(p.id)}" data-name="${esc(p.name)}" title="Remove" aria-label="Remove">${icon('trash')}</button></div></div>`;
   }).join('') || `<div class="empty">${icon('sparkle')}<div>${tx('ai.noServices', 'No cloud services connected.')}</div></div>`);
   const presetSel = $('#aiPreset');
@@ -6104,6 +6105,12 @@ const ACT = {
       run(api(`ai/files/${encodeURIComponent(b.dataset.file)}`, {method: 'DELETE'}), 'Deleted');
   },
   aiRefresh: b => run(api(`ai/providers/${encodeURIComponent(b.dataset.id)}/refresh`, {method: 'POST'}), 'Model list updated'),
+  async aiHealth(b) {
+    try {
+      const r = await api(`ai/providers/${encodeURIComponent(b.dataset.id)}/health`, {method: 'POST'});
+      toast(`${r.ok ? tx('ai.healthOk', 'Answers') : tx('ai.healthBad', 'No answer')}: ${r.ms} ms · ${r.models} ${tx('ai.healthModels', 'models')}${r.error ? ' · ' + r.error : ''}`, !r.ok);
+    } catch (e) { toast(e.message, true); }
+  },
   async aiRemoveProvider(b) {
     if (await ask({title: `Disconnect ${b.dataset.name}?`, text: 'Its key is deleted from the phone. Routines using its models stop working.', confirm: 'Disconnect', danger: true}))
       run(api(`ai/providers/${encodeURIComponent(b.dataset.id)}`, {method: 'DELETE'}), 'Disconnected');
