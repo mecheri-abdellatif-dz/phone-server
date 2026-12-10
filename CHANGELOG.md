@@ -3,6 +3,17 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.17
+
+- **Hotfix — server stopped at launch on Android 14+:** the foreground service asked for the
+  `dataSync` type while its manifest declared only `specialUse`, so Android killed it as it
+  started. It now asks only for the declared `specialUse` type.
+- **Notification intelligence:** a Notifications card sends server events (online, job finished or
+  failed, updates available, low battery) through the existing ntfy topic or Telegram bot, with
+  severity, quiet hours, cooldowns, per-event toggles and a 100-entry history.
+- **AI providers and sessions:** provider presets with key links, a model filter and per-provider
+  visibility, and browser-local chat sessions with rename and delete.
+
 ## 1.0.16
 
 - **Rebrand finished:** the phone app, dashboard, desktop companion, site, issue templates and
