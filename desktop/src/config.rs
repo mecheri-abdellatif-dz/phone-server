@@ -91,7 +91,7 @@ impl Config {
         } else {
             Self::legacy_path().ok().filter(|p| p.exists()).unwrap_or_else(|| Self::path().unwrap())
         };
-        match fs::read_to_string(source) {
+        match fs::read_to_string(&source) {
             Ok(s) => {
                 let config = Self::parse(&s)?;
                 if source != Self::path()? {
