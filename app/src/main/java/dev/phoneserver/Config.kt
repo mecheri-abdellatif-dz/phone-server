@@ -33,6 +33,16 @@ class Config(ctx: Context) {
         get() = prefs.getBoolean("keep_screen_on", false)
         set(v) = prefs.edit().putBoolean("keep_screen_on", v).apply()
 
+    /**
+     * Ask for the dashboard password before the device administrator is turned off, so the app
+     * cannot be uninstalled casually. Android already blocks the uninstall while the administrator
+     * is active; this gates the in-app deactivation and, on a device owner, the system uninstall
+     * block ([android.app.admin.DevicePolicyManager.setUninstallBlocked]).
+     */
+    var uninstallLock: Boolean
+        get() = prefs.getBoolean("uninstall_lock", true)
+        set(v) = prefs.edit().putBoolean("uninstall_lock", v).apply()
+
     /** Switch an untouched Overview to a dim, drifting standby view (see [BurnIn]). */
     var burnInProtection: Boolean
         get() = prefs.getBoolean("burn_in", true)

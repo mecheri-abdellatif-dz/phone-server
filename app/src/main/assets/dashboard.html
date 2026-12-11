@@ -10253,7 +10253,13 @@ async function renderAdmin() {
     : s.active ? `<span class="badge running">${esc(dt('admin.active', 'Administrator on'))}</span>`
     : `<span class="badge">${esc(dt('admin.off', 'Not activated'))}</span>`;
   const actions = s.active
-    ? `<div class="row" style="flex-wrap:wrap;gap:8px">
+    ? `<div class="row" style="flex-wrap:wrap;gap:8px;align-items:end">
+        <div class="grow"><b>${esc(dt('admin.protect', 'Uninstall protection'))}</b>
+          <div class="hint">${esc(dt('admin.protectHint', 'Keeps the administrator on, so Android cannot uninstall the app without the dashboard password.'))}</div></div>
+        <label class="field" style="min-width:160px">${esc(dt('admin.pw', 'Dashboard password'))}<input type="password" id="adminUnlockPw" autocomplete="current-password"></label>
+        <button class="btn ${s.uninstallLock ? '' : 'primary'}" type="button" data-admin="uninstall">${esc(s.uninstallLock ? dt('admin.protectTurnOff', 'Turn off') : dt('admin.protectTurnOn', 'Turn on'))}</button>
+      </div>
+      <div class="row" style="flex-wrap:wrap;gap:8px">
         <button class="btn" type="button" data-admin="lock">${icon('shield')}${esc(dt('admin.lock', 'Lock now'))}</button>
         <label class="field" style="min-width:180px">${esc(dt('admin.password', 'New lock-screen password'))}<input type="password" id="adminPassword" maxlength="64" autocomplete="new-password"></label>
         <button class="btn" type="button" data-admin="password">${esc(dt('admin.setPassword', 'Set password'))}</button>
@@ -10307,6 +10313,17 @@ async function adminAction(action, s) {
       text: dt('admin.wipeAskBody', 'Every account, app, photo and file is deleted immediately. This cannot be undone.'),
       confirm: dt('admin.wipeConfirm', 'Erase everything'), danger: true})) return;
     body.confirm = confirmation;
+  }
+  if (action === 'uninstall') {
+    const on = !s.uninstallLock;
+    const password = $('#adminUnlockPw')?.value || '';
+    if (!password) return toast(dt('admin.needPw', 'Enter the dashboard password'), true);
+    const ok = await ask({title: on ? dt('admin.protectAskOn', 'Turn uninstall protection on?') : dt('admin.protectAskOff', 'Turn it off and allow uninstall?'),
+      text: on ? dt('admin.protectBodyOn', 'The app will ask for the dashboard password before the administrator can be turned off.')
+        : dt('admin.protectBodyOff', 'The administrator is turned off and the app can be uninstalled.'),
+      confirm: dt('common.continue', 'Continue'), danger: !on});
+    if (!ok) return;
+    body.on = on; body.password = password;
   }
   try {
     const r = await api('phone/admin', {method: 'POST', body});

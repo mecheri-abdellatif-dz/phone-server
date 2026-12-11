@@ -327,7 +327,8 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             r.method == "POST" && seg == listOf("power", "usage") -> Response.json(JSONObject().put("ok", true).put("message", Power.askUsageAccess(ctx)))
             r.method == "POST" && seg == listOf("power", "app") ->
                 r.json().let { b -> Power.act(ctx, b.optString("package"), b.optString("action"))?.let { Response.error(409, it) } ?: Response.ok() }
-            r.method == "GET" && seg == listOf("phone", "admin") -> Response.json(PhoneAdmin.status(ctx))
+            r.method == "GET" && seg == listOf("phone", "admin") ->
+                Response.json(PhoneAdmin.status(ctx).put("uninstallLock", cfg.uninstallLock))
             r.method == "POST" && seg == listOf("phone", "admin") -> {
                 val body = r.json()
                 when (body.optString("action")) {
@@ -345,7 +346,20 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                         else if (!PhoneAdmin.resetPassword(ctx, password)) Response.error(409, "Activate the device administrator first")
                         else Response.json(PhoneAdmin.status(ctx).put("message", "Password changed"))
                     }
-                    else -> Response.error(400, "action must be lock, wipe or password")
+                    "uninstall" -> {
+                        if (!passwordMatches(body.optString("password"))) Response.error(403, "The dashboard password is wrong")
+                        else {
+                            val on = body.optBoolean("on", true)
+                            // Only a device owner can block the uninstall in the system; turning the
+                            // lock off also turns the administrator off so the app can be removed.
+                            PhoneAdmin.setUninstallBlocked(ctx, on)
+                            if (!on) PhoneAdmin.deactivate(ctx)
+                            cfg.uninstallLock = on
+                            Response.json(PhoneAdmin.status(ctx).put("uninstallLock", on)
+                                .put("message", if (on) "Uninstall protection on" else "Uninstall protection off; the administrator was turned off"))
+                        }
+                    }
+                    else -> Response.error(400, "action must be lock, wipe, password or uninstall")
                 }
             }
             r.method == "GET" && seg == listOf("shizuku") -> Response.json(ShizukuBridge.status(ctx))

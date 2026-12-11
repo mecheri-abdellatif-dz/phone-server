@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.24 — 11 December 2026
 
+### llama.cpp's GPU path crashes on Adreno, so models run on the CPU
+- **Report:** «dont forget to fix this "GPU: Adreno (TM) 740, QUALCOMM Adreno(TM) · Adreno (TM) 740 crashed llama.cpp in the benchmark, so models run on the CPU · Benchmark of qwen2.5-0.5b-instruct-q4_k_m.gguf: CPU 55.5 words/s (reads 8/s), QUALCOMM Adreno(TM) 8.3 words/s (reads 92/s)"».
+- **Cause:** the runtime is built with both Vulkan and OpenCL (Adreno kernels) in `native/build-llama.sh`; on the Adreno 740 the OpenCL path aborts the benchmark, so `LlamaRuntime` records the GPU as failed and the model runs on the CPU (the dashboard prints it as `… crashed llama.cpp in the benchmark`). Note the GPU is far faster at prompt processing (92 reads/s vs 8), so the fix matters.
+- **Fix:** planned — investigate the crash (update llama.cpp, prefer Vulkan on Adreno, or fix the Adreno-kernel build flags), keep the safe CPU fallback, and re-benchmark on the phone. Tracked in `docs/ROADMAP.md`.
+- **Status:** Open — a native runtime task.
+
 ### Couldn't choose a model for an external AI service (URL + token)
 - **Report:** «i cant choice model to deploy with url and token wher i use ai model ouside the app».
 - **Cause:** the connect form sent only the name, API address and key; the server listed the models from `/models` and **failed the whole save** when that endpoint did not answer, so an outside server without model discovery could not be added or picked in chat.
