@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -416,29 +417,83 @@ class PhoneControl(private val ctx: Context) {
         return ShizukuBridge.screenshot(ctx)
     }
 
+    // --- Capabilities & Device state -------------------------------------------
+
+    /**
+     * The honest capability matrix: what Android allows on this phone right now and, for anything
+     * disabled, the reason the dashboard explains instead of hiding it.
+     */
+    fun capabilities(): JSONObject {
+        val shizuku = ShizukuBridge.ready()
+        val owner = PhoneAdmin.owner(ctx)
+        val admin = PhoneAdmin.active(ctx)
+        return JSONObject()
+            .put("shizuku", shizuku)
+            .put("owner", owner)
+            .put("admin", admin)
+            .put("android", Build.VERSION.SDK_INT)
+            .put("actions", PhoneControlCore.matrix(shizuku, owner, admin))
+    }
+
+    /** Best-effort current device values; a value is null when Android will not read it here. */
+    fun deviceState(): JSONObject {
+        val cr = ctx.contentResolver
+        val audio = ctx.getSystemService(AudioManager::class.java)
+        val volume = runCatching { audio.getStreamVolume(AudioManager.STREAM_MUSIC) }.getOrNull()
+        val maxVolume = runCatching { audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC) }.getOrNull()
+        val level = if (volume != null && maxVolume != null && maxVolume > 0) volume * 100 / maxVolume else null
+        return JSONObject()
+            .put("brightness", sysInt(cr, Settings.System.SCREEN_BRIGHTNESS) ?: JSONObject.NULL)
+            .put("autoBrightness", sysInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE) == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC)
+            .put("rotation", sysInt(cr, Settings.System.ACCELEROMETER_ROTATION) == 1)
+            .put("timeoutMs", sysInt(cr, Settings.System.SCREEN_OFF_TIMEOUT) ?: JSONObject.NULL)
+            .put("volume", level ?: JSONObject.NULL)
+            .put("dnd", globalInt(cr, "zen_mode") ?: JSONObject.NULL)
+            .put("wifi", flag(globalInt(cr, "wifi_on")))
+            .put("mobileData", flag(globalInt(cr, "mobile_data")))
+            .put("bluetooth", flag(globalInt(cr, "bluetooth_on")))
+            .put("airplane", flag(globalInt(cr, "airplane_mode_on")))
+            .put("location", flag(secureInt(cr, "location_mode")))
+    }
+
+    private fun sysInt(cr: android.content.ContentResolver, key: String): Int? =
+        runCatching { Settings.System.getInt(cr, key) }.getOrNull()
+
+    private fun globalInt(cr: android.content.ContentResolver, key: String): Int? =
+        runCatching { Settings.Global.getInt(cr, key, -1) }.getOrNull()?.takeIf { it >= 0 }
+
+    private fun secureInt(cr: android.content.ContentResolver, key: String): Int? =
+        runCatching { Settings.Secure.getInt(cr, key, -1) }.getOrNull()?.takeIf { it >= 0 }
+
+    /** 0/1 settings become true/false; an unreadable setting stays null. */
+    private fun flag(value: Int?): Any = if (value == null) JSONObject.NULL else value != 0
+
+    /**
+     * Runs one bulk action over a validated selection. Every result is returned, so the dashboard
+     * reports exactly which apps changed and which did not, with the phone's own message.
+     */
+    fun bulk(action: String, packages: List<String>): JSONObject {
+        val done = JSONArray()
+        val failed = JSONArray()
+        for (pkg in packages) {
+            val result = when (action) {
+                "stop" -> ShizukuBridge.amForceStop(ctx, pkg)
+                "clear" -> ShizukuBridge.pmClearCache(ctx, pkg)
+                "disable" -> ShizukuBridge.pmSetEnabled(ctx, pkg, false)
+                "limit" -> ShizukuBridge.amStandby(ctx, pkg, "restricted")
+                else -> Pair(false, "Unknown action")
+            }
+            if (result.first) done.put(pkg)
+            else failed.put(JSONObject().put("package", pkg).put("message", result.second))
+        }
+        return JSONObject()
+            .put("ok", failed.length() == 0)
+            .put("action", action)
+            .put("done", done)
+            .put("failed", failed)
+    }
+
     // --- Helpers ---------------------------------------------------------------
 
-    private fun getPermissionGroup(permission: String): String {
-        return when {
-            permission.startsWith("android.permission.CAMERA") -> "camera"
-            permission.startsWith("android.permission.RECORD_AUDIO") -> "microphone"
-            permission.startsWith("android.permission.READ_CONTACTS") ||
-            permission.startsWith("android.permission.WRITE_CONTACTS") ||
-            permission.startsWith("android.permission.GET_ACCOUNTS") -> "contacts"
-            permission.startsWith("android.permission.ACCESS_FINE_LOCATION") ||
-            permission.startsWith("android.permission.ACCESS_COARSE_LOCATION") ||
-            permission.startsWith("android.permission.ACCESS_BACKGROUND_LOCATION") -> "location"
-            permission.startsWith("android.permission.READ_SMS") ||
-            permission.startsWith("android.permission.RECEIVE_SMS") ||
-            permission.startsWith("android.permission.SEND_SMS") -> "sms"
-            permission.startsWith("android.permission.READ_PHONE_STATE") ||
-            permission.startsWith("android.permission.CALL_PHONE") -> "phone"
-            permission.startsWith("android.permission.READ_CALENDAR") ||
-            permission.startsWith("android.permission.WRITE_CALENDAR") -> "calendar"
-            permission.startsWith("android.permission.READ_EXTERNAL_STORAGE") ||
-            permission.startsWith("android.permission.WRITE_EXTERNAL_STORAGE") ||
-            permission.startsWith("android.permission.MANAGE_EXTERNAL_STORAGE") -> "storage"
-            else -> "other"
-        }
-    }
+    private fun getPermissionGroup(permission: String): String = PhoneControlCore.permissionGroup(permission)
 }
