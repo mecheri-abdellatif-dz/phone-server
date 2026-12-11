@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.25 — 11 December 2026
 
+### llama.cpp restarted again and again
+- **Report:** «هناك خلل يتكرر كثيرا و يعيد التشغيل كثيرا llama ccp».
+- **Cause:** the Supervisor restarted a daemon with exponential backoff but **never gave up**, so a daemon that keeps exiting right away — llama.cpp linking a GPU driver it cannot use (the Adreno 740 crash), or a bad model — spun the phone with a restart storm.
+- **Fix:** a crash-loop breaker: a daemon that exits quickly 6 times in a row is left **stopped** with a logged reason (`! gave up after N quick exits (last exit …)`) instead of restarting forever. `SupervisorCore` + `SupervisorCoreTest` guard the rule.
+- **Status:** Fixed — needs device check: a broken AI runtime now stops instead of looping; the underlying Adreno crash is still open.
+
 ### OpenCode loses all its data when the module is restarted
 - **Report:** «all data are removed from opencode when i restart it !!!!».
 - **Cause:** under investigation — OpenCode keeps its sessions/config in `$HOME` (`/var/lib/opencode`, guest) which is inside the Alpine rootfs; the module's `uninstall` only removes `/opt/opencode`, so a plain restart should keep it. The wipe likely comes from the rootfs data dir not being preserved across a restart (to confirm on the phone).

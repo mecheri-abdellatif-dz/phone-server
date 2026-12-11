@@ -56,10 +56,14 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
         if (Storage.hasAccess(ctx)) {
             val volumes = Storage.volumes(ctx)
             for (v in volumes) addAll(listOf("-b", v.root.path))
+            // A folder the user linked to the developer tools, or the phone's own storage, appears
+            // inside the agent's workspace at "phone/" on every start, so it survives a reinstall.
+            val shared = Config(ctx).sharedProjectsDir?.let(::File)?.takeIf { it.isDirectory }
             val primary = volumes.firstOrNull { !it.removable } ?: volumes.firstOrNull()
-            if (primary != null) {
+            val link = shared ?: primary?.root
+            if (link != null) {
                 File(paths.home, "projects/phone").mkdirs()
-                addAll(listOf("-b", "${primary.root.path}:/mnt/homedroid/projects/phone"))
+                addAll(listOf("-b", "${link.path}:/mnt/homedroid/projects/phone"))
             }
         }
         for ((host, guest) in binds) addAll(listOf("-b", "$host:$guest"))
