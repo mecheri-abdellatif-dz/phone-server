@@ -180,8 +180,9 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
         // Home-screen widgets, if any are placed. A failure must not cancel the schedule.
         scheduler.scheduleWithFixedDelay({ runCatching { StatusWidget.refresh(this) } }, 5, 60, TimeUnit.SECONDS)
         // Keep AdGuard Home's named clients in step with the tailnet devices. Names change rarely,
-        // so this is a 15-minute reconciliation, not a minute-by-minute network call; skip it
-        // entirely while AdGuard Home isn't the running instance.
+        // so this is a short reconciliation, not a minute-by-minute network call; skip it entirely
+        // while AdGuard Home isn't the running instance. The first pass is soon after a start and
+        // repeats often enough that a device that just appeared is named within a few minutes.
         scheduler.scheduleWithFixedDelay(
             {
                 runCatching {
@@ -191,7 +192,25 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
                     if (adguard) AdGuardClients.sync(Paths(this), Config(this), NetworkDiscovery(this).savedNames())
                 }
             },
-            2, 15, TimeUnit.MINUTES,
+            30, 5, TimeUnit.MINUTES,
+        )
+        // Publish `<name>.home.arpa` for every component (modules, deployments, cameras and the
+        // phone's own tools), so nothing has to be reached by an address and a port. AdGuard Home
+        // is where the names live, so this is a no-op when it isn't running, and it never
+        // overwrites a name the user set by hand.
+        scheduler.scheduleWithFixedDelay(
+            {
+                runCatching {
+                    val adguard = supervisor?.daemons?.any {
+                        it.spec.name == "adguard" && it.state == Supervisor.State.RUNNING
+                    } == true
+                    if (adguard) {
+                        val paths = Paths(this)
+                        ServiceNames.publish(this, paths, Apps(this, paths), Config(this), Deploys(this, paths))
+                    }
+                }
+            },
+            45, 15, TimeUnit.MINUTES,
         )
         // Promote highly-available apps on whichever cluster node is the current leader.
         scheduler.scheduleWithFixedDelay(

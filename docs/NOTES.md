@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.20 — 10 December 2026
 
+### AdGuard Home showed IP addresses instead of device and service names
+- **Report:** «الأجهزة التي استعلمت على خدمة DNS لم يتم استخراج أسمائها واعطاؤها أسماءها الحقيقية كما كان سابقاً، بل ظهر عنوان IP وليس الاسم المعتمد على Tailscale»، وطلب «أن تتم التسمية آلياً حسب اسم الجهاز في Tailscale» وإضافة «أسماء ونطاق خاص لكل المكونات بدل الوصول عبر العناوين».
+- **Cause:** naming is correct in code — `AdGuardClients.sync` registers each Tailscale device's `HostName` as an AdGuard client for its synthetic loopback id — but it ran on a 15-minute schedule with a two-minute first delay, and the app was dying every 20–100 seconds (the interrupted-read crash below), so the reconciliation never completed and names stopped appearing.
+- **Fix:** the device-name sync now starts 30 seconds after a run and repeats every 5 minutes, so a device is named within minutes of appearing. Service names also publish on a schedule now (every 15 minutes while AdGuard Home is running), and every camera gets a name too, so modules, deployments, cameras and the phone's own tools are all reachable as `<name>.home.arpa` instead of an address and a port.
+- **Status:** Fixed — needs device check: after installing 1.0.20, a Tailscale device that queries DNS should be named within a few minutes and the Domains page should list every component.
+
 ### The release failed at the dependency security gate
 - **Report:** the v1.0.20 Release workflow failed at "Check dashboard behavior and bundled Go dependencies" with `Vulnerable: sshd caddy cloudflared tailscaled` and advisories GO-2026-7052, -7051, -6813, -6812, -6811, -6810.
 - **Cause:** the bundled Go daemons were pinned below the fixed versions: the `net/http` stdlib advisories are fixed in Go 1.26.12 / 1.27.5, `golang.org/x/net` in 0.64.0, and `github.com/go-jose/go-jose/v4` in 4.1.5. `setup-go` used `go-version: stable` without `check-latest`, so the runner could build with an older Go patch.

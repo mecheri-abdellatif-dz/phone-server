@@ -23,6 +23,15 @@ object ServiceNames {
                 out += ServiceNamesCore.service(d.id, d.name, d.port)
             }
         }
+        // Every camera is served by the dashboard's IPCam page, so each gets its own name too.
+        runCatching {
+            for (cam in CameraService.cameras(ctx)) {
+                val id = cam.optString("id")
+                if (id.isBlank()) continue
+                val name = cam.optString("name").ifBlank { "Camera $id" }
+                out += ServiceNamesCore.service("cam-$id", name, cfg.dashboardPort, "/#cameras")
+            }
+        }
         return out.distinctBy { it.host }
     }
 
