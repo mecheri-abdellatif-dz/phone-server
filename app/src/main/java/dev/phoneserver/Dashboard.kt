@@ -1130,6 +1130,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         // ?include=settings,modules,media,databases picks what goes in; absent means everything.
         val include = r.query["include"]?.split(',')?.map { it.trim() }?.filter { it in BackupCore.ALL }?.toSet()
             ?.takeIf { it.isNotEmpty() } ?: BackupCore.ALL
+        if ("databases" in include) DatabaseDump.before(alpine, apps)
         val roots = Backup.roots(apps, cfg, alpine, paths, include)
         val manifest = Backup.manifest(apps, cfg, include)
         return Response(200, ByteArray(0), "application/octet-stream", stream = { AppArchive.write(roots, it, manifest) })

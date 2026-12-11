@@ -35,6 +35,8 @@ object Backup {
                 }
             }
         }
+        // SQL dumps of the database modules, written just before the archive is built.
+        if ("databases" in include) out += AppArchive.Root("dbdump", File(paths.home, "dbdump"))
         if ("settings" !in include) return out
         // The Tailscale node key: restoring it keeps the same node identity and login.
         out += AppArchive.Root("tailscale", File(paths.root, "tailscale"))
