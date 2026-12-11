@@ -875,6 +875,9 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     private fun restart(name: String): Response {
         val d = daemon(name) ?: return Response.error(404, "$name is not running")
         d.restart()
+        // A restart can follow a delete and reinstall, which wipes AdGuard's client list; register
+        // the names again instead of waiting for the periodic reconciliation.
+        if (name == "adguard") republishNames()
         return Response.ok()
     }
 

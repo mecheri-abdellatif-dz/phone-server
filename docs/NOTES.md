@@ -31,6 +31,18 @@ the reports behind them and for anything that is not a feature.
 - **Fix:** pending — read the install log on the phone, fix the cause (package availability, the generated account or the service start), then verify the install and its **Connection details**.
 - **Status:** Open — the maintainer asked to track it for a later fix.
 
+### OpenCode ran without its password
+- **Report:** observed while verifying 1.0.23: OpenCode started but logged `opencode server listening on http://0.0.0.0:4096` with `Warning: OPENCODE_SERVER_PASSWORD is not set; server is unsecured`.
+- **Cause:** the run command set `OPENCODE_PASSWORD`, but OpenCode reads `OPENCODE_SERVER_PASSWORD`, so the generated password under Connection details never reached the server and anyone on the network could use it.
+- **Fix:** the OpenCode `run` command now passes `OPENCODE_SERVER_PASSWORD=$(cat /var/lib/opencode/password)` (next release). Verified on the phone: after reinstalling 1.0.23 with `libstdc++` the daemon runs (`state: running`), and the env fix is in `apps.json`.
+- **Status:** Fixed — needs device check (confirm the warning is gone after the next install/update).
+
+### AdGuard Home's named clients stayed empty after it was reinstalled
+- **Report:** «أيضاً في AdGuard Home لم تظهر أسماء الأجهزة، بقيت عناوين فقط».
+- **Cause:** AdGuard Home was removed and reinstalled from the dashboard, which deleted `/var/lib/adguardhome` (a new admin password, an empty config). The `<name>.home.arpa` rewrites republished fine (51 names), so name resolution works, but the named **clients** list (`AdGuardClients.sync`) has not run again since AdGuard came back, and restarting the service does not trigger it: `republishNames()` is wired to `startService`, not to `restart`.
+- **Fix:** pending — trigger the named-client sync when AdGuard Home is restarted or updated too, and confirm the client list on the phone (`/control/clients` with the password from Connection details).
+- **Status:** Open — needs the service-restart trigger and a device check.
+
 ### AdGuard Home still showed only IP addresses
 - **Report:** «أيضاً في AdGuard Home لم تظهر أسماء الأجهزة، بقيت عناوين فقط».
 - **Cause:** the job log said `5 device name(s) registered` while AdGuard's client list had none: `post()` never read the response status, so a rejected `clients/add` (AdGuard still starting under proot) counted as a success, and the pass was then marked done, so it did not retry for the whole interval. Adding a client by hand with the exact same body from the PC succeeded (HTTP 200), which proved AdGuard and the payload were fine.
