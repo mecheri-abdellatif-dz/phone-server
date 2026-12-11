@@ -25,6 +25,12 @@ the reports behind them and for anything that is not a feature.
 - **Fix:** planned for the **next update** (not 1.0.24): make keys `ps-…` first, then audit every user-visible string; internal identifiers are renamed with a read-fallback to the old name so saved settings, paired phones and MCP clients keep working. Tracked in `docs/ROADMAP.md`.
 - **Status:** Open — requested to be fixed in the following update.
 
+### Add a VPN server/service module and OpenCode access to the phone's local files
+- **Report:** «downt forget to add vpn server and vpn service free open source one and add acces to open code for local file in phone».
+- **Cause:** neither exists yet: there is no VPN/proxy module (Tailscale is a client/exit node, not a published VPN server module), and OpenCode's workspace is confined to `/mnt/homedroid/projects`, so the phone's local files are invisible to the agent even though `Alpine` binds the storage volumes when all-files access is granted.
+- **Fix:** planned — a free/open-source VPN-service module that actually runs unrooted (Tailscale exit node as the real VPN, plus a userspace Shadowsocks-rust proxy as the no-root option, with credentials in Connection details and honest guide text), and a bind that puts the phone's shared storage inside the OpenCode workspace plus an all-files-access prompt. Tracked in `docs/ROADMAP.md`.
+- **Status:** Open — requested to be added.
+
 ### The ntfy module's install failed: `--config` was passed after the subcommand
 - **Report:** «لم ينجح تثبيت ntfy»، «أضف الأمر إلى المهام اللاحقة لتصحيحه».
 - **Cause:** the phone's log showed `flag provided but not defined: -config` — the install ran `ntfy user add --config … --role=admin admin`, but ntfy accepts `--config` only as a root flag, so the admin account was never created and the install exited 1.
