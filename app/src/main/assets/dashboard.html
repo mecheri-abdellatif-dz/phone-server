@@ -2243,9 +2243,10 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       <div class="card" id="mcpAudit" style="margin-top:10px"></div>
       <h2 style="margin-top:28px" data-i18n="dev.folder.title">Phone folder for the agent</h2>
       <div class="card pad ipcam-stack">
-        <div class="hint" data-i18n="dev.folder.hint">OpenCode and the developer tools see this folder as "phone/" inside their workspace, even after OpenCode is reinstalled. Set it to a folder on this phone, like /sdcard/Projects.</div>
-        <label class="field"><span data-i18n="dev.folder.path">Folder on the phone</span><input id="devFolder" placeholder="/sdcard/Projects" autocomplete="off" spellcheck="false"></label>
-        <div class="row" style="flex-wrap:wrap"><button class="btn primary" type="button" data-act="devFolderSave" data-i18n="common.save">Save</button><button class="btn" type="button" data-act="devFolderAccess" data-i18n="dev.folder.access">Grant file access</button><span class="hint grow" id="devFolderMsg"></span></div>
+        <div class="hint" data-i18n="dev.folder.hint">OpenCode and the developer tools see this folder as "phone/" inside their workspace, even after OpenCode is reinstalled. Set it to a folder on this phone, like /storage/emulated/0/Projects. The rest of the phone is still reachable at its real path (/storage/emulated/0).</div>
+        <label class="field"><span data-i18n="dev.folder.path">Folder on the phone</span><input id="devFolder" placeholder="/storage/emulated/0/Projects" autocomplete="off" spellcheck="false"></label>
+        <div class="row" style="flex-wrap:wrap"><button class="btn primary" type="button" data-act="devFolderSave" data-i18n="common.save">Save</button><button class="btn" type="button" data-act="devFolderPrepare" data-i18n="dev.folder.create">Create the folder</button><button class="btn" type="button" data-act="devFolderAccess" data-i18n="dev.folder.access">Grant file access</button><span class="hint grow" id="devFolderMsg"></span></div>
+        <div class="hint" id="devFolderStatus"></div>
       </div>
     </section>
 
@@ -8404,7 +8405,16 @@ async function renderMcp() {
 }
 /** Fills the "Phone folder for the agent" field with the saved shared folder. */
 async function loadDevFolder() {
-  try { const r = await api('developer/folder'); const f = $('#devFolder'); if (f) f.value = r.path || ''; } catch {}
+  try {
+    const r = await api('developer/folder');
+    const f = $('#devFolder'); if (f) f.value = r.path || '';
+    const at = $('#devFolderStatus');
+    if (at) at.textContent = !r.access
+      ? tx('dev.folder.needAccess', 'Allow all files access on this phone to create the folder.')
+      : r.exists
+        ? `${tx('dev.folder.ready', 'Ready')}: ${r.resolved} → ${r.guest}`
+        : `${tx('dev.folder.missing', 'The folder does not exist yet')}${r.default ? ': ' + r.default : ''}`;
+  } catch {}
 }
 const mcpUrls = () => [...(mcpx.s?.urls || []), ...(mcpx.s?.tailscaleUrl ? [mcpx.s.tailscaleUrl] : [])];
 function drawMcpSettings() {
@@ -8631,7 +8641,18 @@ Object.assign(ACT, {
     try {
       const r = await api('developer/folder', {method: 'POST', body: {path}});
       if ($('#devFolderMsg')) $('#devFolderMsg').textContent = tx('dev.folder.saved', 'Saved. Restart the server to apply it.');
+      if ($('#devFolder')) $('#devFolder').value = r.path || '';
       toast(tx('common.saved', 'Saved'));
+      loadDevFolder();
+    } catch (e) { toast(e.message, true); }
+  },
+  devFolderPrepare: async () => {
+    const path = ($('#devFolder')?.value || '').trim();
+    try {
+      const r = await api('developer/folder', {method: 'POST', body: {path}});
+      if ($('#devFolder')) $('#devFolder').value = r.path || '';
+      if ($('#devFolderMsg')) $('#devFolderMsg').textContent = tx('dev.folder.created', 'Created. Restart the server or OpenCode to mount it.');
+      loadDevFolder();
     } catch (e) { toast(e.message, true); }
   },
   devFolderAccess: async () => {

@@ -796,7 +796,7 @@
       "username": "root",
       "passwordFile": "/var/lib/mariadb/.initial-password"
     },
-    "install": "apk add --no-cache mariadb mariadb-client\numask 077\ndata=/var/lib/mariadb\nmkdir -p \"$data\"\nif [ ! -d \"$data/mysql\" ]; then\n  pw=$(tr -dc A-Za-z0-9 < /dev/urandom | head -c 16)\n  printf '%s' \"$pw\" > \"$data/.initial-password\"\n  mariadb-install-db --user=root --datadir=\"$data\" --auth-root-authentication-method=normal --skip-test-db >/dev/null\n  printf \"ALTER USER 'root'@'localhost' IDENTIFIED BY '%s';\\n\" \"$pw\" > \"$data/.init.sql\"\nfi",
+    "install": "apk add --no-cache mariadb mariadb-client\numask 077\ndata=/var/lib/mariadb\n# proot has no init to create the socket directory; mariadbd aborts without it.\nmkdir -p \"$data\" /run/mysqld\nif [ ! -d \"$data/mysql\" ]; then\n  pw=$(tr -dc A-Za-z0-9 < /dev/urandom | head -c 16)\n  printf '%s' \"$pw\" > \"$data/.initial-password\"\n  mariadb-install-db --user=root --datadir=\"$data\" --auth-root-authentication-method=normal --skip-test-db >/dev/null\n  printf \"ALTER USER 'root'@'localhost' IDENTIFIED BY '%s';\\n\" \"$pw\" > \"$data/.init.sql\"\nfi",
     "uninstall": "apk del mariadb mariadb-client",
     "data": [
       "/var/lib/mariadb"
@@ -804,7 +804,7 @@
     "run": [
       "/bin/sh",
       "-lc",
-      "exec /usr/bin/mariadbd --user=root --datadir=/var/lib/mariadb --bind-address=127.0.0.1 --port=3306 --init-file=/var/lib/mariadb/.init.sql"
+      "mkdir -p /run/mysqld; exec /usr/bin/mariadbd --user=root --datadir=/var/lib/mariadb --bind-address=127.0.0.1 --port=3306 --init-file=/var/lib/mariadb/.init.sql"
     ],
     "update": {
       "kind": "apk",

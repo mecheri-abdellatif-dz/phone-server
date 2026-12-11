@@ -17,6 +17,20 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.32 — 11 December 2026
+
+### MariaDB would not start: the unix socket directory did not exist
+- **Report:** «mariadb فيه خلل».
+- **Cause:** `mariadbd` logged `Can't start server : Bind on unix socket: No such file or directory … /run/mysqld/mysqld.sock` and exited 1, so the supervisor restarted it five times and gave up. proot has no init to create `/run/mysqld`, and the install never made it.
+- **Fix:** the install creates `/run/mysqld`, and the service command runs `mkdir -p /run/mysqld` before `mariadbd` on every start, so a refreshed rootfs cannot break it again.
+- **Status:** Fixed — needs device check: start MariaDB and connect from **Connection details**.
+
+### The phone folder for OpenCode was never actually created
+- **Report:** «لم يتم إنشاء حل لتوفير مجلدات الهاتف وذاكرة الهاتف لـopencode module».
+- **Cause:** the workspace and the `phone/` mount only appeared when all-files access had been granted **before** the install, the default folder was never created, the setting stayed empty, and the page showed no status — so on the phone there was nothing visible to open.
+- **Fix:** the workspace `projects/` folder is created even without access; at every server start the default `/storage/emulated/0/Projects` is created and saved (`Storage.ensureAgentFolder` + `AgentFolderCore`), so OpenCode opens on it as `phone/`; the endpoint now returns the resolved folder, whether it exists and the guest name, and **POST** creates a missing folder or explains that file access is needed; the page gained **Create the folder** and a live status line. The whole storage remains reachable at `/storage/emulated/0`.
+- **Status:** Fixed — needs device check: open MCP → Phone folder, press **Create the folder**, restart, then open OpenCode and look for `phone/`.
+
 ## 1.0.31 — 11 December 2026
 
 ### ntfy install still failed: `--config` is not a flag at all

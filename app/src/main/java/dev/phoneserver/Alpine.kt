@@ -51,6 +51,9 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
             if (File(LINKER_CONFIG).canRead()) addAll(listOf("-b", LINKER_CONFIG))
             addAll(listOf("-b", paths.libDir.path))
         }
+        // The agent's workspace must exist even without storage access, or OpenCode starts in its
+        // own data folder and the user never sees a phone folder.
+        File(paths.home, "projects").mkdirs()
         // With storage access, expose each volume at the path Android makes accessible, and put the
         // phone's own storage inside the agent's workspace so OpenCode can open local files.
         if (Storage.hasAccess(ctx)) {
@@ -62,8 +65,8 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
             val primary = volumes.firstOrNull { !it.removable } ?: volumes.firstOrNull()
             val link = shared ?: primary?.root
             if (link != null) {
-                File(paths.home, "projects/phone").mkdirs()
-                addAll(listOf("-b", "${link.path}:/mnt/homedroid/projects/phone"))
+                File(paths.home, "projects/${AgentFolderCore.GUEST_NAME}").mkdirs()
+                addAll(listOf("-b", "${link.path}:/mnt/homedroid/projects/${AgentFolderCore.GUEST_NAME}"))
             }
         }
         for ((host, guest) in binds) addAll(listOf("-b", "$host:$guest"))

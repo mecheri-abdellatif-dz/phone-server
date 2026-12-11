@@ -355,17 +355,24 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             }
             r.method == "GET" && seg == listOf("phone", "admin") ->
                 Response.json(PhoneAdmin.status(ctx).put("uninstallLock", cfg.uninstallLock))
-            r.method == "GET" && seg == listOf("developer", "folder") -> Response.json(JSONObject()
-                .put("path", cfg.sharedProjectsDir ?: JSONObject.NULL).put("access", Storage.hasAccess(ctx)))
+            r.method == "GET" && seg == listOf("developer", "folder") -> {
+                val agent = Storage.agentFolder(ctx, cfg)
+                Response.json(JSONObject()
+                    .put("path", cfg.sharedProjectsDir ?: JSONObject.NULL)
+                    .put("access", Storage.hasAccess(ctx))
+                    .put("default", Storage.primaryRoot(ctx)?.let { "${it.path}/${AgentFolderCore.PROJECTS}" } ?: JSONObject.NULL)
+                    .put("resolved", agent?.path ?: JSONObject.NULL)
+                    .put("exists", agent != null)
+                    .put("guest", "${AgentFolderCore.GUEST_NAME}/"))
+            }
             r.method == "POST" && seg == listOf("developer", "folder") -> {
                 val path = r.json().optString("path").trim()
-                val dir = java.io.File(path)
-                if (path.isNotEmpty() && !dir.isDirectory && Storage.hasAccess(ctx)) runCatching { dir.mkdirs() }
-                if (path.isNotEmpty() && !dir.isDirectory) Response.error(400, "That folder does not exist and could not be created")
-                else {
-                    cfg.sharedProjectsDir = path.ifEmpty { null }
-                    Response.json(JSONObject().put("path", cfg.sharedProjectsDir ?: JSONObject.NULL).put("restart", true))
-                }
+                val dir = Storage.ensureAgentFolderFor(ctx, cfg, path)
+                    ?: return Response.error(400, "That folder could not be created. Grant file access on this phone first.")
+                cfg.sharedProjectsDir = dir.path.ifEmpty { null }
+                Response.json(JSONObject()
+                    .put("path", dir.path).put("resolved", dir.path).put("exists", true)
+                    .put("created", true).put("restart", true))
             }
             r.method == "POST" && seg == listOf("developer", "access") -> {
                 if (!Storage.hasAccess(ctx)) runCatching {

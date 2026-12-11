@@ -309,6 +309,9 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
         if (alpine.installed) paths.writeShellRc(alpine.shellCommand(), alpine.shellPrefix())
         else paths.writeShellRc(null, null)
         val cfg = Config(this)
+        // A visible project folder on the phone that the agent sees as "phone/". Created here, not
+        // only at install, so it exists even after a reinstall or when access was granted later.
+        Storage.ensureAgentFolder(this, cfg)
         supervisor = Supervisor(paths, Services.enabled(this, paths, cfg).filter { it.name !in cfg.servicesStopped }).also { it.start() }
         // tailscaled keeps its own state, but settings changed while it was off still need applying.
         if (cfg.tailscaleEnabled) Thread({ Tailscale(paths, cfg).apply() }, "tailscale-up").apply { isDaemon = true; start() }

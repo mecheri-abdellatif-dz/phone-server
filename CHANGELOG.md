@@ -3,6 +3,13 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.32
+
+- **MariaDB starts**: proot has no init, so `/run/mysqld` is created by the install and before every
+  `mariadbd` start.
+- **A real phone folder for OpenCode**: `/storage/emulated/0/Projects` is created and saved at every
+  server start and appears as `phone/`; the page shows the resolved folder and has **Create the folder**.
+
 ## 1.0.31
 
 - **ntfy installs**: ntfy has no `--config` flag on the root or `user` command; it reads
