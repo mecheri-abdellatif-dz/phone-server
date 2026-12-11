@@ -1,12 +1,12 @@
 {
-  "version": "1.0.32",
+  "version": "1.0.33",
   "branch": "my-main",
-  "generatedAt": "2026-12-11T20:09:53.429Z",
+  "generatedAt": "2026-12-11T20:38:58.529Z",
   "resume": "Read docs/HANDOFF.md for the narrative, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "roadmapOpen": 7,
     "roadmapPartial": 30,
-    "notesNeedingCheck": 41
+    "notesNeedingCheck": 43
   },
   "roadmap": [
     {
@@ -196,6 +196,16 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.33 — 11 December 2026",
+      "title": "The dock had not kept up with the new features",
+      "status": "Fixed — needs device check: add the **AI model** and **Updates** tiles in Dock settings."
+    },
+    {
+      "release": "1.0.32 — 11 December 2026",
+      "title": "Phone control looked inconsistent on the phone",
+      "status": "Fixed — needs device check: open Phone control on the phone and switch tabs."
+    },
     {
       "release": "1.0.32 — 11 December 2026",
       "title": "MariaDB would not start: the unix socket directory did not exist",
@@ -402,5 +412,5 @@
       "status": "Fixed — needs device check: the policy and the JVM tests pass, but the 24-hour"
     }
   ],
-  "latestRelease": "v1.0.32.md"
+  "latestRelease": "v1.0.33.md"
 }

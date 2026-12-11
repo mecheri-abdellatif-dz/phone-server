@@ -990,7 +990,16 @@ label.check.slim { padding: 6px 10px; white-space: nowrap; }
 .chipbtn:hover { border-color: var(--accent); color: var(--text); }
 .fchips { display: flex; gap: 4px; flex-wrap: wrap; }
 .fchips button { border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 4px 12px; font-size: var(--text-sm); font-weight: 550; color: var(--muted); cursor: pointer; }
-.fchips button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+.fchips button[aria-pressed="true"],
+.fchips button[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+.fchips button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Phone control on a phone: one scrollable row of tabs (the current one first), not a 3-row wrap. */
+@media (max-width: 600px) {
+  #phoneTabs { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 4px; scrollbar-width: none; }
+  #phoneTabs::-webkit-scrollbar { display: none; }
+  #phoneTabs button { flex: 0 0 auto; scroll-snap-align: start; }
+  #phoneTabs button[aria-selected="true"] { order: -1; }
+}
 details > summary { cursor: pointer; }
 .domhelp { margin-top: 20px; }
 .domhelp > summary { font-weight: 600; }
@@ -1475,22 +1484,22 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         <button class="btn ghost sm" type="button" data-act="guide" data-id="phone"><svg class="i"><use href="#i-book"/></svg><span data-i18n="mod.guide">Guide</span></button>
       </div>
       <div class="fchips" id="phoneTabs" role="tablist" aria-label="Phone control sections">
-        <button type="button" role="tab" data-phone-tab="overview" aria-selected="true" data-i18n="phone.tab.overview">Overview</button>
-        <button type="button" role="tab" data-phone-tab="apps" aria-selected="false" data-i18n="phone.tab.apps">Apps</button>
-        <button type="button" role="tab" data-phone-tab="permissions" aria-selected="false" data-i18n="phone.tab.permissions">Permissions</button>
-        <button type="button" role="tab" data-phone-tab="device" aria-selected="false" data-i18n="phone.tab.device">Device</button>
-        <button type="button" role="tab" data-phone-tab="automation" aria-selected="false" data-i18n="phone.tab.automation">Automation</button>
-        <button type="button" role="tab" data-phone-tab="advanced" aria-selected="false" data-i18n="phone.tab.advanced">Advanced</button>
+        <button type="button" role="tab" id="phoneTab-overview" aria-controls="phonePane-overview" data-phone-tab="overview" aria-selected="true" tabindex="0" data-i18n="phone.tab.overview">Overview</button>
+        <button type="button" role="tab" id="phoneTab-apps" aria-controls="phonePane-apps" data-phone-tab="apps" aria-selected="false" tabindex="-1" data-i18n="phone.tab.apps">Apps</button>
+        <button type="button" role="tab" id="phoneTab-permissions" aria-controls="phonePane-permissions" data-phone-tab="permissions" aria-selected="false" tabindex="-1" data-i18n="phone.tab.permissions">Permissions</button>
+        <button type="button" role="tab" id="phoneTab-device" aria-controls="phonePane-device" data-phone-tab="device" aria-selected="false" tabindex="-1" data-i18n="phone.tab.device">Device</button>
+        <button type="button" role="tab" id="phoneTab-automation" aria-controls="phonePane-automation" data-phone-tab="automation" aria-selected="false" tabindex="-1" data-i18n="phone.tab.automation">Automation</button>
+        <button type="button" role="tab" id="phoneTab-advanced" aria-controls="phonePane-advanced" data-phone-tab="advanced" aria-selected="false" tabindex="-1" data-i18n="phone.tab.advanced">Advanced</button>
       </div>
 
-      <div data-phone-pane="overview">
+      <div data-phone-pane="overview" id="phonePane-overview" role="tabpanel" aria-labelledby="phoneTab-overview" tabindex="0">
         <h2 data-i18n="phone.overviewTitle">This phone</h2>
         <div class="card pad ipcam-stack" id="phoneOverviewBox"><div class="hint" data-i18n="phone.overviewLoading">Reading phone status…</div></div>
         <h2 data-i18n="phone.cap.title">What Android allows</h2>
         <div class="card pad ipcam-stack" id="capBox"><div class="hint" data-i18n="phone.cap.loading">Checking what Android allows…</div></div>
       </div>
 
-      <div data-phone-pane="advanced" class="hidden">
+      <div data-phone-pane="advanced" id="phonePane-advanced" role="tabpanel" aria-labelledby="phoneTab-advanced" tabindex="0" class="hidden">
         <h2 data-i18n="phone.shell.title">Run a shell command</h2>
         <div class="card pad ipcam-stack">
           <div class="hint" id="shellVia"></div>
@@ -1500,12 +1509,12 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         </div>
       </div>
 
-      <div data-phone-pane="apps" class="hidden">
+      <div data-phone-pane="apps" id="phonePane-apps" role="tabpanel" aria-labelledby="phoneTab-apps" tabindex="0" class="hidden">
         <h2 data-i18n="phone.apps">Apps on this phone</h2>
         <div class="card pad ipcam-stack" id="appCtlBox"><div class="hint" data-i18n="phone.appsLoading">Reading installed apps…</div></div>
       </div>
 
-      <div data-phone-pane="permissions" class="hidden">
+      <div data-phone-pane="permissions" id="phonePane-permissions" role="tabpanel" aria-labelledby="phoneTab-permissions" tabindex="0" class="hidden">
         <h2 data-i18n="phone.perms.title">Permissions &amp; access</h2>
         <div class="card pad ipcam-stack" id="permsBox"><div class="hint" data-i18n="phone.perms.loading">Checking permissions…</div></div>
         <h2 data-i18n="phone.optional">Optional access</h2>
@@ -1513,12 +1522,12 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         <div class="card pad ipcam-stack" id="adminBox"><div class="hint" data-i18n="admin.loading">Checking the device administrator…</div></div>
       </div>
 
-      <div data-phone-pane="device" class="hidden">
+      <div data-phone-pane="device" id="phonePane-device" role="tabpanel" aria-labelledby="phoneTab-device" tabindex="0" class="hidden">
         <h2 data-i18n="phone.device.title">Device settings</h2>
         <div class="card pad ipcam-stack" id="deviceBox"><div class="hint" data-i18n="phone.device.loading">Reading device settings…</div></div>
       </div>
 
-      <div data-phone-pane="automation" class="hidden">
+      <div data-phone-pane="automation" id="phonePane-automation" role="tabpanel" aria-labelledby="phoneTab-automation" tabindex="0" class="hidden">
         <h2 data-i18n="phone.auto.profiles">Power profiles</h2>
         <div class="card pad ipcam-stack" id="powerBox"><div class="hint" data-i18n="phone.loading">Loading power profiles…</div></div>
         <h2 data-i18n="phone.keepalive">Keep the server running</h2>
@@ -10451,9 +10460,13 @@ function showPhoneTab(id) {
   $$('#phoneTabs [data-phone-tab]').forEach(b => {
     const on = b.dataset.phoneTab === phoneSubTab;
     b.setAttribute('aria-selected', String(on));
-    b.classList.toggle('primary', on);
+    // Roving tabindex: only the selected tab is in the tab order, arrows move between them.
+    b.tabIndex = on ? 0 : -1;
   });
   $$('[data-phone-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.phonePane !== phoneSubTab));
+  // Keep the chosen tab visible when the strip scrolls on a narrow screen.
+  const sel = $(`#phoneTabs [data-phone-tab="${phoneSubTab}"]`);
+  sel?.scrollIntoView?.({block: 'nearest', inline: 'nearest'});
 }
 $('#phoneTabs').onclick = e => {
   const b = e.target.closest('[data-phone-tab]');

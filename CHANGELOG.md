@@ -3,6 +3,13 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.33
+
+- **Dock**: **AI model** and **Updates** tiles (cached, no network), localised names and copy
+  (EN/AR/PT), and tests for the tile behaviour.
+- **Phone control**: the selected tab is highlighted (the strip read `aria-pressed` while the code
+  set `aria-selected`), one scrollable tab row on a phone, and real tablist/tabpanel semantics.
+
 ## 1.0.32
 
 - **MariaDB starts**: proot has no init, so `/run/mysqld` is created by the install and before every

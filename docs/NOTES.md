@@ -17,6 +17,20 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.33 — 11 December 2026
+
+### The dock had not kept up with the new features
+- **Report:** «لقد نسيت تماما تطوير dock حتى يتناسب مع كل التحديثات».
+- **Cause:** the dock's tile library stopped at cluster/date; nothing showed the local AI model or whether updates were waiting, and the sheet's tile names were hard-coded English.
+- **Fix:** two new tiles — **AI model** (`ai-llama` running + the model's file name) and **Updates** (outdated modules from the last completed check plus a waiting Phone Server build, read from `AppUpdates.outdatedCount` / `Updater.updateAvailable`, so the dock never calls the network). Tile names and the new tiles' copy are localised in EN/AR/PT, the sheet's rows use resources, and `DockCoreTest` covers the new tiles and their save/restore.
+- **Status:** Fixed — needs device check: add the **AI model** and **Updates** tiles in Dock settings.
+
+### Phone control looked inconsistent on the phone
+- **Report:** «واجهة phone control غير متناسقة مع واجهة الهاتف».
+- **Cause:** the tab strip's CSS highlighted `[aria-pressed="true"]` while the code only ever set `aria-selected`, so the chosen tab had no selected look; the dead `.primary` class was toggled instead; six chips wrapped into several rows on a narrow screen; and the panes had no `tabpanel` roles.
+- **Fix:** the strip styles `aria-selected`, the selected tab is scrolled into view and comes first, on ≤600 px it is one scrollable row, the tabs use a roving tabindex with `aria-controls`, every pane is a `tabpanel` with `aria-labelledby`, and `tests/phone-tabs.test.cjs` guards all of it.
+- **Status:** Fixed — needs device check: open Phone control on the phone and switch tabs.
+
 ## 1.0.32 — 11 December 2026
 
 ### MariaDB would not start: the unix socket directory did not exist
