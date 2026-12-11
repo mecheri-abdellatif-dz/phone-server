@@ -263,7 +263,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             seg.firstOrNull() == "network" -> network.handle(r, seg.drop(1))
             seg.firstOrNull() == "ddns" -> ddns.handle(r, seg.drop(1))
             r.method == "GET" && seg == listOf("domains", "services") ->
-                Response.json(ServiceNames.json(ctx, paths, apps, cfg, deploys))
+                Response.json(ServiceNames.json(ctx, paths, apps, cfg, deploys, check = r.query["check"] == "1"))
             r.method == "POST" && seg == listOf("domains", "services") ->
                 Response.json(ServiceNames.json(ctx, paths, apps, cfg, deploys)
                     .put("added", ServiceNames.publish(ctx, paths, apps, cfg, deploys)))
