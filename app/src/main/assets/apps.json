@@ -687,10 +687,10 @@
     "size": "≈ 70 MB",
     "openable": true,
     "connection": { "username": "admin", "passwordFile": "/var/lib/homedroid-ntfy/.initial-password" },
-    "install": "apk add --no-cache ntfy\numask 077\ndata=/var/lib/homedroid-ntfy\nmkdir -p \"$data/cache/attachments\"\nif [ ! -s \"$data/server.yml\" ]; then\n  cat > \"$data/server.yml\" <<'CONF'\nlisten-http: \":8085\"\ncache-file: \"/var/lib/homedroid-ntfy/cache/cache.db\"\nauth-file: \"/var/lib/homedroid-ntfy/auth.db\"\nauth-default-access: \"deny-all\"\nattachment-cache-dir: \"/var/lib/homedroid-ntfy/cache/attachments\"\nCONF\nfi\n# One admin user, generated on first install; the password stays on the phone.\nif [ ! -s \"$data/auth.db\" ]; then\n  pw=$(tr -dc A-Za-z0-9 < /dev/urandom | head -c 16)\n  printf '%s' \"$pw\" > \"$data/.initial-password\"\n  NTFY_PASSWORD=\"$pw\" ntfy --config \"$data/server.yml\" user add --role=admin admin || { echo \"Could not create the ntfy admin\"; exit 1; }\nfi",
+    "install": "apk add --no-cache ntfy\numask 077\ndata=/var/lib/homedroid-ntfy\nmkdir -p \"$data/cache/attachments\" /etc/ntfy\nif [ ! -s /etc/ntfy/server.yml ]; then\n  cat > /etc/ntfy/server.yml <<'CONF'\nlisten-http: \":8085\"\ncache-file: \"/var/lib/homedroid-ntfy/cache/cache.db\"\nauth-file: \"/var/lib/homedroid-ntfy/auth.db\"\nauth-default-access: \"deny-all\"\nattachment-cache-dir: \"/var/lib/homedroid-ntfy/cache/attachments\"\nCONF\nfi\n# One admin user, generated on first install; the password stays on the phone.\nif [ ! -s \"$data/auth.db\" ]; then\n  pw=$(tr -dc A-Za-z0-9 < /dev/urandom | head -c 16)\n  printf '%s' \"$pw\" > \"$data/.initial-password\"\n  NTFY_PASSWORD=\"$pw\" NTFY_AUTH_FILE=\"$data/auth.db\" ntfy user add --role=admin admin || { echo \"Could not create the ntfy admin\"; exit 1; }\nfi",
     "uninstall": "apk del ntfy",
     "data": ["/var/lib/homedroid-ntfy"],
-    "run": ["/bin/sh", "-c", "exec /usr/bin/ntfy serve --config /var/lib/homedroid-ntfy/server.yml"],
+    "run": ["/bin/sh", "-c", "exec /usr/bin/ntfy serve"],
     "notice": { "pattern": "Ntfy login: admin / (\\S+)", "text": "Use Connection details for the Web UI login · subscribe to a topic from the ntfy app" },
     "update": { "kind": "apk", "packages": ["ntfy"] }
   },

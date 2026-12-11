@@ -3,6 +3,12 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.31
+
+- **ntfy installs**: ntfy has no `--config` flag on the root or `user` command; it reads
+  `/etc/ntfy/server.yml`. The install writes that file and creates the admin with
+  `NTFY_AUTH_FILE=… ntfy user add`, and runs `ntfy serve`.
+
 ## 1.0.30
 
 - **AI page tidied**: Notifications is a collapsed section, the history shows six with Show all and

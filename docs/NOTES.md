@@ -17,6 +17,14 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.31 — 11 December 2026
+
+### ntfy install still failed: `--config` is not a flag at all
+- **Report:** «عديد الموديلز لم تنجح في التثبيت راجع اللوج و صلح الاخطاء» — the phone's log showed `Installing Ntfy … flag provided but not defined: -config`.
+- **Cause:** the earlier fix moved `--config` before `user`, but ntfy has no `--config` flag on either the root command or `user`; it reads `/etc/ntfy/server.yml`.
+- **Fix:** the install writes `/etc/ntfy/server.yml` and creates the admin with `NTFY_AUTH_FILE="$data/auth.db" ntfy user add --role=admin admin`; the service runs `ntfy serve` (default config).
+- **Status:** Fixed — needs device check: install ntfy and open Connection details.
+
 ## 1.0.30 — 11 December 2026
 
 ### More phone control: root access and a shell runner
