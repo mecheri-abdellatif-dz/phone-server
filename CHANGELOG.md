@@ -3,6 +3,15 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.30
+
+- **AI page tidied**: Notifications is a collapsed section, the history shows six with Show all and
+  a capped panel, the model manager is flattened, and the chat fits a phone.
+- **App Settings**: **Phones in the cluster** and **Update Phone Server** rows.
+- **Projects folder**: created if missing, and OpenCode's install makes `/storage/emulated/0/Projects`.
+- Carries 1.0.29: root mode, the Shell runner, the PostgreSQL install fix, one `ai-llama` daemon,
+  plain phone-control fallbacks and the shaped backup.
+
 ## 1.0.29
 
 - **Root is a real mechanism**: the capability matrix reports `root` when `su` works, for

@@ -17,15 +17,13 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
-## 1.0.29 — 11 December 2026
+## 1.0.30 — 11 December 2026
 
 ### More phone control: root access and a shell runner
 - **Report:** «أريد المزيد من الميزات والتحكم أكثر في الهاتف (خاصة استخدام صلاحيات adb shizuku) عند توافرها. كذلك رووت اكسس».
 - **Cause:** the device actions only had the Shizuku and device-owner mechanisms; a rooted phone was detected but not used, and there was no way to run an arbitrary command as root/Shizuku.
 - **Fix:** the capability matrix has a **root** mode (`su -c id` works → `root` for force-stop, disable, settings and the device actions), and Phone control → **Advanced** has a **Run a shell command** card (`GET/POST /api/phone/shell`) that runs through root first, else Shizuku, and says which one. The nav's group arrows are also hidden until hover so the menu is calmer.
 - **Status:** Fixed — needs device check: on the rooted phone the matrix shows `root`, and the Shell card runs a command.
-
-## 1.0.29 — 11 December 2026
 
 ### The AI page was long, the notification list blocked it, and it was not phone-friendly
 - **Report:** «تنبيه واجهة ai control panel ليست متوافقة مع الهاتف» و«قائمة Recent notifications طويلة جدا غير مطوية تحجب قسم AI» و«يجب تنظيم صفحة وقسم AI حتى يكون أوضح وأجمل وأكثر ترتيباً ومناسباً للهواتف».
