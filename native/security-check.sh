@@ -16,6 +16,7 @@ tags="ts_include_cli,ts_omit_aws,ts_omit_bird,ts_omit_tap,ts_omit_kube,ts_omit_c
 allowed="GO-2026-6810 GO-2026-6811 GO-2026-6812 GO-2026-6813"
 
 failed=()
+command -v jq >/dev/null || { echo "jq is required to read govulncheck's JSON" >&2; exit 1; }
 scan() { local name=$1 dir=$2; shift 2
   echo "=== govulncheck: $name"
   local ids
