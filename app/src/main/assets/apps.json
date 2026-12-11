@@ -777,5 +777,40 @@
     "env": {},
     "connection": { "username": "opencode", "passwordFile": "/var/lib/opencode/password" },
     "update": { "kind": "npm", "package": "opencode-ai", "file": "/opt/opencode/version" }
+  },
+  {
+    "id": "mariadb",
+    "category": "dev",
+    "edition": "full",
+    "name": "MariaDB",
+    "description": "A MySQL-compatible database server for apps that want one (Gitea, Grafana, and others), with a generated root password and a data folder you can back up.",
+    "i18n": {
+      "ar": {
+        "description": "خادم قاعدة بيانات متوافق مع MySQL للتطبيقات التي تحتاجه (Gitea، Grafana وغيرها)، بكلمة مرور جذر مُولَّدة ومجلد بيانات يمكن نسخه احتياطياً."
+      }
+    },
+    "port": 3306,
+    "size": "≈ 90 MB",
+    "openable": false,
+    "connection": {
+      "username": "root",
+      "passwordFile": "/var/lib/mariadb/.initial-password"
+    },
+    "install": "apk add --no-cache mariadb mariadb-client\numask 077\ndata=/var/lib/mariadb\nmkdir -p \"$data\"\nif [ ! -d \"$data/mysql\" ]; then\n  pw=$(tr -dc A-Za-z0-9 < /dev/urandom | head -c 16)\n  printf '%s' \"$pw\" > \"$data/.initial-password\"\n  mariadb-install-db --user=root --datadir=\"$data\" --auth-root-authentication-method=normal --skip-test-db >/dev/null\n  printf \"ALTER USER 'root'@'localhost' IDENTIFIED BY '%s';\\n\" \"$pw\" > \"$data/.init.sql\"\nfi",
+    "uninstall": "apk del mariadb mariadb-client",
+    "data": [
+      "/var/lib/mariadb"
+    ],
+    "run": [
+      "/bin/sh",
+      "-lc",
+      "exec /usr/bin/mariadbd --user=root --datadir=/var/lib/mariadb --bind-address=127.0.0.1 --port=3306 --init-file=/var/lib/mariadb/.init.sql"
+    ],
+    "update": {
+      "kind": "apk",
+      "packages": [
+        "mariadb"
+      ]
+    }
   }
 ]
