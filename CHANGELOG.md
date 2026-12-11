@@ -14,6 +14,13 @@ What changed in each Phone Server release, newest first. Each release also has f
   note lists what root unlocks (DHCP on 67, low ports, silent installs) with a clear warning.
 - **Reachability.** `GET /api/domains/services?check=1` marks a name whose service is down.
 - **Arabic guide pages** on the website (16 pages, RTL, `hreflang`, sitemap).
+- **The module install UI is translated.** Every module card's memory/CPU note and storage label, the
+  Install/Open/Pause/Settings/Export/Import/Clear/Remove buttons and the connection dialog follow the
+  selected language (EN/AR/PT-BR); `resources.json` carries the Arabic and Portuguese notes, kept
+  complete by a JVM test and a Node guard.
+- **Modules with no default password explain how to sign in.** Memos, Immich, Home Assistant,
+  Navidrome, Seerr, Gitea, Forgejo, Radicale, Jellyfin and Gonic now show a **Connection details**
+  button that explains the first-run account (or `admin`/`admin` for Gonic) instead of nothing.
 
 ## 1.0.22
 

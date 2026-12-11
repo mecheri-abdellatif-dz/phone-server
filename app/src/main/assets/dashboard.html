@@ -3204,9 +3204,9 @@ function moduleAvatar(id) {
   return `<span class="avatar module-avatar" aria-hidden="true">${icon(MODULE_GLYPHS.get(id) || 'modules')}</span>`;
 }
 const moduleConnectionCopy = {
-  en: {mosquitto: 'MQTT broker for Home Assistant, Zigbee2MQTT and other smart home devices.', mosquittoNote: 'Memory use grows with connected devices and queued messages.', connection: 'Connection details', host: 'Host', port: 'Port', user: 'Username', password: 'Default password', rpcSecret: 'RPC secret', adminToken: 'Admin token', failed: 'Connection details are unavailable', hint: 'Shown here once. Close this dialog to clear it.', close: 'Close'},
-  ar: {mosquitto: 'وسيط MQTT لـ Home Assistant وZigbee2MQTT وأجهزة المنزل الذكي الأخرى.', mosquittoNote: 'ينمو استهلاك الذاكرة مع عدد الأجهزة المتصلة والرسائل المنتظرة.', connection: 'بيانات الدخول', host: 'الخادم', port: 'المنفذ', user: 'اسم المستخدم', password: 'كلمة المرور الافتراضية', rpcSecret: 'سر RPC', adminToken: 'رمز المدير', failed: 'بيانات الدخول غير متاحة', hint: 'تُعرض هنا مرة واحدة. أغلق النافذة لمسحها.', close: 'إغلاق'},
-  'pt-BR': {mosquitto: 'Broker MQTT para Home Assistant, Zigbee2MQTT e outros dispositivos de automação residencial.', mosquittoNote: 'O uso de memória aumenta com a quantidade de dispositivos conectados e mensagens na fila.', connection: 'Dados de conexão', host: 'Servidor', port: 'Porta', user: 'Usuário', password: 'Senha padrão', rpcSecret: 'Segredo RPC', adminToken: 'Token de administrador', failed: 'Os dados de conexão não estão disponíveis', hint: 'Mostrado aqui uma vez. Feche a janela para limpar.', close: 'Fechar'},
+  en: {connection: 'Connection details', host: 'Host', port: 'Port', user: 'Username', password: 'Default password', rpcSecret: 'RPC secret', adminToken: 'Admin token', failed: 'Connection details are unavailable', hint: 'Shown here once. Close this dialog to clear it.', close: 'Close'},
+  ar: {connection: 'بيانات الدخول', host: 'الخادم', port: 'المنفذ', user: 'اسم المستخدم', password: 'كلمة المرور الافتراضية', rpcSecret: 'سر RPC', adminToken: 'رمز المدير', failed: 'بيانات الدخول غير متاحة', hint: 'تُعرض هنا مرة واحدة. أغلق النافذة لمسحها.', close: 'إغلاق'},
+  'pt-BR': {connection: 'Dados de conexão', host: 'Servidor', port: 'Porta', user: 'Usuário', password: 'Senha padrão', rpcSecret: 'Segredo RPC', adminToken: 'Token de administrador', failed: 'Os dados de conexão não estão disponíveis', hint: 'Mostrado aqui uma vez. Feche a janela para limpar.', close: 'Fechar'},
 };
 function moduleConnectionLocale() {
   const active = typeof window !== 'undefined' ? window.DashboardI18n?.currentLang?.() : null;
@@ -3222,11 +3222,22 @@ function connText(key, fallback) {
   const value = i18n?.t(key);
   return value && value !== key ? value : fallback;
 }
+// Data-folder labels live in apps.json in English (storage.label); show them in the active language.
+const STORAGE_LABELS = {'Media library': 'storage.media', 'Photo library': 'storage.photos', 'Music library': 'storage.music', 'Mail': 'storage.mail', 'Synced folders': 'storage.synced'};
+function storageLabelText(x) {
+  const key = STORAGE_LABELS[x?.storageLabel];
+  return key ? connText(key, x.storageLabel) : (x?.storageLabel || '');
+}
+// Modules whose install creates no default account: the first account is made in their own page.
+// The value is the i18n key of the sign-in note shown by Connection details.
+const MODULE_SIGNIN = {memos: 'signin.web', immich: 'signin.web', homeassistant: 'signin.web', navidrome: 'signin.web', seerr: 'signin.web', gitea: 'signin.web', forgejo: 'signin.web', radicale: 'signin.web', jellyfin: 'signin.web', prometheus: 'signin.none', gonic: 'signin.gonic'};
 async function showModuleConnection(id) {
   const locale = moduleConnectionLocale(), copy = moduleConnectionCopy[locale], host = hostFor();
-  let connection;
+  let connection = null;
   try { connection = await api(`modules/${encodeURIComponent(id)}/connection`); }
-  catch { toast(connText('conn.failed', copy.failed), true); return; }
+  catch { connection = null; }
+  // A module that creates its own first account has no password to show; explain how to sign in.
+  if (!connection) { showSignInNote(id, locale); return; }
   const details = [[connText('conn.host', copy.host), host], [connText('conn.port', copy.port), connection.port]];
   if (connection.username) details.push([connText('conn.user', copy.user), connection.username]);
   const labelKey = CONNECTION_LABELS[connection.label] || 'conn.password';
@@ -3237,6 +3248,22 @@ async function showModuleConnection(id) {
     <div class="hint">${esc(connText('conn.hint', copy.hint))}</div></div>
     <div class="dlg-foot"><button class="btn primary" value="cancel">${esc(connText('common.close', copy.close))}</button></div></div>`;
   // The plaintext secret is dropped as soon as the dialog closes.
+  dialog.onclose = () => form.replaceChildren();
+  dialog.showModal();
+}
+/** Connection details for a module whose first account is created in its own page. */
+function showSignInNote(id, locale) {
+  const key = MODULE_SIGNIN[id];
+  if (!key) { toast(connText('conn.failed', 'Connection details are unavailable'), true); return; }
+  const mod = [...(modules.core || []), ...(modules.apps || [])].find(m => m.id === id) || {};
+  const dialog = $('#modal'), form = $('#modalForm');
+  const rows = [[connText('conn.host', 'Host'), hostFor()]].concat(mod.port ? [[connText('conn.port', 'Port'), mod.port]] : []);
+  form.innerHTML = `<div lang="${locale}"><div class="dlg-head"><h3 id="modalTitle">${esc(connText('signin.title', 'Sign in'))}</h3></div>
+    <div class="dlg-body stack">
+      <div class="hint">${esc(connText(key, 'This module creates no default account: open its page and create the first account, which becomes the administrator.'))}</div>
+      <dl>${rows.map(([label, value]) => `<dt>${esc(label)}</dt><dd class="mono">${esc(value)}</dd>`).join('')}</dl>
+    </div>
+    <div class="dlg-foot"><button class="btn primary" value="cancel">${esc(connText('common.close', 'Close'))}</button></div></div>`;
   dialog.onclose = () => form.replaceChildren();
   dialog.showModal();
 }
@@ -3393,52 +3420,57 @@ function modCard(x) {
 
   const busy = modules.job.running;
   const locale = moduleConnectionLocale(), copy = moduleConnectionCopy[locale];
-  const state = !x.installed ? '<span class="badge plain">Not installed</span>' : !x.enabled ? '<span class="badge">off</span>' : badge(x.state, x.restarts);
+  const state = !x.installed ? `<span class="badge plain">${esc(tx('mod.notInstalled', 'Not installed'))}</span>` : !x.enabled ? `<span class="badge">${esc(tx('mod.off', 'off'))}</span>` : badge(x.state, x.restarts);
   const chips = [];
-  if (x.port) chips.push(`<span class="chip">${icon('port')}Port ${x.port}</span>`);
+  if (x.port) chips.push(`<span class="chip">${icon('port')}${esc(tx('mod.port', 'Port'))} ${x.port}</span>`);
   if (x.size) chips.push(`<span class="chip">${icon('download')}${esc(x.size)}</span>`);
-  if (x.storageLabel) chips.push(`<span class="chip" title="${esc(x.storageDir || 'Inside the app')}">${icon('disk')}<span class="ellipsis">${esc(x.storageLabel)}: ${esc(x.storageDir || 'inside the app')}</span></span>`);
+  if (x.storageLabel) chips.push(`<span class="chip" title="${esc(x.storageDir || tx('mod.insideApp', 'Inside the app'))}">${icon('disk')}<span class="ellipsis">${esc(storageLabelText(x))}: ${esc(x.storageDir || tx('mod.insideApp', 'inside the app'))}</span></span>`);
   const openable = x.installed && x.enabled && x.state === 'running' && x.port && x.id !== 'ssh' && x.id !== 'ai' && x.openable !== false;
   return `<div class="card mod">
     <div class="mod-head">
       ${moduleAvatar(x.id)}
       <div class="grow"><div class="title ellipsis">${esc(modText(x, 'name'))}</div>${state}</div>
-      ${x.installed ? `<button class="switch" role="switch" aria-checked="${x.enabled}" aria-label="${esc(modText(x, 'name'))} on" title="Turn ${x.enabled ? 'off' : 'on'}" data-act="toggleMod" data-id="${esc(x.id)}"></button>` : ''}
+      ${x.installed ? `<button class="switch" role="switch" aria-checked="${x.enabled}" aria-label="${esc(modText(x, 'name'))} ${esc(x.enabled ? tx('mod.on', 'on') : tx('mod.off', 'off'))}" title="${esc(x.enabled ? tx('mod.turnOff', 'Turn off') : tx('mod.turnOn', 'Turn on'))}" data-act="toggleMod" data-id="${esc(x.id)}"></button>` : ''}
     </div>
-    <div class="desc"${x.id === 'mosquitto' ? ` lang="${locale}"` : ''}>${esc(x.id === 'mosquitto' ? copy.mosquitto : modText(x, 'description'))}</div>
+    <div class="desc">${esc(modText(x, 'description'))}</div>
     ${chips.length ? `<div class="chips">${chips.join('')}</div>` : ''}
-    ${modResources(x.resources, x.id === 'mosquitto' ? {text: copy.mosquittoNote, locale} : null)}
+    ${modResources(x.resources)}
     ${x.notice ? `<div class="notice">${icon('alert')}<span>${esc(x.notice)}</span></div>` : ''}
     ${x.kind === 'app' && x.installed && x.update?.status === 'error' ? `<div class="notice">${icon('alert')}<span>Couldn't check for updates: ${esc(x.update.error || 'check failed')}</span></div>` : ''}
     ${x.id === 'tailscale' && x.enabled ? tailscaleInfo(x.tailscale) : ''}
     <div class="mod-foot">
-      ${!x.installed ? `<button class="btn primary sm" data-act="install" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}>${icon('download')}Install</button>` : ''}
+      ${!x.installed ? `<button class="btn primary sm" data-act="install" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}>${icon('download')}${esc(tx('mod.install', 'Install'))}</button>` : ''}
       ${modRunBtn(x, busy)}
-      ${x.id === 'camera' && x.enabled ? `<a class="btn sm" href="#camera">${icon('camera')}Open IPCam</a>` : ''}
-      ${x.id === 'ai' && x.enabled ? `<a class="btn sm" href="#ai">${icon('sparkle')}Open AI</a>` : ''}
-      ${x.id === 'wol' && x.enabled ? `<a class="btn sm" href="#wol">${icon('power')}Open</a>` : ''}
-      ${x.id === 'solver' && x.enabled ? `<button class="btn ghost sm" data-act="logs" data-svc="solver" data-name="${esc(modText(x, 'name'))}">${icon('logs')}Logs</button>` : ''}
-      ${openable ? `<a class="btn sm" href="${appUrl(x.port)}" target="_blank" rel="noopener">${icon('external')}Open</a>` : ''}
-      ${x.hasConnection ? `<button class="btn sm" lang="${locale}" data-act="modConnection" data-id="${esc(x.id)}">${esc(copy.connection)}</button>` : ''}
-      ${x.id === 'tailscale' && x.enabled ? `<button class="btn sm" data-act="tsSettings">${icon('settings')}Settings</button>` : ''}
-      ${x.id === 'tailscale' && x.tailscale?.status?.state === 'Running' ? `<button class="btn ghost sm" data-act="tsLogout">Log out</button>` : ''}
-      ${x.id === 'adguard' && x.installed ? `<button class="btn sm" data-act="dnsTls" title="Serve AdGuard over HTTPS with DNS-over-HTTPS and DNS-over-TLS using a Tailscale certificate">${icon('shield')}Encrypted DNS</button>` : ''}
+      ${x.id === 'camera' && x.enabled ? `<a class="btn sm" href="#camera">${icon('camera')}${esc(tx('mod.open', 'Open'))} IPCam</a>` : ''}
+      ${x.id === 'ai' && x.enabled ? `<a class="btn sm" href="#ai">${icon('sparkle')}${esc(tx('mod.open', 'Open'))} AI</a>` : ''}
+      ${x.id === 'wol' && x.enabled ? `<a class="btn sm" href="#wol">${icon('power')}${esc(tx('mod.open', 'Open'))}</a>` : ''}
+      ${x.id === 'solver' && x.enabled ? `<button class="btn ghost sm" data-act="logs" data-svc="solver" data-name="${esc(modText(x, 'name'))}">${icon('logs')}${esc(tx('mod.logs', 'Logs'))}</button>` : ''}
+      ${openable ? `<a class="btn sm" href="${appUrl(x.port)}" target="_blank" rel="noopener">${icon('external')}${esc(tx('mod.open', 'Open'))}</a>` : ''}
+      ${x.hasConnection || (x.installed && MODULE_SIGNIN[x.id]) ? `<button class="btn sm" lang="${locale}" data-act="modConnection" data-id="${esc(x.id)}">${esc(copy.connection)}</button>` : ''}
+      ${x.id === 'tailscale' && x.enabled ? `<button class="btn sm" data-act="tsSettings">${icon('settings')}${esc(tx('mod.settings', 'Settings'))}</button>` : ''}
+      ${x.id === 'tailscale' && x.tailscale?.status?.state === 'Running' ? `<button class="btn ghost sm" data-act="tsLogout">${esc(tx('mod.logout', 'Log out'))}</button>` : ''}
+      ${x.id === 'adguard' && x.installed ? `<button class="btn sm" data-act="dnsTls" title="${esc(tx('mod.encryptedDnsHint', 'Serve AdGuard over HTTPS with DNS-over-HTTPS and DNS-over-TLS using a Tailscale certificate'))}">${icon('shield')}${esc(tx('mod.encryptedDns', 'Encrypted DNS'))}</button>` : ''}
       ${modGuideBtn(x)}
       ${x.kind === 'app' && x.installed ? `
         ${modUpdateBtn(x, busy)}
-        <button class="btn ghost sm" data-act="modExport" data-id="${esc(x.id)}" title="Save this app's data to a file you choose">${icon('download')}Export data…</button>
-        <button class="btn ghost sm" data-act="modImport" data-id="${esc(x.id)}" title="Restore this app's data from a .psapp file">${icon('upload')}Import data…</button>
-        <button class="btn ghost sm" style="margin-left:auto" data-act="clearMod" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}>Clear data</button>
-        <button class="btn ghost sm danger" data-act="removeMod" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}>${icon('trash')}Remove</button>` : ''}
+        <button class="btn ghost sm" data-act="modExport" data-id="${esc(x.id)}" title="${esc(tx('mod.exportHint', "Save this app's data to a file you choose"))}">${icon('download')}${esc(tx('mod.export', 'Export data…'))}</button>
+        <button class="btn ghost sm" data-act="modImport" data-id="${esc(x.id)}" title="${esc(tx('mod.importHint', "Restore this app's data from a .psapp file"))}">${icon('upload')}${esc(tx('mod.import', 'Import data…'))}</button>
+        <button class="btn ghost sm" style="margin-left:auto" data-act="clearMod" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}>${esc(tx('mod.clearData', 'Clear data'))}</button>
+        <button class="btn ghost sm danger" data-act="removeMod" data-id="${esc(x.id)}" ${busy ? 'disabled' : ''}>${icon('trash')}${esc(tx('mod.remove', 'Remove'))}</button>` : ''}
     </div></div>`;
 }
 // Typical memory and CPU use (assets/resources.json): one quiet line plus what drives it.
-function modResources(r, note = null) {
+// The active locale's i18n overrides ram, the CPU label and the note; anything missing falls back.
+function modResources(r) {
   if (!r) return '';
-  return `<div class="mod-res" aria-label="Typical use: memory ${esc(r.ram)}, CPU ${esc(r.cpu)}">
-    <span>${icon('memory')}Memory <b>${esc(r.ram)}</b></span>
-    <span>${icon('cpu')}CPU <b class="lvl ${esc(r.cpu)}">${esc(r.cpu)}</b></span>
-    ${note ? `<small lang="${note.locale}">${esc(note.text)}</small>` : r.note ? `<small>${esc(r.note)}</small>` : ''}</div>`;
+  const locale = moduleConnectionLocale();
+  const t = (r.i18n && r.i18n[locale]) || {};
+  const ram = t.ram || r.ram, cpu = t.cpu || r.cpu, note = t.note || r.note;
+  const localized = !!(t.ram || t.cpu || t.note);
+  return `<div class="mod-res" aria-label="${esc(tx('mod.typicalUse', 'Typical use'))}: ${esc(ram)}, CPU ${esc(cpu)}">
+    <span>${icon('memory')}${esc(tx('mod.memory', 'Memory'))} <b>${esc(ram)}</b></span>
+    <span>${icon('cpu')}CPU <b class="lvl ${esc(r.cpu)}">${esc(cpu)}</b></span>
+    ${note ? `<small${localized ? ` lang="${locale}"` : ''}>${esc(note)}</small>` : ''}</div>`;
 }
 function drawModuleList() {
   if (!modules) return;

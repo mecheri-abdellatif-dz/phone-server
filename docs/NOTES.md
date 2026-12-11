@@ -17,15 +17,19 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
-## 1.0.24 — 11 December 2026
-
-### Some modules show no login, and their install UI stays English
-- **Report:** «هناك موديلات تم تثبيتها لا تحتوي بيانات الدخول مثل Memos، ولم يتم توفير ترجمة لها (واجهة تثبيتها عند اختيار العربية)»، وأيضاً «لم ينجح تثبيت ntfy».
-- **Cause:** the card only offers **Connection details** when a module declares a `connection` with a generated password file, so modules whose first account you create yourself (Memos, Immich, Home Assistant) have no button at all; and the memory/CPU notes live in `assets/resources.json` in English only, so the card shows English even in Arabic. ntfy's install failure is not diagnosed yet.
-- **Fix:** pending — the plan (tracked in the roadmap) is a per-module login note with generated or first-run credentials, `i18n` for the `resources.json` notes and storage labels rendered through `modText`, and a real on-phone re-test of the ntfy install.
-- **Status:** Open — tracked; needs the module install logs from the phone.
-
 ## 1.0.23 — 11 December 2026
+
+### Modules that create no account showed no login, and their install UI stayed English
+- **Report:** «هناك موديلات تم تثبيتها لا تحتوي بيانات الدخول مثل Memos، ولم يتم توفير ترجمة لها (أقصد واجهة تثبيتها عند اختيار اللغة العربية)».
+- **Cause:** the card only offered **Connection details** when a module declared a generated password, so modules whose first account is made in their own page (Memos, Immich, Home Assistant, Navidrome, Seerr, Gitea, Forgejo, Radicale, Jellyfin) had no button at all; and the memory/CPU notes lived in `assets/resources.json` in English only, while several card buttons, the storage labels and the Mosquitto text were literals, so Arabic still showed English.
+- **Fix:** `resources.json` now carries `ar` and `pt-BR` notes and CPU labels (`ModuleResources.i18n`, guarded by `ModuleResourcesTest` and `tests/resources.test.cjs`); the card renders them in the active language with an English fallback; the Mosquitto one-off is gone; every card button (Install/Open/Pause/Settings/Export/Import/Clear/Remove), the storage labels, the "inside the app" hint and the connection dialog come from the catalogue (EN/AR/PT-BR); and the modules that create their own first account show a **Connection details** button with that note (Gonic as `admin`/`admin`).
+- **Status:** Fixed — needs device check: open the Modules page in Arabic and open Memos's Connection details.
+
+### The ntfy module's install failed
+- **Report:** «لم ينجح تثبيت ntfy»، «أضف الأمر إلى المهام اللاحقة لتصحيحه».
+- **Cause:** not diagnosed yet — the install runs `apk add --no-cache ntfy` and then writes a config and a generated admin account; the phone's log for the failed install has not been read.
+- **Fix:** pending — read the install log on the phone, fix the cause (package availability, the generated account or the service start), then verify the install and its **Connection details**.
+- **Status:** Open — the maintainer asked to track it for a later fix.
 
 ### AdGuard Home still showed only IP addresses
 - **Report:** «أيضاً في AdGuard Home لم تظهر أسماء الأجهزة، بقيت عناوين فقط».

@@ -190,12 +190,14 @@ test('the Mosquitto card localizes connection details and reads them on demand',
   const ctx = vm.createContext({
     esc: s => String(s ?? '').replaceAll('<', '&lt;'), icon: () => '', badge: () => '', GUIDES: {},
     hostFor: () => 'remote-phone.local', toast: message => errors.push(message), navigator: {language: 'pt-BR'},
+    window: {DashboardI18n: {currentLang: () => 'pt-BR', t: () => null}},
     api: async path => { requests.push(path); return {port: 18830, username: 'homedroid', password: '<secret>'}; },
     $: selector => selector === '#modal' ? dialog : form,
   });
   vm.runInContext(script.slice(start, end), ctx);
   const card = vm.runInContext(`modules = {job: {running: false}}; modCard({id: 'mosquitto', name: 'Eclipse Mosquitto',
-    kind: 'app', installed: true, enabled: true, port: 18830, openable: false, hasConnection: true})`, ctx);
+    kind: 'app', installed: true, enabled: true, port: 18830, openable: false, hasConnection: true,
+    i18n: {'pt-BR': {description: 'Broker MQTT para Home Assistant, Zigbee2MQTT e outros dispositivos de automação residencial.'}}})`, ctx);
   assert.match(card, /Broker MQTT.*automação residencial/);
   assert.match(card, /Dados de conexão/);
   assert.doesNotMatch(card, />Open</);
