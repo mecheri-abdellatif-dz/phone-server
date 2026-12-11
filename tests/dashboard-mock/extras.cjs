@@ -778,11 +778,18 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
       {id: 'jellyfin', name: 'Jellyfin', host: 'jellyfin.home.arpa', url: 'http://jellyfin.home.arpa:8096', port: 8096},
       {id: 'adguard', name: 'AdGuard Home', host: 'adguard.home.arpa', url: 'http://adguard.home.arpa:3000', port: 3000},
     ];
-    if (method === 'GET') return send(res, {zone: 'home.arpa', adguard: true,
-      addresses: ['100.64.0.1', '192.168.1.20'], services});
+    const names = extra => ({zone: 'home.arpa', adguard: true, every: x.serviceEvery ?? 60,
+      addresses: ['100.64.0.1', '192.168.1.20'], services, ...extra});
+    if (rest[1] === 'every') {
+      if (method !== 'POST') return send(res, names());
+      if (!Number.isInteger(b.minutes) || b.minutes < 0 || b.minutes > 1440) fail(400, 'Choose 0 (off) or 1–1440 minutes');
+      x.serviceEvery = b.minutes;
+      return send(res, names());
+    }
+    if (method === 'GET') return send(res, names());
     if (method === 'POST') {
       x.svcPublished = (x.svcPublished || 0) + services.length;
-      return send(res, {zone: 'home.arpa', adguard: true, addresses: ['100.64.0.1', '192.168.1.20'], services, added: services.length});
+      return send(res, names({added: services.length}));
     }
   }
   if (area === 'domains') return domainsRoute(x, rest, method, b, url, res, send);

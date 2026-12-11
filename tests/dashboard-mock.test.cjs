@@ -603,3 +603,14 @@ test('AI provider health check answers with latency and model count', async t =>
   assert.ok(h.data.models >= 0);
   assert.equal((await f.request('ai/providers/nope/health', 'POST', {})).status, 404);
 });
+
+test('service names publish and the refresh interval round-trip', async t => {
+  const f = await fixture(t);
+  const names = (await f.request('domains/services')).data;
+  assert.equal(names.zone, 'home.arpa');
+  assert.ok(names.services.some(s => s.host === 'jellyfin.home.arpa'));
+  assert.equal(names.every, 60);
+  assert.equal((await f.request('domains/services/every', 'POST', {minutes: 1441})).status, 400);
+  assert.equal((await f.request('domains/services/every', 'POST', {minutes: 180})).data.every, 180);
+  assert.equal((await f.request('domains/services', 'POST', {})).data.added, 3);
+});
