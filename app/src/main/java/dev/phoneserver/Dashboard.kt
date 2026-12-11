@@ -821,7 +821,22 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         val d = daemon(name) ?: return Response.error(404, "$name is not running")
         cfg.servicesStopped = cfg.servicesStopped - name
         d.startNow()
+        if (name == "adguard") republishNames()
         return Response.ok()
+    }
+
+    /**
+     * After AdGuard Home (re)starts — including after a delete and reinstall, which makes a new
+     * admin password and an empty config — re-register every Tailscale device name and republish
+     * every `<name>.home.arpa` rewrite in the background, so names come back without waiting for
+     * the periodic reconciliation.
+     */
+    private fun republishNames() {
+        Thread {
+            Thread.sleep(5_000)
+            runCatching { AdGuardClients.sync(paths, cfg, NetworkDiscovery(ctx).savedNames()) }
+            runCatching { ServiceNames.publish(ctx, paths, Apps(ctx, paths), cfg, Deploys(ctx, paths)) }
+        }.apply { isDaemon = true; start() }
     }
 
     /** Stops a service and remembers it, so the supervisor does not bring it back. */

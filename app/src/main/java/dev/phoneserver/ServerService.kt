@@ -210,7 +210,7 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
                     }
                 }
             },
-            45, 15, TimeUnit.MINUTES,
+            60, 5, TimeUnit.MINUTES,
         )
         // Promote highly-available apps on whichever cluster node is the current leader.
         scheduler.scheduleWithFixedDelay(
