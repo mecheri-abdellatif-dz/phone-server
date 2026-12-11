@@ -4,42 +4,67 @@
 import fs from 'node:fs';
 
 const read = f => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '');
+const lines = f => read(f).split(/\r?\n/);
 const version = (read('version.properties').match(/VERSION_NAME=(.+)/) || [, '?'])[1].trim();
 
+/** Open and partial items from the roadmap, with their section. */
 function roadmapItems() {
   const out = [];
-  for (const line of read('docs/ROADMAP.md').split('\n')) {
+  let section = '';
+  for (const line of lines('docs/ROADMAP.md')) {
+    const h = /^## (.+)$/.exec(line);
+    if (h) section = h[1];
     const m = /^- \[([ ~])\] (.+)$/.exec(line.trim());
-    if (m) out.push({ state: m[1] === '~' ? 'partial' : 'open', text: m[2].slice(0, 240) });
+    if (m) out.push({ section, state: m[1] === '~' ? 'partial' : 'open', text: m[2].slice(0, 260) });
   }
   return out;
 }
 
+/** Notes whose status is still open or awaiting a device check. */
 function openNotes() {
-  const text = read('docs/NOTES.md');
   const out = [];
   let release = '';
   let title = '';
   let status = '';
-  for (const line of text.split('\n')) {
+  const flush = () => {
+    if (title && status && /^(Open|Fixed — needs device check)/.test(status)) out.push({ release, title, status });
+  };
+  for (const line of lines('docs/NOTES.md')) {
     const h = /^## (.+)$/.exec(line);
-    if (h) { release = h[1]; continue; }
+    if (h) { release = h[1].trim(); continue; }
     const t = /^### (.+)$/.exec(line);
-    if (t) { if (title && status && /^(Open|Fixed — needs device check)/.test(status)) out.push({ release, title, status }); title = t[1]; status = ''; continue; }
+    if (t) { flush(); title = t[1].trim(); status = ''; continue; }
     const s = /^- \*\*Status:\*\* (.+)$/.exec(line);
-    if (s) status = s[1].slice(0, 200);
+    if (s) status = s[1].trim().slice(0, 220);
   }
-  if (title && status && /^(Open|Fixed — needs device check)/.test(status)) out.push({ release, title, status });
+  flush();
   return out;
+}
+
+/** The newest published release notes file. */
+function latestRelease() {
+  const dir = 'docs/releases';
+  if (!fs.existsSync(dir)) return null;
+  const files = fs.readdirSync(dir).filter(f => /^v\d+\.\d+\.\d+\.md$/.test(f))
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  return files.at(-1) ?? null;
 }
 
 const status = {
   version,
-  generatedAt: new Date().toISOString(),
   branch: 'my-main',
-  resume: 'Read docs/HANDOFF.md for the full narrative; this file is the machine-readable index.',
+  generatedAt: new Date().toISOString(),
+  resume: 'Read docs/HANDOFF.md for the narrative, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.',
+  counts: {},
   roadmap: roadmapItems(),
   notesNeedingCheck: openNotes(),
+  latestRelease: latestRelease(),
+};
+status.counts = {
+  roadmapOpen: status.roadmap.filter(i => i.state === 'open').length,
+  roadmapPartial: status.roadmap.filter(i => i.state === 'partial').length,
+  notesNeedingCheck: status.notesNeedingCheck.length,
 };
 fs.writeFileSync('docs/status.json', JSON.stringify(status, null, 2) + '\n');
-console.log(`docs/status.json: ${status.roadmap.length} roadmap items, ${status.notesNeedingCheck.length} notes to check, version ${version}`);
+console.log(`docs/status.json: ${status.counts.roadmapOpen} open + ${status.counts.roadmapPartial} partial roadmap items, ` +
+  `${status.counts.notesNeedingCheck} notes to check, latest release ${status.latestRelease}, version ${version}`);

@@ -1,26 +1,33 @@
 # Handoff — Phone Server: features, faults and remaining work
 
-Last updated: 11 December 2026. This file is the single place to resume development from
-anywhere: it lists every feature and fault the maintainer reported, what shipped, what is open,
-and the exact command to continue. The full detail lives in [`ROADMAP.md`](ROADMAP.md) (features),
-[`NOTES.md`](NOTES.md) (reported faults, newest first) and [`releases/`](releases/).
+Last updated: 11 December 2026 (release **1.0.32**).
+
+**Resume from any machine:** clone the repo, open this file, then run `node tools/handoff.mjs` to
+regenerate [`status.json`](status.json) — a machine-readable index of what is open, what is partial,
+which reported faults still need a device check, and the newest release notes. The full detail lives
+in [`ROADMAP.md`](ROADMAP.md) (features), [`NOTES.md`](NOTES.md) (reported faults, newest first) and
+[`releases/`](releases/).
+
+```sh
+git clone git@github-phoneserver:mecheri-abdellatif-dz/phone-server.git
+cd phone-server && git checkout my-main
+node tools/handoff.mjs      # prints the current counts + writes docs/status.json
+```
 
 ## State at handoff
 
-- **Published**: `v1.0.29` (14 assets, Release/Desktop/llama workflows).
-- **Building**: `v1.0.30` (tidier AI page, cluster/update rows in app Settings, projects folder) and
-  `v1.0.31` (ntfy install fix). Both tagged and pushed; CI builds them from the tag.
-- **Phone**: OnePlus `CPH2585`, Android 14, **1.0.29 installed**, `root=false` (no working `su`),
-  Shizuku installed but **stopped**.
-- **Verified on the phone this session**: MariaDB installs (`installed=true`), Shadowsocks installs
-  and runs, the single `ai-llama` daemon, and the AdGuard client names registered by hand.
-- **Pending device verification**: ntfy (1.0.31), PostgreSQL retry (1.0.28 fix), the 1.0.30 AI page
-  and Settings rows, and the projects folder.
+| | |
+|---|---|
+| Published | `v1.0.29`, `v1.0.30` |
+| Building | `v1.0.31` (ntfy), `v1.0.32` (MariaDB + phone folder). Tagged; CI builds from the tag. |
+| Phone | OnePlus `CPH2585`, Android 14, **1.0.29 installed**, `root=false` (no working `su`), Shizuku installed but stopped, **all-files access granted** |
+| Verified on the phone | MariaDB **installs** (`installed=true`); Shadowsocks **installs and runs**; one `ai-llama` daemon; AdGuard names registered by hand; all-files access granted |
+| Pending device verification | MariaDB **start** (fixed in 1.0.32), ntfy (1.0.31), PostgreSQL retry, the phone folder for OpenCode, the 1.0.30 AI page and Settings rows |
 
 ## How to continue
 
 ```sh
-git pull                # branch my-main, remote origin (SSH deploy key)
+git pull                          # branch my-main, remote origin (SSH deploy key)
 source tools/dev.sh && ./gradlew testFullDebugUnitTest lintFullDebug
 node --test tests/specific.test.cjs        # media-stack.test.cjs hangs on Windows; skip it
 node tools/marketing/check-site.mjs
@@ -28,72 +35,86 @@ node tools/marketing/check-site.mjs
 
 Release: bump `version.properties`, add `docs/releases/vX.Y.Z.md`, a CHANGELOG section, and move the
 `## X.Y.Z` heading in `docs/NOTES.md` to the new version (a test requires the newest heading to match
-`version.properties`). Then `git tag vX.Y.Z` and push the tag; CI builds every APK and the desktop
-and llama bundles. Device: `adb connect <ip:port>`, install the `-arm64-v8a.apk` from the release,
-and check `http://127.0.0.1:8800/api/status` over `adb shell curl`.
+`version.properties`). Then `git tag vX.Y.Z` and push the tag; CI builds every APK plus the desktop
+and llama bundles. Device: `adb connect <ip:port>`, install the `-arm64-v8a.apk`, and read state with
+`adb shell curl -s -H 'X-PhoneServer-Request: 1' http://127.0.0.1:8800/api/status`.
+
+### Monitoring from anywhere
+
+- **Phone**: `GET /api/status` (version, root, uptime), `GET /api/overview` (services, modules, the
+  current job and its log), `GET /api/services/<name>/logs`. They are the same data the dashboard
+  polls every 5 s.
+- **CI/Releases**: `gh run list --limit 5` and `gh release view vX.Y.Z --json assets`.
+- **Repo**: `docs/status.json` is the generated index; `docs/HANDOFF.md` is this page.
 
 ## Features requested — status
 
 | Feature | Status | Notes |
 |---|---|---|
 | Phone control centre (Overview/Apps/Permissions/Device/Automation) | Done | `PhoneControlCore`, endpoints, dashboard, EN/AR/PT. |
-| More control with ADB/Shizuku **and root** | Done | Matrix has `plain`/`shizuku`/`owner`/**`root`**; `POST /api/phone/shell` runs a command root-first then Shizuku. |
-| Phone control without Shizuku | Done (1.0.27) | Volume (AudioManager), DND (policy access), brightness/rotation/timeout ("Modify system settings"), network panels. |
-| Cluster control in the **app interface** | Done (1.0.30) | Settings → **Phones in the cluster** opens the cluster page; Home already had a **Phones** tile. |
+| More control with ADB/Shizuku **and root** | Done | Matrix has `plain`/`shizuku`/`owner`/**`root`**; `POST /api/phone/shell` runs root-first then Shizuku. |
+| Phone control without Shizuku | Done (1.0.27) | Volume, DND, brightness/rotation/timeout, network panels. |
+| Cluster control in the **app interface** | Done (1.0.30) | Settings → **Phones in the cluster**; Home has a **Phones** tile. |
 | Update button **without the control panel** | Done (1.0.30) | Settings → **Update Phone Server** (`Updater.installLatest`). |
-| Database modules (PostgreSQL, others) | Partial | **MariaDB** works (verified installing). **PostgreSQL** fixed in 1.0.28 (`initdb` needs an empty folder; data in `/var/lib/postgres/data`) — needs a device retry. |
-| Smart DB presets for Gitea/Grafana/Immich/Memos | Partial | `GET /api/databases/presets` returns host/port/user/password/database/DSN from what is installed (`DatabasePresetCore`). One-click fill in each app's own config page still open. |
-| VPN service (free, open source) | Partial | **Shadowsocks-rust** module runs (verified). Tun-based VPN needs root; Tailscale exit node is the real VPN. |
-| OpenCode access to phone files + a chosen/created projects folder | Done (1.0.30) | `Config.sharedProjectsDir` (created if missing with all-files access), bound at `phone/` in the agent workspace on every start (survives reinstall), OpenCode install makes `/storage/emulated/0/Projects`, every module reaches `/storage/*`. |
-| Choose what a backup includes + safe restore + DB dumps | Done | `?include=settings,modules,media,databases`, checkboxes in Settings → Backup, SQL dumps (`DatabaseDumpCore`), restore refuses an invalid file and snapshots `pre-restore.psbackup`. SQL **import on restore** still open. |
-| Full modular dashboard rebuild (speed) | Open | Plan in [`DASHBOARD-REBUILD.md`](DASHBOARD-REBUILD.md); the page is ~922 KB with a ~721 KB inline script. |
+| Phone folders + storage for OpenCode | Done (1.0.32) | `/storage/emulated/0/Projects` is created and saved at **every server start**; it appears as `phone/` in the workspace and survives reinstall; whole storage reachable at `/storage/emulated/0`; MCP page shows the resolved folder and has **Create the folder**. |
+| Database modules | Partial | **MariaDB** installs; its start failed on a missing `/run/mysqld` — fixed in **1.0.32**. **PostgreSQL** fixed in 1.0.28 (`initdb` needs an empty folder) — needs a retry. |
+| Smart DB presets for Gitea/Grafana/Immich/Memos | Partial | `GET /api/databases/presets` returns host/port/user/password/database/DSN (`DatabasePresetCore`). One-click fill inside each app's config page still open. |
+| VPN service (free, open source) | Partial | **Shadowsocks-rust** runs (verified). Tun-based VPN needs root; Tailscale exit node is the real VPN. |
+| Backup: choose contents, safe restore, DB dumps | Done / partial | `?include=settings,modules,media,databases`, restore guard + `pre-restore.psbackup`, SQL dumps. **SQL import on restore still open.** |
+| Full modular dashboard rebuild (speed) | Open | Plan in [`DASHBOARD-REBUILD.md`](DASHBOARD-REBUILD.md). |
 | Cluster rebuild (keepalive, automatic pull, moved DNS) | Open | Plan in [`CLUSTER-REBUILD.md`](CLUSTER-REBUILD.md). |
-| GPU on Adreno in llama.cpp | Open | **OpenCL works** (prompt 92 tok/s), **Vulkan crashes** on Adreno 740; "auto" keeps the CPU for chat. Native task. |
-| Remove the `homedroid` name everywhere | Partial | AI keys `PS-…`, repeater SSID `DIRECT-ps-…`, request/API headers `X-PhoneServer-*` (old accepted), prefs `ps.*` (migrated). Open: `.homedroid/` paths, `_homedroid._tcp`, MinIO's `homedroid` user, some docs. |
+| GPU on Adreno in llama.cpp | Open | **OpenCL works**, **Vulkan crashes** on Adreno 740; "auto" keeps the CPU for chat. |
+| Remove the `homedroid` name everywhere | Partial | Keys `PS-…`, `DIRECT-ps-…`, headers `X-PhoneServer-*`, prefs `ps.*`. Open: `.homedroid/` paths, `_homedroid._tcp`, MinIO's user, `Storage.folderOn`'s `Homedroid/` folder, some docs. |
 | Dock 2.0 UI, design system, unified guides, editions table | Open | Tracked in ROADMAP. |
 
 ## Faults reported — status
 
-Open [`NOTES.md`](NOTES.md) for the full cause/fix. Summary, newest first:
+Full cause/fix in [`NOTES.md`](NOTES.md); this is the short list, newest first.
 
-- **ntfy install failed** — the phone log showed `flag provided but not defined: -config`. Fixed in
-  **1.0.31**: the config goes to `/etc/ntfy/server.yml` (ntfy has no `--config` flag) and the admin is
-  created with `NTFY_AUTH_FILE=… ntfy user add`. Needs a device check.
-- **Many modules failed** — MariaDB and Shadowsocks install fine; ntfy and PostgreSQL were the two
-  broken ones (ntfy 1.0.31, PostgreSQL 1.0.28). Retry PostgreSQL on 1.0.29+.
-- **PostgreSQL** — `initdb` refused a non-empty `/var/lib/postgres`; password moved out, cluster in
-  `/var/lib/postgres/data` (1.0.28).
-- **AI page** — notifications blocked the page and the chat squeezed on a phone. Fixed in **1.0.30**
-  (Notifications is a collapsed section, history capped at 6 + Show all, model manager flattened,
-  ≤600 px layout).
-- **Raw `${icon(plus)}` on the AI buttons** — fixed since **1.0.25** (`b368250`); an older installed
-  build still shows it.
-- **Local model "Ollama" ran as two daemons** — `Services.enabled` added `Ai.spec` twice; fixed in
-  **1.0.27** (one `ai-llama`).
-- **llama.cpp restarted forever** — Supervisor now gives up after 6 quick crashes (1.0.27).
-- **AdGuard showed IP addresses** — `post()` never read the status; now logs the HTTP error, and the
-  clients were registered by hand on the phone. Restarting AdGuard re-syncs (1.0.23+).
-- **OpenCode lost its data on restart / ran unsecured** — `OPENCODE_SERVER_PASSWORD` and pinned
-  `XDG_*` under `/var/lib/opencode` (1.0.24/1.0.25).
-- **Uninstall protection** — Settings/Phone control toggle gated by the dashboard password (1.0.24).
-- **AI could not pick a model for an external URL+token** — manual **Model** field (1.0.25).
+- **MariaDB had a fault** (1.0.32) — `mariadbd` exited with `Can't start server : Bind on unix
+  socket: No such file or directory`; proot has no init to make `/run/mysqld`. The install and the
+  service command now create it. Needs a device check.
+- **The phone folder for OpenCode was never created** (1.0.32) — the workspace and mount only
+  appeared when access had been granted before the install; the default folder was never made and
+  the page showed nothing. Now created and saved at every start, with a live status and a **Create
+  the folder** button. Needs a device check.
+- **ntfy install failed** (1.0.31) — `flag provided but not defined: -config`; ntfy reads
+  `/etc/ntfy/server.yml`. Fixed; needs a device check.
+- **Many modules failed** — the broken ones were ntfy (1.0.31) and PostgreSQL (1.0.28); MariaDB
+  installed but could not start (1.0.32). Shadowsocks works.
+- **AI page** (1.0.30) — Notifications is a collapsed section, history capped at 6 + **Show all**,
+  model manager flattened, ≤600 px layout.
+- **Raw `${icon(plus)}` on the AI buttons** — fixed since 1.0.25 (`b368250`); an older installed
+  build still showed it.
+- **Two `ai-llama` daemons** (1.0.27) — `Services.enabled` added `Ai.spec` twice.
+- **llama.cpp restarted forever** (1.0.27) — the supervisor gives up after 6 quick crashes.
+- **AdGuard showed IP addresses** (1.0.23) — `post()` never read the status; clients were also
+  registered by hand on the phone.
+- **OpenCode lost data / ran unsecured** (1.0.24/1.0.25) — `OPENCODE_SERVER_PASSWORD`, pinned `XDG_*`.
+- **Uninstall protection** (1.0.24) — gated by the dashboard password.
+- **AI could not pick a model for an external URL+token** (1.0.25) — manual **Model** field.
 
 ## Concrete next steps
 
-1. Install `v1.0.31` on the phone (Updates, or ADB), then: retry **PostgreSQL** and **ntfy**, confirm
-   **one `ai-llama`**, open the **AI** page and **Settings** (cluster + update rows), and set a
-   projects folder in **MCP → Phone folder for the agent**.
+1. Install **1.0.32** (Updates, or ADB) and verify: **MariaDB starts** (connect from Connection
+   details), **ntfy** installs, **PostgreSQL** retries, **one `ai-llama`**, the **AI** page on the
+   phone, Settings → cluster/update rows, and the **phone folder** (`phone/` lists `/sdcard` or the
+   Projects folder in OpenCode).
 2. Wire the **SQL import** on restore (`DatabaseDump.after` after the restore restart).
-3. Add the **one-click DB preset** fill inside Gitea/Grafana/Immich/Memos config pages.
-4. Start the **dashboard modular rebuild** (biggest user complaint: first paint). The plan's Phase 1 is
-   extracting the inline script to deferred `js/*` and adapting the test slicing.
-5. Rebuild the **cluster** keepalive/pull/DNS (`CLUSTER-REBUILD.md`).
-6. Finish the **`homedroid`** identifiers and the Adreno GPU work.
+3. Add the **one-click DB preset** fill inside Gitea/Grafana/Immich/Memos.
+4. Start the **dashboard modular rebuild** ([`DASHBOARD-REBUILD.md`](DASHBOARD-REBUILD.md)); Phase 1
+   extracts the inline script into deferred `js/*` and adapts the test slicing.
+5. Rebuild the **cluster** keepalive/pull/DNS ([`CLUSTER-REBUILD.md`](CLUSTER-REBUILD.md)).
+6. Finish the **`homedroid`** identifiers (including `Storage.folderOn`) and the Adreno GPU work.
 
 ## Gotchas
 
-- **ADB wireless drops often**; reconnect from Developer options. The app is a device administrator
-  (release-signed), so local debug APKs cannot replace it — install from the CI release.
+- **ADB wireless drops often**; reconnect from Developer options. The app is a **device
+  administrator** and is release-signed, so a local debug APK cannot replace it — install from CI.
 - **proot is always root**: PostgreSQL needs `su-exec postgres`; `initdb` also needs an empty folder.
-- **Single-file dashboard**: preserve the `// ---- section` markers (tests slice them).
-- **Batch releases**: a tag builds every asset; avoid churn; the account was suspended once before.
+- **No init inside proot**: anything that expects `/run/...` or a service manager must create its own
+  directories (this is what broke MariaDB).
+- **Single-file dashboard**: preserve the `// ---- section` markers — tests slice them.
+- **All-files access is required** for the phone folder; without it the workspace still exists but
+  `phone/` is not mounted and the page says so.
+- **Batch releases**: one tag builds every asset; avoid churn (the account was suspended once).
