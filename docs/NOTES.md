@@ -19,11 +19,17 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.24 — 11 December 2026
 
+### Couldn't choose a model for an external AI service (URL + token)
+- **Report:** «i cant choice model to deploy with url and token wher i use ai model ouside the app».
+- **Cause:** the connect form sent only the name, API address and key; the server listed the models from `/models` and **failed the whole save** when that endpoint did not answer, so an outside server without model discovery could not be added or picked in chat.
+- **Fix:** the connect form has a **Model** field for OpenAI-compatible services; `saveProvider` keeps the service with that model when `/models` fails (and adds it to the listed models when the call succeeds), so the model is selectable even without discovery.
+- **Status:** Fixed — needs device check.
+
 ### The 'homedroid' name still shows in many places (AI keys say `hd-` not `ps-`)
-- **Report:** «كلمة homedroid ما زالت تظهر في العديد من الأماكن… مثلا api key الخاص بـ server ai يعتمد HD بدل PS… لا أريد أن يظهر الاسم مجدد في أي مكان في التحديث اللاحق».
-- **Cause:** the rename to Phone Server covered the visible product copy but left identifiers and a few strings: AI keys are minted `hd-…` (`Ai.newKey()`, the prefix users copy), plus `X-Homedroid-*` headers, `x-homedroid-task`, `hd.prefs`/`hd.lang` localStorage keys, `.homedroid/` paths and `_homedroid._tcp`. 83 files still mention the word.
-- **Fix:** planned for the **next update** (not 1.0.24): make keys `ps-…` first, then audit every user-visible string; internal identifiers are renamed with a read-fallback to the old name so saved settings, paired phones and MCP clients keep working. Tracked in `docs/ROADMAP.md`.
-- **Status:** Open — requested to be fixed in the following update.
+- **Report:** «كلمة homedroid ما زالت تظهر في العديد من الأماكن… مثلا api key الخاص بـ server ai يعتمد HD بدل PS»، ثم «hd-xxxxxxxx still in token of ai change it to PS-xxxxxxx».
+- **Cause:** the rename to Phone Server covered the visible product copy but left identifiers and a few strings: AI keys were minted `hd-…` (`Ai.newKey()`, the prefix users copy), plus the Wi‑Fi repeater SSID `DIRECT-hd-…`, `X-Homedroid-*` headers, `x-homedroid-task`, `hd.prefs`/`hd.lang` localStorage keys, `.homedroid/` paths and `_homedroid._tcp`. 83 files still mention the word.
+- **Fix:** **done** — AI keys are now `PS-…` (`Ai.newKey()`), the repeater SSID is `DIRECT-ps-…` (`RepeaterCore`, dashboard, guide, tests) and the website's saved-stars key is `ps-stars`. Remaining: the dashboard/guides/site/README visible strings and the internal identifiers (`X-Homedroid-*` headers, `hd.prefs`/`hd.lang`, `.homedroid/`, `_homedroid._tcp`), renamed with a read-fallback so saved settings and paired phones keep working. Tracked in `docs/ROADMAP.md`.
+- **Status:** Fixed — partly: the AI token prefix is `PS-` (needs device check); the rest is scheduled.
 
 ### Add a VPN server/service module and OpenCode access to the phone's local files
 - **Report:** «downt forget to add vpn server and vpn service free open source one and add acces to open code for local file in phone».

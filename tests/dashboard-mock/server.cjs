@@ -315,7 +315,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
       for (const k of ['localModel', 'contextSize', 'threads', 'device', 'modelsDir', 'fallback']) if (k in b) a[k] = b[k];
       a.loadingUntil = Date.now() + delayMs; return send(res, ok);
     }
-    if (action === 'key') { a.key = 'hd-' + F.hex(40); return send(res, ok); }
+    if (action === 'key') { a.key = 'PS-' + F.hex(40); return send(res, ok); }
     if (action === 'usage/reset') { a.usage = {totalRequests: 0, totalTokens: 0, inputTokens: 0, outputTokens: 0, totalCost: 0, avgLatencyMs: 0, errors: 0, byProvider: {}}; return send(res, ok); }
     if (action === 'chain') {
       if (!b.tasks || typeof b.tasks !== 'object') fail(400, 'Send the routing chain');

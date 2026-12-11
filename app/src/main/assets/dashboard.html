@@ -1681,6 +1681,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
             <label class="field">Service<select name="preset" id="aiPreset" aria-label="AI service"></select></label>
             <label class="field" data-compat>Name<input name="name" placeholder="My PC" autocomplete="off"></label>
             <label class="field" data-compat>API address<input name="baseUrl" placeholder="http://192.168.1.10:11434/v1" spellcheck="false" autocomplete="off"></label>
+            <label class="field" data-compat>Model<input name="model" placeholder="e.g. llama3.1:8b or gpt-4o-mini" spellcheck="false" autocomplete="off"></label>
             <label class="field" data-key>API key<input name="apiKey" type="password" placeholder="sk-…" autocomplete="off" spellcheck="false"></label>
           </div>
           <div class="hint" id="aiPresetHint"></div>
@@ -5511,11 +5512,11 @@ function aiPreset() {
   const presets = aiState.s?.providerPresets || [];
   const p = presets.find(x => x.id === form.elements.preset.value) || presets[0]; if (!p) return;
   const compat = p.type === 'compatible';
-  form.elements.name.closest('label').classList.toggle('hidden', !compat);
-  form.elements.baseUrl.closest('label').classList.toggle('hidden', !compat);
+  form.querySelectorAll('[data-compat]').forEach(l => l.classList.toggle('hidden', !compat));
   form.querySelectorAll('[data-key]').forEach(l => l.classList.toggle('hidden', !p.needsKey));
   form.elements.name.value = compat ? (p.id === 'custom' ? '' : p.name) : '';
   form.elements.baseUrl.value = p.baseUrl || '';
+  form.elements.model.value = '';
   form.elements.apiKey.value = '';
   $('#aiPresetHint').textContent = tx('ai.preset.' + p.id, p.hint) + (p.needsKey ? '' : ` · ${tx('ai.noKey', 'No API key needed')}`);
   const link = $('#aiKeyLink');
@@ -5530,7 +5531,7 @@ $('#aiAddForm').onsubmit = async e => {
   const p = (aiState.s?.providerPresets || []).find(x => x.id === f.preset.value);
   try {
     const saved = await api('ai/providers', {method: 'POST', body: {
-      type: p?.type || 'compatible', name: f.name.value, baseUrl: p?.type === 'compatible' ? f.baseUrl.value : '', apiKey: f.apiKey.value,
+      type: p?.type || 'compatible', name: f.name.value, baseUrl: p?.type === 'compatible' ? f.baseUrl.value : '', model: p?.type === 'compatible' ? f.model.value.trim() : '', apiKey: f.apiKey.value,
     }});
     e.target.reset(); aiPreset();
     $('#aiAddMsg').textContent = `${tx('ai.connected', 'Connected')} ${saved.name}: ${saved.models.length} ${tx('ai.modelsCount', 'models')}`;
@@ -9152,7 +9153,7 @@ function repeaterName(raw) {
   if (/^DIRECT-[A-Za-z0-9]{2}-.{1,21}$/.test(given) && given.length <= 32 && /^[\x20-\x7e]*$/.test(given)) return given;
   let tail = given.replace(/^DIRECT-/, '').replace(/[^\x20-\x7e]/g, '').trim().replace(/^[A-Za-z0-9]{2}-(?=.)/, '');
   tail = (tail || 'Phone Server').slice(0, 22).trim() || 'Phone Server';
-  return 'DIRECT-hd-' + tail;
+  return 'DIRECT-ps-' + tail;
 }
 const repeaterPassOk = p => /^[\x20-\x7e]{8,63}$/.test(String(p ?? ''));
 /** Bytes per second between two traffic readings [ms] apart; 0 when the counters went back (a restart). */

@@ -91,7 +91,7 @@ class AiConfig(ctx: Context) {
     val effectiveThreads get() = threads.takeIf { it > 0 } ?: (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
 
     companion object {
-        fun newKey() = "hd-" + ByteArray(20).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
+        fun newKey() = "PS-" + ByteArray(20).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
     }
 }
 
@@ -550,10 +550,16 @@ class Ai(context: Context) {
         val id = existing?.id ?: AiCore.slug(if (type == "compatible") name else type, cfg.providers.map { it.id })
         val p = Provider(id, type, name, base, key, existing?.models.orEmpty(), existing?.hidden.orEmpty(),
             existing?.priceIn ?: 0.0, existing?.priceOut ?: 0.0)
-        // Check the key works before saving it: listing models is free on every service.
-        val listed = refresh(p, save = false).getOrElse { return Response.error(400, "Couldn't connect: ${it.message}") }
-        cfg.providers = cfg.providers.filter { it.id != id } + listed
-        return Response.json(listed.toPublic())
+        // Check the key works before saving it: listing models is free on every service. A server
+        // that does not answer /models (or exposes no discovery) can still be used by naming its model.
+        val manual = body.optString("model").trim()
+        val listed = refresh(p, save = false).getOrElse { err ->
+            if (manual.isEmpty()) return Response.error(400, "Couldn't connect: ${err.message}. Name the model to add it anyway.")
+            p.withModels(listOf(manual))
+        }
+        val saved = if (manual.isNotEmpty() && manual !in listed.models) listed.withModels(listed.models + manual) else listed
+        cfg.providers = cfg.providers.filter { it.id != id } + saved
+        return Response.json(saved.toPublic())
     }
 
     /**
