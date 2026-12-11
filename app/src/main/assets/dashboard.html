@@ -493,9 +493,10 @@ body { font-family: var(--font-sans); }
 @media (prefers-reduced-motion: no-preference) { .side[data-more~="down"] .nav-more svg { animation: navnudge 2.4s ease-in-out 3; } }
 @keyframes navnudge { 0%, 70%, 100% { transform: translateY(0); } 80% { transform: translateY(3px); } }
 .nav-group { display: flex; align-items: center; gap: 6px; margin: 20px 10px 6px; font-size: calc(10px * var(--fs)); line-height: 16px; color: var(--muted); font-weight: 650; letter-spacing: .09em; text-transform: uppercase; }
-.nav-group .chev { width: 13px; height: 13px; margin-left: auto; opacity: .55; transition: transform .16s ease; }
+.nav-group .chev { width: 12px; height: 12px; margin-left: auto; opacity: 0; transition: opacity .15s, transform .16s ease; }
+.nav-group:hover .chev, .nav-group:focus-within .chev { opacity: .55; }
 .ng.collapsed > .ng-items { display: none; }
-.ng.collapsed > .nav-group .chev { transform: rotate(-90deg); }
+.ng.collapsed > .nav-group .chev { transform: rotate(-90deg); opacity: .55; }
 .nav-group[role="button"] { cursor: pointer; }
 .nav-group[role="button"]:hover { color: var(--text); }
 .nav-group[role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 4px; }
@@ -1463,6 +1464,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         <button type="button" role="tab" data-phone-tab="permissions" aria-selected="false" data-i18n="phone.tab.permissions">Permissions</button>
         <button type="button" role="tab" data-phone-tab="device" aria-selected="false" data-i18n="phone.tab.device">Device</button>
         <button type="button" role="tab" data-phone-tab="automation" aria-selected="false" data-i18n="phone.tab.automation">Automation</button>
+        <button type="button" role="tab" data-phone-tab="advanced" aria-selected="false" data-i18n="phone.tab.advanced">Advanced</button>
       </div>
 
       <div data-phone-pane="overview">
@@ -1470,6 +1472,16 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         <div class="card pad ipcam-stack" id="phoneOverviewBox"><div class="hint" data-i18n="phone.overviewLoading">Reading phone status…</div></div>
         <h2 data-i18n="phone.cap.title">What Android allows</h2>
         <div class="card pad ipcam-stack" id="capBox"><div class="hint" data-i18n="phone.cap.loading">Checking what Android allows…</div></div>
+      </div>
+
+      <div data-phone-pane="advanced" class="hidden">
+        <h2 data-i18n="phone.shell.title">Run a shell command</h2>
+        <div class="card pad ipcam-stack">
+          <div class="hint" id="shellVia"></div>
+          <label class="field"><span data-i18n="phone.shell.command">Command</span><input id="shellCmd" placeholder="pm list packages" autocomplete="off" spellcheck="false"></label>
+          <div class="row"><button class="btn primary" type="button" data-act="shellRun" data-i18n="phone.shell.run">Run</button></div>
+          <pre id="shellOut" class="mono" style="white-space:pre-wrap;max-height:300px;overflow:auto"></pre>
+        </div>
       </div>
 
       <div data-phone-pane="apps" class="hidden">
@@ -8584,6 +8596,15 @@ Object.assign(ACT, {
   mcpClient(b) { mcpx.client = b.dataset.t; drawMcpClients(); },
   mcpNew() { mcpx.msgs = []; drawMcpChat(); $('#mcpText').focus(); },
   mcpAuditRefresh: () => refresh(),
+  shellRun: async () => {
+    const cmd = ($('#shellCmd')?.value || '').trim();
+    if (!cmd) return;
+    const out = $('#shellOut'); if (out) out.textContent = '…';
+    try {
+      const r = await api('phone/shell', {method: 'POST', body: {command: cmd}});
+      if (out) out.textContent = r.output || '(no output)';
+    } catch (e) { if (out) out.textContent = e.message; toast(e.message, true); }
+  },
   devFolderSave: async () => {
     const path = ($('#devFolder')?.value || '').trim();
     try {
@@ -10382,7 +10403,7 @@ const PHONE_TIMEOUTS = [15000, 30000, 60000, 120000, 300000, 600000, 1800000];
 const PHONE_DND = [[0, 'phone.dnd.off', 'Off'], [1, 'phone.dnd.total', 'Total silence'], [2, 'phone.dnd.alarms', 'Alarms only'], [3, 'phone.dnd.priority', 'Priority only']];
 
 let phoneSubTab = 'overview';
-const PHONE_PANES = ['overview', 'apps', 'permissions', 'device', 'automation'];
+const PHONE_PANES = ['overview', 'apps', 'permissions', 'device', 'automation', 'advanced'];
 function showPhoneTab(id) {
   phoneSubTab = PHONE_PANES.includes(id) ? id : 'overview';
   $$('#phoneTabs [data-phone-tab]').forEach(b => {
@@ -10563,7 +10584,19 @@ async function renderPhone() {
   else if (phoneSubTab === 'permissions') await Promise.all([renderPermissions(), renderShizuku(), renderAdmin()]);
   else if (phoneSubTab === 'device') await renderDevice();
   else if (phoneSubTab === 'automation') await Promise.all([renderPower(), renderShizuku(), renderBattery()]);
+  else if (phoneSubTab === 'advanced') await renderShell();
   else await Promise.all([renderPhoneOverview(), renderCapabilities()]);
+}
+
+/** Phone control → Advanced: run a shell command with root or Shizuku. */
+async function renderShell() {
+  const via = $('#shellVia'); if (!via) return;
+  try {
+    const s = await api('phone/shell');
+    via.textContent = s.via === 'root' ? tx('phone.shell.viaRoot', 'Runs as root (su).')
+      : s.via === 'shizuku' ? tx('phone.shell.viaShizuku', 'Runs through Shizuku.')
+      : tx('phone.shell.viaNone', 'Grant Shizuku or root to run shell commands.');
+  } catch (e) { via.textContent = e.message; }
 }
 
 /** Credential Vault: secure storage for module passwords and API keys. */

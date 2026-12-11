@@ -470,6 +470,23 @@ class PhoneControl(private val ctx: Context) {
         return Pair(ok, if (ok) "Locked" else "Activate Device Admin first")
     }
 
+    /** The strongest shell available: "root", "shizuku" or "none". */
+    fun shellVia(): String = when {
+        Root.available -> "root"
+        ShizukuBridge.ready() -> "shizuku"
+        else -> "none"
+    }
+
+    /** Runs a shell command with the strongest mechanism: root first, else Shizuku. */
+    fun shell(command: String): Pair<Boolean, String> {
+        val cmd = command.trim()
+        if (cmd.isEmpty()) return false to "Type a command"
+        if (Root.available) return runCatching { Root.run(cmd) }.getOrNull()
+            ?.let { true to it } ?: (false to "su refused the command")
+        val r = ShizukuBridge.exec(cmd) ?: return false to "Grant Shizuku or root to run shell commands"
+        return if (r.ok) true to r.output else false to r.output.ifBlank { "command failed (${r.exit})" }
+    }
+
     /** Take screenshot (needs Shizuku or MediaProjection) */
     fun takeScreenshot(): Pair<Boolean, String> {
         return ShizukuBridge.screenshot(ctx)
@@ -490,7 +507,7 @@ class PhoneControl(private val ctx: Context) {
             .put("owner", owner)
             .put("admin", admin)
             .put("android", Build.VERSION.SDK_INT)
-            .put("actions", PhoneControlCore.matrix(shizuku, owner, admin))
+            .put("actions", PhoneControlCore.matrix(shizuku, owner, admin, Root.available))
     }
 
     /** Best-effort current device values; a value is null when Android will not read it here. */

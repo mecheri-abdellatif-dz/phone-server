@@ -19,6 +19,8 @@ object PhoneControlCore {
     const val SHIZUKU = "shizuku"
     /** Available only as the device owner. */
     const val OWNER = "owner"
+    /** Available through `su` (a rooted phone). */
+    const val ROOT = "root"
     /** Not possible with what is present. */
     const val NONE = "none"
 
@@ -46,33 +48,36 @@ object PhoneControlCore {
         val admin: Boolean = false,
         val shizuku: Boolean = false,
         val owner: Boolean = false,
+        val root: Boolean = false,
     )
 
     private val MATRIX = listOf(
         Entry("open", "apps", plain = true),
-        Entry("stop", "apps", shizuku = true),
-        Entry("disable", "apps", shizuku = true),
-        Entry("clear", "apps", plain = true, shizuku = true),
+        Entry("stop", "apps", shizuku = true, root = true),
+        Entry("disable", "apps", shizuku = true, root = true),
+        Entry("clear", "apps", plain = true, shizuku = true, root = true),
         Entry("permission", "apps", plain = true),
         Entry("uninstall", "apps", plain = true),
-        Entry("network", "device", plain = true, shizuku = true),
-        Entry("hotspot", "device", plain = true, shizuku = true),
-        Entry("display", "device", plain = true, shizuku = true),
-        Entry("volume", "device", plain = true, shizuku = true),
-        Entry("dnd", "device", plain = true, shizuku = true),
-        Entry("screenshot", "device", shizuku = true),
+        Entry("network", "device", plain = true, shizuku = true, root = true),
+        Entry("hotspot", "device", plain = true, shizuku = true, root = true),
+        Entry("display", "device", plain = true, shizuku = true, root = true),
+        Entry("volume", "device", plain = true, shizuku = true, root = true),
+        Entry("dnd", "device", plain = true, shizuku = true, root = true),
+        Entry("screenshot", "device", shizuku = true, root = true),
+        Entry("shell", "advanced", shizuku = true, root = true),
         Entry("lock", "admin", admin = true),
         Entry("wipe", "admin", admin = true),
     )
 
     /** True when the action can run right now with the capabilities the phone reports. */
-    private fun available(e: Entry, shizukuReady: Boolean, deviceOwner: Boolean, adminActive: Boolean): Boolean =
-        e.plain || (e.admin && adminActive) || (e.shizuku && shizukuReady) || (e.owner && deviceOwner)
+    private fun available(e: Entry, shizukuReady: Boolean, deviceOwner: Boolean, adminActive: Boolean, rootReady: Boolean): Boolean =
+        e.plain || (e.admin && adminActive) || (e.shizuku && shizukuReady) || (e.owner && deviceOwner) || (e.root && rootReady)
 
-    /** The mechanism usable right now, deepest first: a plain path, then admin, Shizuku, owner. */
-    private fun mode(e: Entry, shizukuReady: Boolean, deviceOwner: Boolean, adminActive: Boolean): String = when {
+    /** The mechanism usable right now, deepest first: a plain path, then admin, root, Shizuku, owner. */
+    private fun mode(e: Entry, shizukuReady: Boolean, deviceOwner: Boolean, adminActive: Boolean, rootReady: Boolean): String = when {
         e.plain -> PLAIN
         e.admin && adminActive -> PLAIN
+        e.root && rootReady -> ROOT
         e.shizuku && shizukuReady -> SHIZUKU
         e.owner && deviceOwner -> OWNER
         else -> NONE
@@ -80,6 +85,8 @@ object PhoneControlCore {
 
     /** The translation key that explains why an action is disabled, or null when it is available. */
     private fun reason(e: Entry, mode: String): String? = if (mode != NONE) null else when {
+        e.root && e.shizuku -> "phone.cap.needRootOrShizuku"
+        e.root -> "phone.cap.needRoot"
         e.admin -> "phone.cap.needAdmin"
         e.shizuku -> "phone.cap.needShizuku"
         e.owner -> "phone.cap.needOwner"
@@ -90,15 +97,15 @@ object PhoneControlCore {
      * What Android allows on this phone, as the dashboard renders it. Each row carries the action
      * id, its group, the usable [mode] and, when disabled, the [reason] translation key.
      */
-    fun matrix(shizukuReady: Boolean, deviceOwner: Boolean, adminActive: Boolean): JSONArray {
+    fun matrix(shizukuReady: Boolean, deviceOwner: Boolean, adminActive: Boolean, rootReady: Boolean = false): JSONArray {
         val out = JSONArray()
         for (e in MATRIX) {
-            val m = mode(e, shizukuReady, deviceOwner, adminActive)
+            val m = mode(e, shizukuReady, deviceOwner, adminActive, rootReady)
             out.put(
                 JSONObject()
                     .put("id", e.id)
                     .put("group", e.group)
-                    .put("available", available(e, shizukuReady, deviceOwner, adminActive))
+                    .put("available", available(e, shizukuReady, deviceOwner, adminActive, rootReady))
                     .put("mode", m)
                     .put("reason", reason(e, m) ?: JSONObject.NULL)
             )

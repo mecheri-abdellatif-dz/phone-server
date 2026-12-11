@@ -20,12 +20,17 @@ class PhoneControlCoreTest {
         val off = row(PhoneControlCore.matrix(false, false, false), "stop")
         assertFalse(off.getBoolean("available"))
         assertEquals(PhoneControlCore.NONE, off.getString("mode"))
-        assertEquals("phone.cap.needShizuku", off.getString("reason"))
+        assertEquals("phone.cap.needRootOrShizuku", off.getString("reason"))
 
         val on = row(PhoneControlCore.matrix(true, false, false), "stop")
         assertTrue(on.getBoolean("available"))
         assertEquals(PhoneControlCore.SHIZUKU, on.getString("mode"))
         assertTrue(on.isNull("reason"))
+
+        // A rooted phone can force-stop without Shizuku, and says so.
+        val root = row(PhoneControlCore.matrix(false, false, false, rootReady = true), "stop")
+        assertTrue(root.getBoolean("available"))
+        assertEquals(PhoneControlCore.ROOT, root.getString("mode"))
     }
 
     @Test fun lockNeedsTheAdministratorNotShizuku() {
@@ -52,10 +57,10 @@ class PhoneControlCoreTest {
     @Test fun everyMatrixRowHasAGroupAndAKnownMode() {
         val rows = PhoneControlCore.matrix(true, true, true)
         assertTrue(rows.length() >= 12)
-        val known = setOf(PhoneControlCore.PLAIN, PhoneControlCore.SHIZUKU, PhoneControlCore.OWNER, PhoneControlCore.NONE)
+        val known = setOf(PhoneControlCore.PLAIN, PhoneControlCore.SHIZUKU, PhoneControlCore.OWNER, PhoneControlCore.ROOT, PhoneControlCore.NONE)
         for (i in 0 until rows.length()) {
             val r = rows.getJSONObject(i)
-            assertTrue(r.getString("group") in setOf("apps", "device", "admin"))
+            assertTrue(r.getString("group") in setOf("apps", "device", "admin", "advanced"))
             assertTrue(r.getString("mode") in known)
         }
     }

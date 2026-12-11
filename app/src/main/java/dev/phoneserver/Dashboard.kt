@@ -313,6 +313,12 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 BackupJob.start(ctx, apps, cfg, alpine, paths, include)?.let { Response.error(409, it) } ?: Response.json(BackupJob.status())
             }
             r.method == "GET" && seg == listOf("backup", "status") -> Response.json(BackupJob.status())
+            r.method == "GET" && seg == listOf("phone", "shell") -> Response.json(JSONObject()
+                .put("via", phoneControl.shellVia()).put("root", Root.available).put("shizuku", ShizukuBridge.ready()))
+            r.method == "POST" && seg == listOf("phone", "shell") -> {
+                val (ok, out) = phoneControl.shell(r.json().optString("command"))
+                if (ok) Response.json(JSONObject().put("ok", true).put("output", out)) else Response.error(409, out)
+            }
             r.method == "GET" && seg == listOf("power") -> Response.json(Power.status(ctx))
             r.method == "POST" && seg == listOf("power", "apply") -> Response.json(Power.apply(ctx, r.json().optString("profile")))
             r.method == "GET" && seg == listOf("power", "apps") -> Response.json(Power.apps(ctx))
