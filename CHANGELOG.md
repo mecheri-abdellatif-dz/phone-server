@@ -3,6 +3,20 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.26
+
+- **MariaDB and PostgreSQL modules** with generated passwords and **Connection details**; a
+  **Shadowsocks-rust** userspace proxy module; `GET /api/databases/presets` for ready DSNs read from
+  what is installed.
+- **A phone folder for the agent**: a linked folder (or the phone's storage) at `phone/` inside the
+  OpenCode workspace, surviving a reinstall, with **Save** and **Grant file access** on the MCP page.
+- **A safer supervisor**: a daemon that crashes quickly six times in a row is left stopped with a
+  reason instead of restarting forever.
+- **A backup you can shape**: `?include=settings,modules,media,databases`, recorded in the manifest,
+  with `mariadb-dump`/`pg_dumpall` SQL files.
+- **Names**: request/API headers are `X-PhoneServer-*` (old accepted), and saved preferences move to
+  `ps.*` with a fallback.
+
 ## 1.0.25
 
 - **AI keys are `PS-…`** (`Ai.newKey()`); the repeater SSID prefix is `DIRECT-ps-…` and the

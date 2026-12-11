@@ -17,7 +17,7 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
-## 1.0.25 — 11 December 2026
+## 1.0.26 — 11 December 2026
 
 ### llama.cpp restarted again and again
 - **Report:** «هناك خلل يتكرر كثيرا و يعيد التشغيل كثيرا llama ccp».
