@@ -159,3 +159,7 @@ no earlier request is silently dropped.
 ## Hard Android limits (design around, never hide)
 - Downgrade without root/ADB is blocked (`INSTALL_FAILED_VERSION_DOWNGRADE`); “rollback” = re-ship old code as a higher version.
 - Device Owner requires a factory-reset phone; Device Admin works without it for lock/wipe/password only.
+
+## Rebuilds (requested 11 December 2026)
+- [ ] Full modular dashboard rebuild: extract the styles and the 721 KB inline script into deferred pp.css + js/* modules, render a page on first visit, add a design system and perf-budget gates. Plan: docs/DASHBOARD-REBUILD.md.
+- [ ] Cluster rebuild for real HA: keepalive, automatic recovery (follower pull loop + owner push, per-app cursor), a safe failover sequence with quorum and rollback, and the moved-DNS publication on owner change. Plan: docs/CLUSTER-REBUILD.md.
