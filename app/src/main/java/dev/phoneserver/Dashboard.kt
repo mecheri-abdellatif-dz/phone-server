@@ -267,6 +267,14 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             r.method == "POST" && seg == listOf("domains", "services") ->
                 Response.json(ServiceNames.json(ctx, paths, apps, cfg, deploys)
                     .put("added", ServiceNames.publish(ctx, paths, apps, cfg, deploys)))
+            r.method == "POST" && seg == listOf("domains", "services", "every") -> {
+                val minutes = r.json().optInt("minutes", 60)
+                if (minutes !in 0..1440) Response.error(400, "Choose 0 (off) or 1–1440 minutes")
+                else {
+                    cfg.adguardNameSyncMinutes = minutes
+                    Response.json(ServiceNames.json(ctx, paths, apps, cfg, deploys))
+                }
+            }
             seg.firstOrNull() == "domains" -> domains.handle(r, seg.drop(1))
             seg.firstOrNull() == "firewall" -> firewall.handle(r, seg.drop(1))
             seg.firstOrNull() == "ui" && seg.getOrNull(1) == "prefs" -> uiPrefs.handle(r, seg.drop(2))

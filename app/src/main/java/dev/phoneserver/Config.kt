@@ -449,6 +449,14 @@ class Config(ctx: Context) {
         get() = prefs.getString("apps_dns", "")!!
         set(v) = prefs.edit().putString("apps_dns", v).apply()
 
+    /**
+     * How often (minutes) AdGuard Home's device names and service names are reconciled. 0 turns
+     * the periodic pass off; the immediate republish when AdGuard Home starts still runs.
+     */
+    var adguardNameSyncMinutes: Int
+        get() = prefs.getInt("adguard_name_sync_min", 60).coerceIn(0, 1440)
+        set(v) = prefs.edit().putInt("adguard_name_sync_min", v.coerceIn(0, 1440)).apply()
+
     /** Another SSH server on the phone (Termux's, for one) may already hold 8022. */
     var sshPort: Int
         get() = prefs.getInt("ssh_port", DEFAULT_SSH_PORT).takeIf { validPort(it) } ?: DEFAULT_SSH_PORT

@@ -179,38 +179,32 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
         scheduler.scheduleWithFixedDelay({ runCatching { DeployOps(this, Paths(this)).refreshBalancer() } }, 1, AUTO_DEPLOY_MINUTES, TimeUnit.MINUTES)
         // Home-screen widgets, if any are placed. A failure must not cancel the schedule.
         scheduler.scheduleWithFixedDelay({ runCatching { StatusWidget.refresh(this) } }, 5, 60, TimeUnit.SECONDS)
-        // Keep AdGuard Home's named clients in step with the tailnet devices. Names change rarely,
-        // so this is a short reconciliation, not a minute-by-minute network call; skip it entirely
-        // while AdGuard Home isn't the running instance. The first pass is soon after a start and
-        // repeats often enough that a device that just appeared is named within a few minutes.
+        // Reconcile AdGuard Home's device names and every `<name>.home.arpa` rewrite on the
+        // interval set on the Domains page (0 = off), so nothing has to be reached by an address
+        // and a port. The check runs once a minute and only does work when the interval is due and
+        // AdGuard Home is the running instance; a name the user set by hand is never overwritten.
+        // A fresh start or reinstall is handled immediately by Dashboard.republishNames.
+        val namesLastRun = java.util.concurrent.atomic.AtomicLong(0)
         scheduler.scheduleWithFixedDelay(
             {
                 runCatching {
+                    val cfg = Config(this)
+                    val minutes = cfg.adguardNameSyncMinutes
                     val adguard = supervisor?.daemons?.any {
                         it.spec.name == "adguard" && it.state == Supervisor.State.RUNNING
                     } == true
-                    if (adguard) AdGuardClients.sync(Paths(this), Config(this), NetworkDiscovery(this).savedNames())
-                }
-            },
-            30, 5, TimeUnit.MINUTES,
-        )
-        // Publish `<name>.home.arpa` for every component (modules, deployments, cameras and the
-        // phone's own tools), so nothing has to be reached by an address and a port. AdGuard Home
-        // is where the names live, so this is a no-op when it isn't running, and it never
-        // overwrites a name the user set by hand.
-        scheduler.scheduleWithFixedDelay(
-            {
-                runCatching {
-                    val adguard = supervisor?.daemons?.any {
-                        it.spec.name == "adguard" && it.state == Supervisor.State.RUNNING
-                    } == true
-                    if (adguard) {
+                    val now = System.currentTimeMillis()
+                    val first = namesLastRun.get() == 0L
+                    val due = minutes > 0 && (first || now - namesLastRun.get() >= minutes * 60_000L)
+                    if (adguard && due) {
                         val paths = Paths(this)
-                        ServiceNames.publish(this, paths, Apps(this, paths), Config(this), Deploys(this, paths))
+                        AdGuardClients.sync(paths, cfg, NetworkDiscovery(this).savedNames())
+                        ServiceNames.publish(this, paths, Apps(this, paths), cfg, Deploys(this, paths))
+                        namesLastRun.set(now)
                     }
                 }
             },
-            60, 5, TimeUnit.MINUTES,
+            30, 60, TimeUnit.SECONDS,
         )
         // Promote highly-available apps on whichever cluster node is the current leader.
         scheduler.scheduleWithFixedDelay(

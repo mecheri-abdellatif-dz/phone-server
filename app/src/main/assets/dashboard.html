@@ -5818,6 +5818,14 @@ const ACT = {
     } catch (e) { toast(e.message, true); }
   },
   svcCopy: b => copyText(b.dataset.url || ''),
+  async svcEvery() {
+    const minutes = Number($('#svcEvery').value);
+    try {
+      await api('domains/services/every', {method: 'POST', body: {minutes}});
+      toast(dt('svc.everySaved', 'Refresh interval saved'));
+      await renderServiceNames();
+    } catch (e) { toast(e.message, true); }
+  },
   async vaultAdd() {
     const id = prompt(dt('vault.addIdPrompt', 'Enter a unique ID for this credential:'));
     if (!id) return;
@@ -7955,10 +7963,19 @@ async function renderServiceNames() {
     <button class="btn sm primary" data-act="svcPublish" ${s.adguard ? '' : 'disabled'}>${esc(dt('svc.publish', 'Publish to AdGuard'))}</button></div>
   <div class="hint" style="margin:6px 0 10px">${esc(s.adguard ? dt('svc.ready', 'AdGuard Home answers DNS for your devices.')
     : dt('svc.noAdguard', 'Install and enable AdGuard Home to publish these names; the addresses below work without it.'))}</div>
+  <div class="row" style="margin:4px 0 12px;flex-wrap:wrap;align-items:flex-end;gap:12px">
+    <label class="field" style="max-width:240px"><span>${esc(dt('svc.every', 'Refresh names automatically'))}</span>
+      <select id="svcEvery">
+        <option value="0" ${Number(s.every || 0) === 0 ? 'selected' : ''}>${esc(dt('svc.off', 'Off'))}</option>
+        ${[15, 30, 60, 180, 360, 1440].map(m => `<option value="${m}" ${Number(s.every || 0) === m ? 'selected' : ''}>${m < 60 ? `${m} min` : `${m / 60} h`}</option>`).join('')}
+      </select></label>
+    <span class="hint grow">${esc(dt('svc.everyHint', 'Device names and every name above are reconciled on this interval. 0 turns the periodic pass off; starting or reinstalling AdGuard Home still republishes immediately.'))}</span>
+  </div>
   <div class="conn-list">${(s.services || []).map(v => `<div class="conn-row"><div class="grow"><b>${esc(v.name)}</b>
     <div class="hint mono">${esc(v.host)} · ${esc(v.url)}</div></div>
     <button class="btn sm" data-act="svcCopy" data-url="${esc(v.url)}">${esc(dt('svc.copy', 'Copy'))}</button>
     <a class="btn sm" href="${esc(v.url)}" target="_blank" rel="noopener">${esc(dt('svc.open', 'Open'))}</a></div>`).join('')}</div>`;
+  const every = $('#svcEvery'); if (every) every.onchange = () => ACT.svcEvery();
 }
 
 async function renderDomains() {

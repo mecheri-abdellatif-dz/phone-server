@@ -59,6 +59,7 @@ object ServiceNames {
     fun json(ctx: Context, paths: Paths, apps: Apps, cfg: Config, deploys: Deploys): JSONObject = JSONObject()
         .put("zone", ServiceNamesCore.ZONE)
         .put("adguard", adguardReady(paths))
+        .put("every", cfg.adguardNameSyncMinutes)
         .put("addresses", JSONArray(addresses(ctx, paths, cfg)))
         .put("services", JSONArray().apply { services(ctx, apps, cfg, deploys).forEach { put(it.json()) } })
 }
