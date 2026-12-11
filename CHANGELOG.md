@@ -3,6 +3,14 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.29
+
+- **Root is a real mechanism**: the capability matrix reports `root` when `su` works, for
+  force-stop/disable/settings and the device toggles, with Shizuku as the fallback.
+- **Run a shell command** (Phone control → Advanced): `POST /api/phone/shell` runs as root first,
+  else Shizuku, and says which.
+- **Calmer menu**: navigation group arrows are hidden until hover/open.
+
 ## 1.0.28
 
 - **PostgreSQL installs**: `initdb` needs an empty data folder, so the password moved to

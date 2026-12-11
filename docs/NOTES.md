@@ -17,6 +17,14 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.29 — 11 December 2026
+
+### More phone control: root access and a shell runner
+- **Report:** «أريد المزيد من الميزات والتحكم أكثر في الهاتف (خاصة استخدام صلاحيات adb shizuku) عند توافرها. كذلك رووت اكسس».
+- **Cause:** the device actions only had the Shizuku and device-owner mechanisms; a rooted phone was detected but not used, and there was no way to run an arbitrary command as root/Shizuku.
+- **Fix:** the capability matrix has a **root** mode (`su -c id` works → `root` for force-stop, disable, settings and the device actions), and Phone control → **Advanced** has a **Run a shell command** card (`GET/POST /api/phone/shell`) that runs through root first, else Shizuku, and says which one. The nav's group arrows are also hidden until hover so the menu is calmer.
+- **Status:** Fixed — needs device check: on the rooted phone the matrix shows `root`, and the Shell card runs a command.
+
 ## 1.0.28 — 11 December 2026
 
 ### PostgreSQL's install failed: initdb needs an empty data folder
@@ -24,14 +32,6 @@ the reports behind them and for anything that is not a feature.
 - **Cause:** the install wrote `.initial-password` into `/var/lib/postgres` and then ran `initdb -D /var/lib/postgres`; `initdb` refuses a non-empty directory (`directory "/var/lib/postgres" exists but is not empty … perhaps due to it being a mount point`). `su-exec postgres` itself worked, so the root check was not the blocker.
 - **Fix:** the password lives in `/var/lib/postgres/password` and the cluster is initialised in `/var/lib/postgres/data`; the run uses `-D /var/lib/postgres/data` and Connection details reads the new path.
 - **Status:** Fixed — needs device check: install PostgreSQL and confirm `initdb` finishes and the server listens on 5432.
-
-## 1.0.28 — 11 December 2026
-
-### More phone control: root access and a shell runner
-- **Report:** «أريد المزيد من الميزات والتحكم أكثر في الهاتف (خاصة استخدام صلاحيات adb shizuku) عند توافرها. كذلك رووت اكسس».
-- **Cause:** the device actions only had the Shizuku and device-owner mechanisms; a rooted phone was detected but not used, and there was no way to run an arbitrary command as root/Shizuku.
-- **Fix:** the capability matrix has a **root** mode (`su -c id` works → `root` for force-stop, disable, settings and the device actions), and Phone control → **Advanced** has a **Run a shell command** card (`GET/POST /api/phone/shell`) that runs through root first, else Shizuku, and says which one. The nav's group arrows are also hidden until hover so the menu is calmer.
-- **Status:** Fixed — needs device check: on the rooted phone the matrix shows `root`, and the Shell card runs a command.
 
 ## 1.0.27 — 11 December 2026
 
