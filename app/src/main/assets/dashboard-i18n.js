@@ -413,6 +413,10 @@
       // Project tokens
       'mcp.projects.title': 'Project tokens',
       'mcp.projects.body': 'A project token opens only the developer tools (files, search, run_command and git) and only inside one project. It cannot restart services, change settings or see other projects. Leave Allow changes off for a read-only token.',
+      'dev.folder.title': 'Phone folder for the agent', 'dev.folder.path': 'Folder on the phone', 'dev.folder.access': 'Grant file access',
+      'dev.folder.hint': 'OpenCode and the developer tools see this folder as "phone/" inside their workspace, even after OpenCode is reinstalled. Set it to a folder on this phone, like /sdcard/Projects.',
+      'dev.folder.saved': 'Saved. Restart the server to apply it.', 'dev.folder.accessOn': 'File access granted.',
+      'dev.folder.accessHint': 'Allow all files in the screen that opened, then press it again.',
       'mcp.projects.empty': 'No project tokens yet.', 'mcp.projects.name': 'Name', 'mcp.projects.project': 'Project',
       'mcp.projects.create': 'Create token', 'mcp.projects.created': 'Created', 'mcp.projects.key': 'Key', 'mcp.projects.revoke': 'Revoke',
       'mcp.projects.once': 'Copy this now; it is shown once:', 'mcp.projects.made': 'Project token made',
@@ -901,6 +905,10 @@
       // Project tokens
       'mcp.projects.title': 'رموز المشاريع',
       'mcp.projects.body': 'رمز المشروع يفتح أدوات المطور فقط (الملفات والبحث وrun_command وgit) وداخل مشروع واحد فقط. لا يمكنه إعادة تشغيل الخدمات أو تغيير الإعدادات أو رؤية مشاريع أخرى. اترك "السماح بالتغييرات" مغلقاً لرمز للقراءة فقط.',
+      'dev.folder.title': 'مجلد الهاتف للوكيل', 'dev.folder.path': 'المجلد على الهاتف', 'dev.folder.access': 'منح صلاحية الملفات',
+      'dev.folder.hint': 'يرى OpenCode وأدوات المطور هذا المجلد باسم "phone/" داخل مساحة عملهم، حتى بعد إعادة تثبيت OpenCode. اجعله مجلداً على هذا الهاتف مثل /sdcard/Projects.',
+      'dev.folder.saved': 'حُفظ. أعد تشغيل الخادم لتطبيقه.', 'dev.folder.accessOn': 'صلاحية الملفات ممنوحة.',
+      'dev.folder.accessHint': 'اسمح بكل الملفات في الشاشة التي فُتحت ثم اضغطه مجدداً.',
       'mcp.projects.empty': 'لا رموز مشاريع بعد.', 'mcp.projects.name': 'الاسم', 'mcp.projects.project': 'المشروع',
       'mcp.projects.create': 'أنشئ رمزاً', 'mcp.projects.created': 'أُنشئ', 'mcp.projects.key': 'المفتاح', 'mcp.projects.revoke': 'أبطل',
       'mcp.projects.once': 'انسخه الآن؛ يُعرض مرة واحدة:', 'mcp.projects.made': 'أُنشئ رمز المشروع',
@@ -1388,6 +1396,10 @@
       // Project tokens
       'mcp.projects.title': 'Tokens por projeto',
       'mcp.projects.body': 'Um token de projeto abre apenas as ferramentas de desenvolvedor (arquivos, busca, run_command e git) e apenas dentro de um projeto. Ele não reinicia serviços, não altera configurações nem vê outros projetos. Deixe Permitir alterações desligado para um token somente leitura.',
+      'dev.folder.title': 'Pasta do telefone para o agente', 'dev.folder.path': 'Pasta no telefone', 'dev.folder.access': 'Conceder acesso a arquivos',
+      'dev.folder.hint': 'O OpenCode e as ferramentas de desenvolvedor veem esta pasta como "phone/" dentro do espaço de trabalho, mesmo após reinstalar o OpenCode. Defina uma pasta neste telefone, como /sdcard/Projects.',
+      'dev.folder.saved': 'Salvo. Reinicie o servidor para aplicar.', 'dev.folder.accessOn': 'Acesso a arquivos concedido.',
+      'dev.folder.accessHint': 'Permita todos os arquivos na tela que abriu e toque de novo.',
       'mcp.projects.empty': 'Ainda não há tokens de projeto.', 'mcp.projects.name': 'Nome', 'mcp.projects.project': 'Projeto',
       'mcp.projects.create': 'Criar token', 'mcp.projects.created': 'Criado', 'mcp.projects.key': 'Chave', 'mcp.projects.revoke': 'Revogar',
       'mcp.projects.once': 'Copie agora; ele aparece uma única vez:', 'mcp.projects.made': 'Token de projeto criado',

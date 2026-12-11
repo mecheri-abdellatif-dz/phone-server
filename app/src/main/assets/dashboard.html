@@ -2207,6 +2207,12 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
       </div>
       <div class="row" style="margin-top:28px"><h2 class="grow" style="margin:0">Audit log</h2><button class="btn ghost sm" data-act="mcpAuditRefresh">Refresh</button></div>
       <div class="card" id="mcpAudit" style="margin-top:10px"></div>
+      <h2 style="margin-top:28px" data-i18n="dev.folder.title">Phone folder for the agent</h2>
+      <div class="card pad ipcam-stack">
+        <div class="hint" data-i18n="dev.folder.hint">OpenCode and the developer tools see this folder as "phone/" inside their workspace, even after OpenCode is reinstalled. Set it to a folder on this phone, like /sdcard/Projects.</div>
+        <label class="field"><span data-i18n="dev.folder.path">Folder on the phone</span><input id="devFolder" placeholder="/sdcard/Projects" autocomplete="off" spellcheck="false"></label>
+        <div class="row" style="flex-wrap:wrap"><button class="btn primary" type="button" data-act="devFolderSave" data-i18n="common.save">Save</button><button class="btn" type="button" data-act="devFolderAccess" data-i18n="dev.folder.access">Grant file access</button><span class="hint grow" id="devFolderMsg"></span></div>
+      </div>
     </section>
 
     <section data-view="desktop" class="hidden">
@@ -8346,7 +8352,12 @@ async function renderMcp() {
   mcpx.s = s; mcpx.audit = audit.entries.slice().reverse(); mcpx.pending = pending.pending || []; mcpx.models = ai.models || [];
   const all = mcpUrls(); if (!all.includes(mcpx.url)) mcpx.url = all[0] || '';
   drawMcpSettings(); drawMcpEndpoints(); drawMcpProjectTokens(); drawMcpClients(); drawMcpTools(); drawMcpAudit(); drawMcpPending();
+  loadDevFolder();
   if (!mcpx.drawn) { drawMcpChat(); mcpx.drawn = true; } else drawMcpModels();
+}
+/** Fills the "Phone folder for the agent" field with the saved shared folder. */
+async function loadDevFolder() {
+  try { const r = await api('developer/folder'); const f = $('#devFolder'); if (f) f.value = r.path || ''; } catch {}
 }
 const mcpUrls = () => [...(mcpx.s?.urls || []), ...(mcpx.s?.tailscaleUrl ? [mcpx.s.tailscaleUrl] : [])];
 function drawMcpSettings() {
@@ -8558,6 +8569,22 @@ Object.assign(ACT, {
   mcpClient(b) { mcpx.client = b.dataset.t; drawMcpClients(); },
   mcpNew() { mcpx.msgs = []; drawMcpChat(); $('#mcpText').focus(); },
   mcpAuditRefresh: () => refresh(),
+  devFolderSave: async () => {
+    const path = ($('#devFolder')?.value || '').trim();
+    try {
+      const r = await api('developer/folder', {method: 'POST', body: {path}});
+      if ($('#devFolderMsg')) $('#devFolderMsg').textContent = tx('dev.folder.saved', 'Saved. Restart the server to apply it.');
+      toast(tx('common.saved', 'Saved'));
+    } catch (e) { toast(e.message, true); }
+  },
+  devFolderAccess: async () => {
+    try {
+      const r = await api('developer/access', {method: 'POST'});
+      if ($('#devFolderMsg')) $('#devFolderMsg').textContent = r.access
+        ? tx('dev.folder.accessOn', 'File access granted.')
+        : tx('dev.folder.accessHint', 'Allow all files in the screen that opened, then press it again.');
+    } catch (e) { toast(e.message, true); }
+  },
   async mcpApprove(b) {
     b.disabled = true;
     try {

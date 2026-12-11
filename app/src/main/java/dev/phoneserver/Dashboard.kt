@@ -329,6 +329,26 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 r.json().let { b -> Power.act(ctx, b.optString("package"), b.optString("action"))?.let { Response.error(409, it) } ?: Response.ok() }
             r.method == "GET" && seg == listOf("phone", "admin") ->
                 Response.json(PhoneAdmin.status(ctx).put("uninstallLock", cfg.uninstallLock))
+            r.method == "GET" && seg == listOf("developer", "folder") -> Response.json(JSONObject()
+                .put("path", cfg.sharedProjectsDir ?: JSONObject.NULL).put("access", Storage.hasAccess(ctx)))
+            r.method == "POST" && seg == listOf("developer", "folder") -> {
+                val path = r.json().optString("path").trim()
+                if (path.isNotEmpty() && !java.io.File(path).isDirectory)
+                    Response.error(400, "That folder does not exist on the phone")
+                else {
+                    cfg.sharedProjectsDir = path.ifEmpty { null }
+                    Response.json(JSONObject().put("path", cfg.sharedProjectsDir ?: JSONObject.NULL).put("restart", true))
+                }
+            }
+            r.method == "POST" && seg == listOf("developer", "access") -> {
+                if (!Storage.hasAccess(ctx)) runCatching {
+                    ctx.startActivity(android.content.Intent(
+                        android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                        android.net.Uri.parse("package:${ctx.packageName}"),
+                    ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+                Response.json(JSONObject().put("access", Storage.hasAccess(ctx)))
+            }
             r.method == "POST" && seg == listOf("phone", "admin") -> {
                 val body = r.json()
                 when (body.optString("action")) {
