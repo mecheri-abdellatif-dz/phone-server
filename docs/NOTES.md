@@ -27,10 +27,10 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.29 — 11 December 2026
 
-### The AI page was not phone-compatible
-- **Report:** «تنبيه واجهة ai control panel ليست متوافقة مع الهاتف».
-- **Cause:** the chat input, its header row, the provider rows and the session bar were single-line flex rows that squeezed or overflowed on a narrow screen.
-- **Fix:** on screens ≤600 px each takes its own line: the textarea and **Send** are full width, the chat header and the session bar wrap, and the provider and model rows wrap. The app's **Settings** also gained **Phones in the cluster** and **Update Phone Server** rows.
+### The AI page was long, the notification list blocked it, and it was not phone-friendly
+- **Report:** «تنبيه واجهة ai control panel ليست متوافقة مع الهاتف» و«قائمة Recent notifications طويلة جدا غير مطوية تحجب قسم AI» و«يجب تنظيم صفحة وقسم AI حتى يكون أوضح وأجمل وأكثر ترتيباً ومناسباً للهواتف».
+- **Cause:** the notification card (many fields, the event grid and the whole history) sat as a large block in the middle of the AI page; the history rendered every entry; the model manager was a card nested in a card with a duplicate heading; and the chat input/header/provider rows squeezed on a narrow screen.
+- **Fix:** Notifications is a **collapsed `<details>`** now; the history shows the latest 6 with **Show all** and a capped, scrolling panel; the model manager lost its nested card and duplicate heading; on ≤600 px the chat input (full-width textarea and Send), the chat header, the session bar and the provider/model rows each take their own line. The app's **Settings** also gained **Phones in the cluster** and **Update Phone Server** rows.
 - **Status:** Fixed — needs device check: open AI and Settings on the phone.
 
 ## 1.0.28 — 11 December 2026

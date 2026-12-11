@@ -1644,9 +1644,10 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         </form>
       </details>
 
-      <div class="row" style="margin-top:28px"><h2 class="grow" style="margin:0" data-i18n="notify.title">Notifications</h2></div>
-      <p class="hint" style="margin:6px 0 10px" data-i18n="notify.intro">Phone Server can push the events that matter to the ntfy app or a Telegram chat you already use: a failed job, updates waiting, a low battery, or the server coming back. Nothing is sent to anyone else.</p>
-      <div class="card pad stack" id="notifyCard">
+      <details class="card pad" id="notifyCard" style="margin-top:28px">
+        <summary style="cursor:pointer;font-weight:600" data-i18n="notify.title">Notifications</summary>
+        <p class="hint" style="margin:10px 0" data-i18n="notify.intro">Phone Server can push the events that matter to the ntfy app or a Telegram chat you already use: a failed job, updates waiting, a low battery, or the server coming back. Nothing is sent to anyone else.</p>
+        <div class="stack">
         <div class="row" style="flex-wrap:wrap">
           <div class="grow"><label class="check"><input type="checkbox" id="notifyEnabled"><b data-i18n="notify.enabled">Send notifications</b></label><div class="hint" id="notifyChannels"></div></div>
           <button class="btn ghost sm" data-act="guide" data-id="notify"><svg class="i"><use href="#i-book"/></svg><span data-i18n="mod.guide">Guide</span></button>
@@ -1673,7 +1674,8 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         <div class="grid" id="notifyEvents"></div>
         <div class="row" style="flex-wrap:wrap"><button class="btn" data-act="notifySave" data-i18n="notify.save">Save</button><span class="hint" id="notifyMsg"></span><div class="grow"></div><button class="btn ghost sm" data-act="notifyRead" data-i18n="notify.read">Mark read</button><button class="btn ghost sm" data-act="notifyClear" data-i18n="notify.clear">Clear history</button></div>
         <div id="notifyHistory"></div>
-      </div>
+        </div>
+      </details>
 
       <h2>On this phone</h2>
       <div class="card pad ipcam-stack">
@@ -1689,11 +1691,8 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         <div id="aiDownload"></div>
         <div id="aiCatalog"></div>
         
-        <h2 style="margin-top:24px">Model Manager</h2>
-        <div class="card">
-          <div class="section-head"><h2>Downloaded Models</h2><span class="hint" id="aiStorageInfo"></span></div>
-          <div class="grid" id="aiModelList"></div>
-        </div>
+        <div class="section-head" style="margin-top:24px"><h3>Downloaded models</h3><span class="hint" id="aiStorageInfo"></span></div>
+        <div class="grid" id="aiModelList"></div>
         <form id="aiUrlForm" class="row" style="flex-wrap:wrap; margin-top:16px">
           <input name="url" aria-label="Model download URL" placeholder="Paste Hugging Face link to .gguf file" spellcheck="false" autocomplete="off" style="flex:1 1 260px">
           <button class="btn" type="submit">Download</button>
