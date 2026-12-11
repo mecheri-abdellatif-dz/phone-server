@@ -209,6 +209,8 @@
       'settings.recovery.title': 'Emergency & recovery', 'settings.recovery.sub': 'Safe mode, layout reset and snapshots.',
       // Common
       'common.save': 'Save', 'common.cancel': 'Cancel', 'common.close': 'Close', 'common.back': 'Back', 'common.refresh': 'Refresh', 'common.continue': 'Continue', 'common.saved': 'Saved',
+      'bk.include': 'Choose what the backup includes:', 'bk.settings': 'Settings and identity',
+      'bk.modules': 'Module data', 'bk.media': 'Media files', 'bk.databases': 'Database dumps',
       'common.logout': 'Log out',
       'common.next': 'Next', 'common.done': 'Done', 'common.retry': 'Retry', 'common.loading': 'Loading…',
       'common.copy': 'Copy', 'common.copied': 'Copied', 'common.error': 'Error', 'common.success': 'Success',
@@ -701,6 +703,8 @@
       'settings.recovery.title': 'الطوارئ والاسترداد', 'settings.recovery.sub': 'الوضع الآمن، إعادة التخطيط واللقطات.',
       // Common
       'common.save': 'حفظ', 'common.cancel': 'إلغاء', 'common.close': 'إغلاق', 'common.back': 'رجوع', 'common.refresh': 'تحديث', 'common.continue': 'متابعة', 'common.saved': 'تم الحفظ',
+      'bk.include': 'اختر ما يضمّه النسخ:', 'bk.settings': 'الإعدادات والهوية',
+      'bk.modules': 'بيانات الوحدات', 'bk.media': 'ملفات الوسائط', 'bk.databases': 'تفريغ قواعد البيانات',
       'common.logout': 'تسجيل الخروج',
       'common.next': 'التالي', 'common.done': 'تم', 'common.retry': 'إعادة المحاولة', 'common.loading': 'جارٍ التحميل…',
       'common.copy': 'نسخ', 'common.copied': 'تم النسخ', 'common.error': 'خطأ', 'common.success': 'نجاح',
@@ -1192,6 +1196,8 @@
       'settings.recovery.title': 'Emergência e recuperação', 'settings.recovery.sub': 'Modo seguro, redefinição de layout e snapshots.',
       // Common
       'common.save': 'Salvar', 'common.cancel': 'Cancelar', 'common.close': 'Fechar', 'common.back': 'Voltar', 'common.refresh': 'Atualizar', 'common.continue': 'Continuar', 'common.saved': 'Salvo',
+      'bk.include': 'Escolha o que o backup inclui:', 'bk.settings': 'Configurações e identidade',
+      'bk.modules': 'Dados dos módulos', 'bk.media': 'Arquivos de mídia', 'bk.databases': 'Despejos de banco',
       'common.logout': 'Sair',
       'common.next': 'Avançar', 'common.done': 'Concluído', 'common.retry': 'Tentar novamente', 'common.loading': 'Carregando…',
       'common.copy': 'Copiar', 'common.copied': 'Copiado', 'common.error': 'Erro', 'common.success': 'Sucesso',

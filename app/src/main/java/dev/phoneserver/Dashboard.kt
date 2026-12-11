@@ -297,13 +297,21 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             r.method == "GET" && seg.size == 3 && seg[0] == "modules" && seg[2] == "export" -> exportApp(seg[1], r, peer)
             r.method == "POST" && seg.size == 3 && seg[0] == "modules" && seg[2] == "import" -> importApp(seg[1], r)
             r.method == "GET" && seg == listOf("backup") -> backup(r)
-            r.method == "POST" && seg == listOf("backup", "prepare") ->
-                BackupJob.start(ctx, apps, cfg, alpine, paths)?.let { Response.error(409, it) } ?: Response.json(BackupJob.status())
+            r.method == "POST" && seg == listOf("backup", "prepare") -> {
+                val include = r.json().optJSONArray("include")?.let { a ->
+                    (0 until a.length()).mapNotNull { i -> a.optString(i).takeIf { c -> c in BackupCore.ALL } }.toSet()
+                }.orEmpty().ifEmpty { BackupCore.ALL }
+                BackupJob.start(ctx, apps, cfg, alpine, paths, include)?.let { Response.error(409, it) } ?: Response.json(BackupJob.status())
+            }
             r.method == "GET" && seg == listOf("backup", "status") -> Response.json(BackupJob.status())
             r.method == "GET" && seg == listOf("backup", "file") -> backupFile()
             r.method == "POST" && seg == listOf("backup", "save") -> backupSave()
-            r.method == "POST" && seg == listOf("backup", "prepare") ->
-                BackupJob.start(ctx, apps, cfg, alpine, paths)?.let { Response.error(409, it) } ?: Response.json(BackupJob.status())
+            r.method == "POST" && seg == listOf("backup", "prepare") -> {
+                val include = r.json().optJSONArray("include")?.let { a ->
+                    (0 until a.length()).mapNotNull { i -> a.optString(i).takeIf { c -> c in BackupCore.ALL } }.toSet()
+                }.orEmpty().ifEmpty { BackupCore.ALL }
+                BackupJob.start(ctx, apps, cfg, alpine, paths, include)?.let { Response.error(409, it) } ?: Response.json(BackupJob.status())
+            }
             r.method == "GET" && seg == listOf("backup", "status") -> Response.json(BackupJob.status())
             r.method == "GET" && seg == listOf("power") -> Response.json(Power.status(ctx))
             r.method == "POST" && seg == listOf("power", "apply") -> Response.json(Power.apply(ctx, r.json().optString("profile")))

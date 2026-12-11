@@ -1873,6 +1873,13 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         <div class="card pad ipcam-stack" id="backupBox">
           <div class="hint"><b>Save full backup:</b> one file with every installed module's data, the Tailscale identity and settings. You choose where to save it.</div>
           <div class="hint"><b>Restore from a file:</b> missing modules are installed, their data is put back and the server restarts — no re-registration.</div>
+          <div class="hint" data-i18n="bk.include">Choose what the backup includes:</div>
+          <div class="row" style="flex-wrap:wrap;gap:14px" id="backupInclude">
+            <label class="check"><input type="checkbox" data-bk-inc="settings" checked><span data-i18n="bk.settings">Settings and identity</span></label>
+            <label class="check"><input type="checkbox" data-bk-inc="modules" checked><span data-i18n="bk.modules">Module data</span></label>
+            <label class="check"><input type="checkbox" data-bk-inc="media" checked><span data-i18n="bk.media">Media files</span></label>
+            <label class="check"><input type="checkbox" data-bk-inc="databases" checked><span data-i18n="bk.databases">Database dumps</span></label>
+          </div>
           <div class="row ipcam-actions" style="flex-wrap:wrap">
             <button class="btn primary" type="button" data-act="backupDownload" title="Choose where to save the full backup file">Save full backup…</button>
             <button class="btn" type="button" data-act="backupRestore" title="Restore every module from a backup file">Restore from a file…</button>
@@ -3408,7 +3415,8 @@ async function showBackup() {
   drawProgress(0, 'Preparing the backup…');
   dialog.showModal();
   try {
-    await api('backup/prepare', {method: 'POST'});
+    const include = [...document.querySelectorAll('[data-bk-inc]')].filter(b => b.checked).map(b => b.dataset.bkInc);
+    await api('backup/prepare', {method: 'POST', body: {include}});
     let s;
     do {
       s = await api('backup/status');
