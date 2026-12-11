@@ -44,12 +44,13 @@ object AdGuardClients {
         var added = 0
         var failed = 0
         var lastCode = 0
+        var lastWhy = ""
         for ((name, ip) in peers) {
             val synthetic = AdGuardClientsCore.synthetic(ip) ?: continue
             if (synthetic !in known) {
-                val body = JSONObject().put("name", name).put("ids", listOf(synthetic)).toString()
-                val code = runCatching { post("/control/clients/add", auth, body) }.getOrDefault(-1)
-                if (code in 200..299) added++ else { failed++; lastCode = code }
+                val body = JSONObject().put("name", name).put("ids", JSONArray().put(synthetic)).toString()
+                val (code, why) = runCatching { post("/control/clients/add", auth, body) }.getOrElse { -1 to it.message.orEmpty() }
+                if (code in 200..299) added++ else { failed++; lastCode = code; lastWhy = why }
             }
         }
         // Tailnet and LAN devices both get <name>.home.arpa when that name is still free.
@@ -58,12 +59,13 @@ object AdGuardClients {
             val domain = AdGuardClientsCore.domain(name) ?: continue
             if (domain in knownDomains) continue
             val body = JSONObject().put("domain", domain).put("answer", ip).put("enabled", true).toString()
-            val code = runCatching { post("/control/rewrite/add", auth, body) }.getOrDefault(-1)
-            if (code in 200..299) rewrites++ else { failed++; lastCode = code }
+            val (code, why) = runCatching { post("/control/rewrite/add", auth, body) }.getOrElse { -1 to it.message.orEmpty() }
+            if (code in 200..299) rewrites++ else { failed++; lastCode = code; lastWhy = why }
         }
         // Say plainly what happened: a failure here used to look like success and silently stop naming.
         Jobs.line("AdGuard names: $added device name(s) and $rewrites rewrite(s) registered" +
-            (if (failed > 0) ", $failed failed (last HTTP " + (if (lastCode <= 0) "no answer" else lastCode.toString()) + ")" else "") +
+            (if (failed > 0) ", $failed failed (last HTTP " + (if (lastCode <= 0) "no answer" else lastCode.toString()) +
+                (if (lastWhy.isNotBlank()) ": ${lastWhy.take(140)}" else "") + ")" else "") +
             ", ${peers.size} tailnet device(s), ${lanNames.size} LAN name(s)")
         return failed == 0
     }
@@ -85,7 +87,7 @@ object AdGuardClients {
             for (ip in answers.map { it.trim() }.filter { it.isNotEmpty() }.distinct()) {
                 if ("$domain\u0000$ip" in have) continue
                 val body = JSONObject().put("domain", domain).put("answer", ip).put("enabled", true).toString()
-                val code = runCatching { post("/control/rewrite/add", auth, body) }.getOrDefault(-1)
+                val (code, _) = runCatching { post("/control/rewrite/add", auth, body) }.getOrElse { -1 to "" }
                 if (code in 200..299) added++
             }
         }
@@ -142,7 +144,8 @@ object AdGuardClients {
         }
     }
 
-    private fun post(path: String, auth: String, body: String): Int {
+    /** Returns the HTTP status and, on an error, AdGuard's message, so a refused write is never silent. */
+    private fun post(path: String, auth: String, body: String): Pair<Int, String> {
         val c = open(path, auth)
         return try {
             c.requestMethod = "POST"
@@ -150,8 +153,10 @@ object AdGuardClients {
             c.setRequestProperty("Content-Type", "application/json")
             c.outputStream.use { it.write(body.toByteArray()) }
             val code = c.responseCode
-            runCatching { (if (code >= 400) c.errorStream else c.inputStream)?.use { it.readBytes() } }
-            code
+            val text = runCatching {
+                (if (code >= 400) c.errorStream else c.inputStream)?.use { it.readBytes().toString(Charsets.UTF_8) }
+            }.getOrNull().orEmpty()
+            code to text
         } finally {
             c.disconnect()
         }

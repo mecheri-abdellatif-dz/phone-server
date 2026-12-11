@@ -19,6 +19,18 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.24 — 11 December 2026
 
+### OpenCode loses all its data when the module is restarted
+- **Report:** «all data are removed from opencode when i restart it !!!!».
+- **Cause:** under investigation — OpenCode keeps its sessions/config in `$HOME` (`/var/lib/opencode`, guest) which is inside the Alpine rootfs; the module's `uninstall` only removes `/opt/opencode`, so a plain restart should keep it. The wipe likely comes from the rootfs data dir not being preserved across a restart (to confirm on the phone).
+- **Fix:** pending — confirm what removes `/var/lib/opencode` on restart and move OpenCode's state to a persistent, explicit directory (for example `appdata/opencode` bound into proot with `XDG_DATA_HOME`/`XDG_CONFIG_HOME`), so restarts and reinstalls never touch it.
+- **Status:** Open — needs the phone.
+
+### AdGuard's named clients: the server now answers, but with HTTP 400
+- **Report:** «not fixed» — AdGuard's *Top clients* still show `127.78.145.66`, `127.109.146.1`, `127.72.53.126`.
+- **Cause:** AdGuard Home is healthy on `127.0.0.1:3000` (HTTP 200 with the password) and listening (`*:3000`, plus DoT `8854`), but the app's sync now logs `0 registered, 6 failed (last HTTP 400)` — AdGuard rejects the `POST /control/clients/add` body, where a manual add of the same shape succeeded earlier. To reproduce cleanly on the phone and read AdGuard's error text.
+- **Fix:** pending — capture AdGuard's 400 message for the exact body the app sends and correct the payload (see the earlier "named clients stayed empty" entry).
+- **Status:** Open — needs the phone.
+
 ### llama.cpp's GPU path crashes on Adreno, so models run on the CPU
 - **Report:** «dont forget to fix this "GPU: Adreno (TM) 740, QUALCOMM Adreno(TM) · Adreno (TM) 740 crashed llama.cpp in the benchmark, so models run on the CPU · Benchmark of qwen2.5-0.5b-instruct-q4_k_m.gguf: CPU 55.5 words/s (reads 8/s), QUALCOMM Adreno(TM) 8.3 words/s (reads 92/s)"».
 - **Cause:** the runtime is built with both Vulkan and OpenCL (Adreno kernels) in `native/build-llama.sh`; on the Adreno 740 the OpenCL path aborts the benchmark, so `LlamaRuntime` records the GPU as failed and the model runs on the CPU (the dashboard prints it as `… crashed llama.cpp in the benchmark`). Note the GPU is far faster at prompt processing (92 reads/s vs 8), so the fix matters.
