@@ -467,7 +467,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
       // Dashboard customization, as the phone stores it. MOCK_NO_PREFS=1 behaves like an older phone without the endpoint.
       if (process.env.MOCK_NO_PREFS) fail(404, 'Not found');
       if (method === 'GET') return send(res, cluster.uiPrefs || {});
-      if (req.headers['x-homedroid-request'] !== '1') fail(403, 'Missing X-Homedroid-Request header');
+      if ((req.headers['x-phoneserver-request'] || req.headers['x-homedroid-request']) !== '1') fail(403, 'Missing X-PhoneServer-Request header');
       if (method === 'PUT') {
         if (!b || typeof b !== 'object' || Array.isArray(b)) fail(400, 'Preferences must be a JSON object');
         if (raw.length > 256 * 1024) fail(413, 'Preferences are limited to 256 KB');

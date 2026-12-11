@@ -258,11 +258,11 @@ class Ai(context: Context) {
                 continue
             }
             val headers = buildMap {
-                put("X-Homedroid-Model", t.id)
-                put("X-Homedroid-Where", if (t.local) "local" else "cloud")
-                put("X-Homedroid-Task", task)
-                if (i > 0) put("X-Homedroid-Note", "Answered by ${t.label} · ${t.model} instead of $requested")
-                t.note?.let { put("X-Homedroid-Note", it) }
+                put("X-PhoneServer-Model", t.id)
+                put("X-PhoneServer-Where", if (t.local) "local" else "cloud")
+                put("X-PhoneServer-Task", task)
+                if (i > 0) put("X-PhoneServer-Note", "Answered by ${t.label} · ${t.model} instead of $requested")
+                t.note?.let { put("X-PhoneServer-Note", it) }
             }
             return Response(status, ByteArray(0), conn.contentType ?: "application/json", headers, stream = { out ->
                 val tap = UsageTap()
@@ -337,7 +337,7 @@ class Ai(context: Context) {
                 for (i in 0 until ms.length()) put(JSONObject().put("id", ms.getJSONObject(i).getString("id")).put("object", "model")
                     .put("owned_by", ms.getJSONObject(i).getString("label")))
             }))
-            r.method == "POST" && r.path == "/v1/chat/completions" -> proxyChat(r.json(), r.headers["x-homedroid-task"]?.takeIf { it.isNotBlank() } ?: "default")
+            r.method == "POST" && r.path == "/v1/chat/completions" -> proxyChat(r.json(), (r.headers["x-phoneserver-task"] ?: r.headers["x-homedroid-task"])?.takeIf { it.isNotBlank() } ?: "default")
             else -> Response.error(404, "Supported: GET /v1/models, POST /v1/chat/completions")
         }
     }

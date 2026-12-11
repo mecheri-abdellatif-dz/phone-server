@@ -231,7 +231,7 @@ test('changes are saved with PUT, the request header and a debounce, and cached 
   await t.timers.at(-1)();
   assert.equal(t.requests.length, 1);
   const r = t.requests[0];
-  assert.equal(r.method, 'PUT'); assert.equal(r.url, '/api/ui/prefs'); assert.equal(r.headers['X-Homedroid-Request'], '1'); assert.equal(r.body.v, 1);
+  assert.equal(r.method, 'PUT'); assert.equal(r.url, '/api/ui/prefs'); assert.equal(r.headers['X-PhoneServer-Request'], '1'); assert.equal(r.body.v, 1);
   assert.equal(r.body.layout.shell, 'rail'); assert.equal(r.body.theme.radius, 'pill');
   assert.equal(t.run('prefs.updated'), 5000); // the phone's timestamp wins
 });

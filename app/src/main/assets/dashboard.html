@@ -1695,7 +1695,7 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         <div class="pad" style="border-top:1px solid var(--line)">
           <div class="row" style="flex-wrap:wrap">
             <div class="grow"><b data-i18n="ai.chain.title">Routing chain</b>
-              <div class="hint" data-i18n="ai.chain.text">When the model you picked cannot answer, these models are tried in order. Chat uses this chain; the OpenAI API uses it when the caller sends an X-Homedroid-Task header.</div></div>
+              <div class="hint" data-i18n="ai.chain.text">When the model you picked cannot answer, these models are tried in order. Chat uses this chain; the OpenAI API uses it when the caller sends an X-PhoneServer-Task header.</div></div>
             <button class="btn sm" data-act="aiChainSave" data-i18n="common.save">Save</button>
           </div>
           <div class="ai-row" style="margin-top:10px">
@@ -2354,7 +2354,7 @@ async function api(path, {method = 'GET', body, local = false, at} = {}) {
   const base = local || path === 'login' || path === 'logout' ? '/api/' : at !== undefined ? (at ? `/api/nodes/${encodeURIComponent(at)}/` : '/api/') : apiBase();
   const res = await fetch(base + path, {
     method, body: body === undefined ? undefined : JSON.stringify(body),
-    headers: {'X-Homedroid-Request': '1', ...(body === undefined ? {} : {'Content-Type': 'application/json'})},
+    headers: {'X-PhoneServer-Request': '1', ...(body === undefined ? {} : {'Content-Type': 'application/json'})},
   });
   if (res.status === 401 && path !== 'login') { showLogin(); throw new Error('Log in first'); }
   const data = await res.json().catch(() => ({}));
@@ -3394,7 +3394,7 @@ async function showBackup() {
     form.querySelector('[data-bk="download"]').onclick = async () => {
       try {
         await saveDownload('phone-server-backup.psbackup',
-          () => fetch(apiBase() + 'backup/file', {headers: {'X-Homedroid-Request': '1'}}),
+          () => fetch(apiBase() + 'backup/file', {headers: {'X-PhoneServer-Request': '1'}}),
           [{description: 'Phone Server backup', accept: {'application/octet-stream': ['.psbackup', '.bin']}}]);
       } catch (e) { toast(e.message, true); }
     };
@@ -4307,7 +4307,7 @@ function depSend(file) {
   const wait = $('#depWait')?.checked !== false, xhr = new XMLHttpRequest();
   dep.up = {name: file.name, size: file.size, done: 0, state: 'uploading', xhr};
   xhr.open('POST', `${apiBase()}deploys/${encodeURIComponent(d.id)}/upload${wait ? '?wait=1' : ''}`);
-  xhr.setRequestHeader('X-Homedroid-Request', '1'); xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+  xhr.setRequestHeader('X-PhoneServer-Request', '1'); xhr.setRequestHeader('Content-Type', 'application/octet-stream');
   const u = dep.up;
   xhr.upload.onprogress = e => { u.done = e.loaded; drawUp(); };
   xhr.upload.onload = () => { u.done = u.size; u.state = wait ? 'building' : 'queued'; drawUp(); };
@@ -4503,7 +4503,7 @@ function nextUpload() {
   const send = overwrite => {
     const x = u.xhr = new XMLHttpRequest();
     x.open('PUT', `${u.api}files/${encodeURIComponent(u.root)}?path=${encodeURIComponent(u.path)}${overwrite ? '&overwrite=1' : ''}`);
-    x.setRequestHeader('X-Homedroid-Request', '1');
+    x.setRequestHeader('X-PhoneServer-Request', '1');
     // Redrawing on every progress event is wasted work; 4 times a second is plenty.
     x.upload.onprogress = e => { u.loaded = e.loaded; const now = performance.now(); if (now - last > 250) { last = now; drawTray(); } };
     x.onload = async () => {
@@ -4609,7 +4609,7 @@ $('#backupPick').onchange = async e => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
   try {
-    const res = await fetch(apiBase() + 'backup/restore', {method: 'POST', body: f, headers: {'X-Homedroid-Request': '1'}});
+    const res = await fetch(apiBase() + 'backup/restore', {method: 'POST', body: f, headers: {'X-PhoneServer-Request': '1'}});
     const d = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(d.error || 'Restore failed');
     toast('Restoring in the background — watch the job');
@@ -5270,11 +5270,11 @@ async function aiSend(text) {
   let shown = 0;
   try {
     const res = await fetch(apiBase() + 'ai/chat', {method: 'POST', signal: ctrl.signal,
-      headers: {'X-Homedroid-Request': '1', 'Content-Type': 'application/json'}, body: JSON.stringify({model, messages: history})});
+      headers: {'X-PhoneServer-Request': '1', 'Content-Type': 'application/json'}, body: JSON.stringify({model, messages: history})});
     if (res.status === 401) return showLogin();
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.statusText);
-    reply.where = res.headers.get('X-Homedroid-Where'); reply.note = res.headers.get('X-Homedroid-Note');
-    reply.model = res.headers.get('X-Homedroid-Model') || model;
+    reply.where = res.headers.get('X-PhoneServer-Where'); reply.note = res.headers.get('X-PhoneServer-Note');
+    reply.model = res.headers.get('X-PhoneServer-Model') || model;
     const reader = res.body.getReader(), dec = new TextDecoder();
     let buf = '';
     for (;;) {
@@ -5609,7 +5609,7 @@ $('#aiRuntimePick').onchange = async e => {
   const file = e.target.files[0]; e.target.value = '';
   if (!file) return;
   toast('Uploading ' + file.name + '…');
-  const res = await fetch(apiBase() + 'ai/runtime/upload', {method: 'POST', headers: {'X-Homedroid-Request': '1'}, body: file});
+  const res = await fetch(apiBase() + 'ai/runtime/upload', {method: 'POST', headers: {'X-PhoneServer-Request': '1'}, body: file});
   const data = await res.json().catch(() => ({}));
   if (res.ok) toast('llama.cpp installed'); else toast(data.error || res.statusText, true);
   refresh();
@@ -5995,7 +5995,7 @@ const ACT = {
     const id = b.dataset.id;
     try {
       await saveDownload(`${id}-data.psapp`,
-        () => fetch(apiBase() + `modules/${encodeURIComponent(id)}/export`, {headers: {'X-Homedroid-Request': '1'}}),
+        () => fetch(apiBase() + `modules/${encodeURIComponent(id)}/export`, {headers: {'X-PhoneServer-Request': '1'}}),
         [{description: 'App data', accept: {'application/octet-stream': ['.psapp', '.tar', '.bin']}}]);
     } catch (e) { toast(e.message, true); }
   },
@@ -6277,7 +6277,7 @@ function savePrefsQuiet() {
 }
 function savePrefs() { savePrefsQuiet(); if ($('#customize').open) drawCustomize(); }
 async function prefsRequest(method, body, keepalive = false) {
-  const res = await fetch('/api/ui/prefs', {method, keepalive, headers: {'X-Homedroid-Request': '1', ...(body ? {'Content-Type': 'application/json'} : {})}, body: body && JSON.stringify(body)});
+  const res = await fetch('/api/ui/prefs', {method, keepalive, headers: {'X-PhoneServer-Request': '1', ...(body ? {'Content-Type': 'application/json'} : {})}, body: body && JSON.stringify(body)});
   if (res.status === 401) { showLogin(); throw new Error('login'); }
   if ([404, 405, 501].includes(res.status)) return {absent: true};
   const data = await res.json().catch(() => ({}));
@@ -8875,7 +8875,7 @@ INP.mpLookStop = t => {
   const kept = colors.filter(Boolean); if (kept.length >= 2) mpLookApply('bg', 'colors', kept, false);
 };
 async function mpUpload(kind, blob, name) {
-  const r = await fetch(apiBase() + `macropads/assets?kind=${kind}&name=${encodeURIComponent(String(name).slice(0, 40))}`, {method: 'POST', body: blob, headers: {'X-Homedroid-Request': '1', 'Content-Type': 'application/octet-stream'}});
+  const r = await fetch(apiBase() + `macropads/assets?kind=${kind}&name=${encodeURIComponent(String(name).slice(0, 40))}`, {method: 'POST', body: blob, headers: {'X-PhoneServer-Request': '1', 'Content-Type': 'application/octet-stream'}});
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.statusText); return j;
 }
 /** Scales a picked picture down (long side 1600 px) and re-encodes it as JPEG under 900 KB, so the phone accepts it. */
@@ -10845,7 +10845,7 @@ $('#modImportPick').onchange = e => {
   if (!file || !modImportTarget) return;
   const x = new XMLHttpRequest();
   x.open('POST', apiBase() + `modules/${encodeURIComponent(modImportTarget)}/import`);
-  x.setRequestHeader('X-Homedroid-Request', '1');
+  x.setRequestHeader('X-PhoneServer-Request', '1');
   x.onload = () => {
     let err = null; try { err = JSON.parse(x.responseText).error; } catch (e) {}
     if (x.status >= 400) toast(err || 'Import failed', true); else toast('Data imported');
@@ -10858,7 +10858,7 @@ $('#apkPick').onchange = e => {
   if (!file) return;
   const x = new XMLHttpRequest();
   x.open('POST', apiBase() + 'update/upload');
-  x.setRequestHeader('X-Homedroid-Request', '1');
+  x.setRequestHeader('X-PhoneServer-Request', '1');
   x.upload.onprogress = ev => setHTML($('#updateBox'), `<div class="hint">Uploading ${esc(file.name)}: ${bytes(ev.loaded)} of ${bytes(ev.total)}</div><div class="meter"><i style="width:${Math.max(2, 100 * ev.loaded / ev.total)}%"></i></div>`);
   x.onload = () => {
     let err = null; try { err = JSON.parse(x.responseText).error; } catch (e) {}
