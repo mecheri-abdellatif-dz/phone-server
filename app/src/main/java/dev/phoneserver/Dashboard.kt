@@ -296,7 +296,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             r.method == "POST" && seg == listOf("modules", "update-all") -> updateAllModules(r)
             r.method == "GET" && seg.size == 3 && seg[0] == "modules" && seg[2] == "export" -> exportApp(seg[1], r, peer)
             r.method == "POST" && seg.size == 3 && seg[0] == "modules" && seg[2] == "import" -> importApp(seg[1], r)
-            r.method == "GET" && seg == listOf("backup") -> backup()
+            r.method == "GET" && seg == listOf("backup") -> backup(r)
             r.method == "POST" && seg == listOf("backup", "prepare") ->
                 BackupJob.start(ctx, apps, cfg, alpine, paths)?.let { Response.error(409, it) } ?: Response.json(BackupJob.status())
             r.method == "GET" && seg == listOf("backup", "status") -> Response.json(BackupJob.status())
@@ -1126,9 +1126,12 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     }
 
     /** Streams one archive: every installed app's data, the Tailscale state, the app prefs and a manifest. */
-    private fun backup(): Response {
-        val roots = Backup.roots(apps, cfg, alpine, paths)
-        val manifest = Backup.manifest(apps, cfg)
+    private fun backup(r: Request): Response {
+        // ?include=settings,modules,media,databases picks what goes in; absent means everything.
+        val include = r.query["include"]?.split(',')?.map { it.trim() }?.filter { it in BackupCore.ALL }?.toSet()
+            ?.takeIf { it.isNotEmpty() } ?: BackupCore.ALL
+        val roots = Backup.roots(apps, cfg, alpine, paths, include)
+        val manifest = Backup.manifest(apps, cfg, include)
         return Response(200, ByteArray(0), "application/octet-stream", stream = { AppArchive.write(roots, it, manifest) })
     }
 

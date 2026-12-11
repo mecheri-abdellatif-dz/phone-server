@@ -847,5 +847,40 @@
         "shadowsocks-rust"
       ]
     }
+  },
+  {
+    "id": "postgres",
+    "category": "dev",
+    "edition": "full",
+    "name": "PostgreSQL",
+    "description": "A PostgreSQL database server for apps that want one, with a generated superuser password and a data folder you can back up. Runs as the unprivileged postgres user so initdb accepts it under proot.",
+    "i18n": {
+      "ar": {
+        "description": "خادم PostgreSQL للتطبيقات التي تحتاجه، بكلمة مرور مُولَّدة ومجلد بيانات قابل للنسخ الاحتياطي. يعمل بمستخدم postgres غير الجذر حتى يقبله initdb داخل proot."
+      }
+    },
+    "port": 5432,
+    "size": "≈ 70 MB",
+    "openable": false,
+    "connection": {
+      "username": "postgres",
+      "passwordFile": "/var/lib/postgres/.initial-password"
+    },
+    "install": "apk add --no-cache postgresql16 su-exec\numask 077\ndata=/var/lib/postgres\nmkdir -p \"$data\"\nchown -R postgres:postgres \"$data\" 2>/dev/null || true\nif [ ! -s \"$data/PG_VERSION\" ]; then\n  pw=$(tr -dc A-Za-z0-9 < /dev/urandom | head -c 16)\n  printf '%s' \"$pw\" > \"$data/.initial-password\"\n  printf '%s\\n' \"$pw\" > /tmp/pgpw\n  su-exec postgres initdb -D \"$data\" -U postgres --pwfile=/tmp/pgpw --auth-host=scram-sha-256 --auth-local=trust || { echo \"initdb failed (root check or permissions)\"; rm -f /tmp/pgpw; exit 1; }\n  rm -f /tmp/pgpw\n  printf \"listen_addresses = '127.0.0.1'\\nport = 5432\\n\" >> \"$data/postgresql.conf\"\nfi",
+    "uninstall": "apk del postgresql16 su-exec",
+    "data": [
+      "/var/lib/postgres"
+    ],
+    "run": [
+      "/bin/sh",
+      "-lc",
+      "exec su-exec postgres postgres -D /var/lib/postgres"
+    ],
+    "update": {
+      "kind": "apk",
+      "packages": [
+        "postgresql16"
+      ]
+    }
   }
 ]
