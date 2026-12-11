@@ -8,7 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <script data-theme-init>/* Paint the saved theme before first render; the Appearance script applies everything else. */
 try {
-  const d = document.documentElement; let p = {}; try { p = JSON.parse(localStorage.getItem('hd.prefs')) || {}; } catch (e) {}
+  const d = document.documentElement; let p = {}; try { p = JSON.parse(localStorage.getItem('ps.prefs') || localStorage.getItem('hd.prefs')) || {}; } catch (e) {}
   const t = p.theme && typeof p.theme === 'object' ? p.theme : {}, legacy = localStorage.getItem('theme'), dark = matchMedia('(prefers-color-scheme: dark)').matches;
   let skin = t.mode === 'fixed' ? t.skin : dark ? t.dark : t.light;
   if (!p.v && (legacy === 'dark' || legacy === 'light')) skin = 'homedroid-' + legacy;
@@ -2978,7 +2978,7 @@ function updateBreadcrumbs() {
 function renderRecentPages() {
   const container = $('#recentPages');
   if (!container) return;
-  const recent = JSON.parse(localStorage.getItem('hd.recentPages') || '[]');
+  const recent = JSON.parse(localStorage.getItem('ps.recentPages') || localStorage.getItem('hd.recentPages') || '[]');
   if (!recent.length) { container.innerHTML = ''; return; }
   container.innerHTML = recent.map(t => {
     const link = $(`.nav [data-tab="${t}"]`);
@@ -3034,10 +3034,10 @@ function route() {
   syncMobileBar();
   // Track recent pages (max 5, skip overview)
   if (tab !== 'overview') {
-    const recent = JSON.parse(localStorage.getItem('hd.recentPages') || '[]').filter(t => t !== tab);
+    const recent = JSON.parse(localStorage.getItem('ps.recentPages') || localStorage.getItem('hd.recentPages') || '[]').filter(t => t !== tab);
     recent.unshift(tab);
     if (recent.length > 5) recent.pop();
-    localStorage.setItem('hd.recentPages', JSON.stringify(recent));
+    localStorage.setItem('ps.recentPages', JSON.stringify(recent));
     renderRecentPages();
   }
   if (tab === 'files') { files.root = rest[0] || files.root; files.path = rest.slice(1).join('/'); }
@@ -6262,10 +6262,17 @@ document.addEventListener('click', e => {
 // ---- Appearance ------------------------------------------------------------------------
 // Applies the saved preferences (theme, layout, fonts, navigation, OLED care) to the page and keeps
 // them on the phone: cached in localStorage for instant paint, saved with PUT /api/ui/prefs.
-const PREFS_KEY = 'hd.prefs';
+const PREFS_KEY = 'ps.prefs';
 const rootEl = document.documentElement;
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
-function cachedPrefs() { let raw = null; try { raw = JSON.parse(stored(PREFS_KEY)); } catch (e) {} return migratePrefs(raw, stored('theme')); }
+function cachedPrefs() {
+  let raw = null;
+  try { raw = JSON.parse(stored(PREFS_KEY) || stored('hd.prefs')); } catch (e) {}
+  const p = migratePrefs(raw, stored('theme'));
+  // Move the old 'hd.prefs' cache to the new key once, so a saved look survives the rename.
+  if (stored(PREFS_KEY) == null) { try { store(PREFS_KEY, JSON.stringify(p)); } catch (e) {} }
+  return p;
+}
 let prefs = cachedPrefs();
 let prefsRemote = null, prefsTimer = 0, prefsWarned = false; // prefsRemote: null = not asked yet, false = older phone (cache only)
 const dashTitle = () => prefs.nav.title || 'Phone Server';

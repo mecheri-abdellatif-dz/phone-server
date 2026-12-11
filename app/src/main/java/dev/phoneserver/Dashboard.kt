@@ -327,6 +327,18 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             r.method == "POST" && seg == listOf("power", "usage") -> Response.json(JSONObject().put("ok", true).put("message", Power.askUsageAccess(ctx)))
             r.method == "POST" && seg == listOf("power", "app") ->
                 r.json().let { b -> Power.act(ctx, b.optString("package"), b.optString("action"))?.let { Response.error(409, it) } ?: Response.ok() }
+            r.method == "GET" && seg == listOf("databases", "presets") -> {
+                val list = org.json.JSONArray()
+                for (app in apps.installed()) {
+                    val connection = app.connection ?: continue
+                    val password = connection.password(alpine.root) ?: continue
+                    val preset = DatabasePresetCore.preset(app.id, app.name, app.port, password) ?: continue
+                    list.put(JSONObject().put("id", app.id).put("name", app.name).put("port", app.port)
+                        .put("host", preset.host).put("user", preset.user).put("password", preset.password)
+                        .put("database", preset.database).put("dsn", preset.dsn))
+                }
+                Response.json(JSONObject().put("presets", list), headers = mapOf("Cache-Control" to "no-store"))
+            }
             r.method == "GET" && seg == listOf("phone", "admin") ->
                 Response.json(PhoneAdmin.status(ctx).put("uninstallLock", cfg.uninstallLock))
             r.method == "GET" && seg == listOf("developer", "folder") -> Response.json(JSONObject()

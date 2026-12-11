@@ -1508,7 +1508,7 @@
     document.documentElement.lang = lang;
     document.documentElement.dir = dir();
     // Store for next load
-    try { localStorage.setItem('hd.lang', lang); } catch {}
+    try { localStorage.setItem('ps.lang', lang); } catch {}
     // Dispatch event for dynamic content
     document.dispatchEvent(new CustomEvent('langchange', {detail: {lang, dir: dir()}}));
   }
@@ -1516,7 +1516,7 @@
   // Initialize from storage or browser
   function init() {
     let lang = 'en';
-    try { lang = localStorage.getItem('hd.lang') || navigator.language || 'en'; } catch {}
+    try { lang = localStorage.getItem('ps.lang') || localStorage.getItem('hd.lang') || navigator.language || 'en'; } catch {}
     // Normalize to available catalog
     const base = lang.split('-')[0];
     if (catalogs[lang]) applyLanguage(lang);

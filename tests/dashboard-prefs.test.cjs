@@ -220,14 +220,14 @@ function syncSetup({getStatus = 200, remote = {}, putStatus = 200} = {}) {
     },
     setTimeout: fn => timers.push(fn) && timers.length, clearTimeout() {}, store: (k, v) => { cache[k] = v; }, stored: k => cache[k] ?? null, authed: true,
     matchMedia: () => ({matches: false}), showLogin() { calls.login++; }, applyAppearance() { calls.apply++; }, renderDash() {}, drawCustomize() {}, $: () => ({open: false}), toast() {}, syncWakeLock() {}, document: {documentElement: {}, addEventListener() {}}});
-  vm.runInContext(layout + script.slice(script.indexOf("const PREFS_KEY = 'hd.prefs';"), script.indexOf('// ---- Applying the look')), context);
+  vm.runInContext(layout + script.slice(script.indexOf("const PREFS_KEY = 'ps.prefs';"), script.indexOf('// ---- Applying the look')), context);
   return {context, requests, timers, cache, calls, run: s => vm.runInContext(s, context)};
 }
 test('changes are saved with PUT, the request header and a debounce, and cached for the next load', async () => {
   const t = syncSetup();
   t.run("setPref('layout.shell', 'rail'); setPref('theme.radius', 'pill');");
   assert.equal(t.requests.length, 0); assert.equal(t.timers.length, 2); // one pending timer per change, only the last one runs
-  assert.equal(JSON.parse(t.cache['hd.prefs']).layout.shell, 'rail');
+  assert.equal(JSON.parse(t.cache['ps.prefs']).layout.shell, 'rail');
   await t.timers.at(-1)();
   assert.equal(t.requests.length, 1);
   const r = t.requests[0];
@@ -239,7 +239,7 @@ test('an older phone without the endpoint keeps working from the cache and is no
   const t = syncSetup({getStatus: 404, putStatus: 404});
   await t.run('syncPrefs()'); assert.equal(t.run('prefsRemote'), false);
   t.run("setPref('layout.shell', 'split')"); assert.equal(t.timers.length, 0); assert.equal(t.requests.length, 1);
-  assert.equal(JSON.parse(t.cache['hd.prefs']).layout.shell, 'split');
+  assert.equal(JSON.parse(t.cache['ps.prefs']).layout.shell, 'split');
 });
 test('after login newer prefs from the phone are adopted; older ones are replaced by ours', async () => {
   const newer = {v: 1, updated: 9e12, layout: {shell: 'topbar'}, theme: {mode: 'fixed', skin: 'forest'}};
