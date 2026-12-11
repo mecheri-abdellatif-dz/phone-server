@@ -3,6 +3,22 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.25
+
+- **AI keys are `PS-…`** (`Ai.newKey()`); the repeater SSID prefix is `DIRECT-ps-…` and the
+  Website's saved-stars key is `ps-stars`.
+- **An external AI service can name its model.** The Connect form has a **Model** field for
+  OpenAI-compatible services, so a server whose `/models` endpoint does not answer is still saved
+  and its model is selectable (OmniRoute, Ollama, a gateway).
+- **The AI chat buttons render again** (New chat / Delete had shown raw `${icon(…)}`).
+- **Uninstall protection** (Phone control → Device administrator): keep the administrator on and
+  require the dashboard password to turn it off; a device owner also blocks the uninstall.
+- **AdGuard** logs the API's exact error on a refused client/rewrite and sends `ids` as a JSON
+  array — fixes the silent HTTP 400 that left the query log showing only `127.a.b.c`.
+- **OpenCode** pins its `XDG_*` directories under `/var/lib/opencode` (restarts keep its state) and
+  sets `OPENCODE_SERVER_PASSWORD`.
+- **ntfy** installs: `--config` is a root flag, so the admin account is created.
+
 ## 1.0.24
 
 - **Phone control centre.** One page: the capability matrix (Shizuku / Device Owner / system deep

@@ -17,7 +17,7 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
-## 1.0.24 — 11 December 2026
+## 1.0.25 — 11 December 2026
 
 ### OpenCode loses all its data when the module is restarted
 - **Report:** «all data are removed from opencode when i restart it !!!!».
