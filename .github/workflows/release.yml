@@ -32,6 +32,8 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: stable
+          # Take the newest patch: stdlib advisories (net/http) are fixed in a Go patch release.
+          check-latest: true
 
       - name: Install NDK
         run: |

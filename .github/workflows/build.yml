@@ -55,6 +55,7 @@ jobs:
         id: go
         with:
           go-version: stable
+          check-latest: true
           cache: false
 
       # The built daemons, proot and ffmpeg depend only on native/, the NDK and the Go version:
