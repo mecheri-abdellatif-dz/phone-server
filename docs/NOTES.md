@@ -17,6 +17,14 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.22 — 11 December 2026
+
+### AdGuard Home showed IP addresses instead of device names
+- **Report:** «نفس الخلل بالنسبة ل Adguard home لا يتم عرض أسماء الأجهزة وإنما عناوينها، يمكنك التحقق».
+- **Cause:** verified on the phone: the AdGuard query log showed `127.78.145.66` — the per-device loopback address is correct — but `GET /control/clients` returned `clients: null`, so no client had a name. `AdGuardClients.sync` built its peer list with `Tailscale.peerAddresses()`, which returned nothing when it ran on the server's scheduler, so the sync returned before registering anything and failed silently; nothing was logged.
+- **Fix:** `Tailscale.status()` now also returns the peer list (`peersListed`), and `AdGuardClients.sync` reads it from that same `/localapi/v0/status` call the dashboard already uses, with `peerAddresses()` kept as a fallback. Both the client and the rewrite passes write a line to the dashboard job log (`AdGuard names: …`), so the result is visible, and the rewrite dedupe now compares the domain **and** the answer, so a repeat run can no longer duplicate a name (duplicates had accumulated).
+- **Status:** Fixed — needs device check: install 1.0.22 and confirm the AdGuard query log shows device names within a minute of the sync, and that the job log line appears.
+
 ## 1.0.21 — 10 December 2026
 
 ### AdGuard Home showed IP addresses instead of device and service names

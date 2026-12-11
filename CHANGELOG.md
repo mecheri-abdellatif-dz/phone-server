@@ -3,6 +3,13 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.22
+
+- **AdGuard Home now names the devices that query it.** The client sync reads the Tailscale peer
+  list through the same `/localapi/v0/status` call the dashboard uses, so every Tailscale device is
+  registered as a named AdGuard client (and saved LAN names too), repeated runs no longer duplicate
+  a rewrite, and both passes log their result to the job log.
+
 ## 1.0.21
 
 - **The control panel opens without a password on the phone itself.** A genuine loopback

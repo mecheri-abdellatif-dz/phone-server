@@ -22,17 +22,30 @@ object AdGuardClients {
         val password = File(paths.root, "alpine/var/lib/adguardhome/.initial-password")
             .takeIf { it.isFile }?.readText()?.trim().orEmpty()
         if (password.isEmpty()) return
-        val peers = if (cfg.tailscaleEnabled) runCatching { Tailscale(paths, cfg).peerAddresses() }.getOrDefault(emptyList())
-            else emptyList()
-        if (peers.isEmpty() && lanNames.isEmpty()) return
+        // /localapi/v0/status is the call the dashboard itself uses, so read the peer list from it
+        // first and fall back to peerAddresses(): a change in one path can no longer silence naming.
+        val tailscale = Tailscale(paths, cfg)
+        val peers = if (!cfg.tailscaleEnabled) emptyList() else runCatching {
+            val fromStatus = tailscale.status().optJSONArray("peersListed")?.let { a ->
+                (0 until a.length()).mapNotNull { i ->
+                    a.optJSONObject(i)?.let { o -> o.optString("name") to o.optString("ip") }
+                }
+            }.orEmpty()
+            if (fromStatus.isNotEmpty()) fromStatus else tailscale.peerAddresses()
+        }.getOrDefault(emptyList())
+        if (peers.isEmpty() && lanNames.isEmpty()) {
+            Jobs.line("AdGuard names: no tailnet devices or saved LAN names to register yet")
+            return
+        }
         val auth = "Basic " + Base64.getEncoder().encodeToString("admin:$password".toByteArray())
         val known = existingIds(auth)
         val knownDomains = existingRewrites(auth)
+        var added = 0
         for ((name, ip) in peers) {
             val synthetic = AdGuardClientsCore.synthetic(ip) ?: continue
             if (synthetic !in known) {
                 val body = JSONObject().put("name", name).put("ids", listOf(synthetic)).toString()
-                runCatching { post("/control/clients/add", auth, body) }
+                runCatching { post("/control/clients/add", auth, body) }.onSuccess { added++ }
             }
         }
         // Tailnet and LAN devices both get <name>.home.arpa when that name is still free.
@@ -42,6 +55,7 @@ object AdGuardClients {
             val body = JSONObject().put("domain", domain).put("answer", ip).put("enabled", true).toString()
             runCatching { post("/control/rewrite/add", auth, body) }
         }
+        Jobs.line("AdGuard names: $added device name(s) registered, ${peers.size} tailnet device(s), ${lanNames.size} LAN name(s)")
     }
 
     /**
@@ -55,17 +69,29 @@ object AdGuardClients {
             .takeIf { it.isFile }?.readText()?.trim().orEmpty()
         if (password.isEmpty()) return 0
         val auth = "Basic " + Base64.getEncoder().encodeToString("admin:$password".toByteArray())
-        val known = existingRewrites(auth)
+        val have = existingRewritePairs(auth)
         var added = 0
         for ((domain, answers) in services) {
             for (ip in answers.map { it.trim() }.filter { it.isNotEmpty() }.distinct()) {
-                if (known[domain] == ip) continue
+                if ("$domain\u0000$ip" in have) continue
                 val body = JSONObject().put("domain", domain).put("answer", ip).put("enabled", true).toString()
                 runCatching { post("/control/rewrite/add", auth, body) }.onSuccess { added++ }
             }
         }
+        if (added > 0) Jobs.line("AdGuard names published: $added rewrite(s)")
         return added
     }
+
+    /** Every (domain, answer) rewrite already in AdGuard, so a repeat run does not duplicate one. */
+    private fun existingRewritePairs(auth: String): Set<String> = runCatching {
+        val text = get("/control/rewrite/list", auth) ?: return emptySet()
+        val arr = JSONArray(text)
+        (0 until arr.length()).mapNotNull { i ->
+            val o = arr.optJSONObject(i) ?: return@mapNotNull null
+            val domain = o.optString("domain").takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            "$domain\u0000${o.optString("answer")}"
+        }.toSet()
+    }.getOrDefault(emptySet())
 
     /** Domains already in AdGuard's DNS rewrites, with their answers, so we don't re-add or hijack one. */
     private fun existingRewrites(auth: String): Map<String, String> = runCatching {
