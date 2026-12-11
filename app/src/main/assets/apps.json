@@ -864,9 +864,9 @@
     "openable": false,
     "connection": {
       "username": "postgres",
-      "passwordFile": "/var/lib/postgres/.initial-password"
+      "passwordFile": "/var/lib/postgres/password"
     },
-    "install": "apk add --no-cache postgresql16 su-exec\numask 077\ndata=/var/lib/postgres\nmkdir -p \"$data\"\nchown -R postgres:postgres \"$data\" 2>/dev/null || true\nif [ ! -s \"$data/PG_VERSION\" ]; then\n  pw=$(tr -dc A-Za-z0-9 < /dev/urandom | head -c 16)\n  printf '%s' \"$pw\" > \"$data/.initial-password\"\n  printf '%s\\n' \"$pw\" > /tmp/pgpw\n  su-exec postgres initdb -D \"$data\" -U postgres --pwfile=/tmp/pgpw --auth-host=scram-sha-256 --auth-local=trust || { echo \"initdb failed (root check or permissions)\"; rm -f /tmp/pgpw; exit 1; }\n  rm -f /tmp/pgpw\n  printf \"listen_addresses = '127.0.0.1'\\nport = 5432\\n\" >> \"$data/postgresql.conf\"\nfi",
+    "install": "apk add --no-cache postgresql16 su-exec\numask 077\nbase=/var/lib/postgres\nmkdir -p \"$base/data\"\nchown -R postgres:postgres \"$base\" 2>/dev/null || true\nif [ ! -s \"$base/data/PG_VERSION\" ]; then\n  pw=$(tr -dc A-Za-z0-9 < /dev/urandom | head -c 16)\n  printf '%s' \"$pw\" > \"$base/password\"\n  printf '%s\\n' \"$pw\" > /tmp/pgpw\n  su-exec postgres initdb -D \"$base/data\" -U postgres --pwfile=/tmp/pgpw --auth-host=scram-sha-256 --auth-local=trust || { echo \"initdb failed\"; rm -f /tmp/pgpw; exit 1; }\n  rm -f /tmp/pgpw\n  printf \"listen_addresses = '127.0.0.1'\\nport = 5432\\n\" >> \"$base/data/postgresql.conf\"\nfi",
     "uninstall": "apk del postgresql16 su-exec",
     "data": [
       "/var/lib/postgres"
@@ -874,7 +874,7 @@
     "run": [
       "/bin/sh",
       "-lc",
-      "exec su-exec postgres postgres -D /var/lib/postgres"
+      "exec su-exec postgres postgres -D /var/lib/postgres/data"
     ],
     "update": {
       "kind": "apk",

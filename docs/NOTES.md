@@ -17,6 +17,14 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.28 — 11 December 2026
+
+### PostgreSQL's install failed: initdb needs an empty data folder
+- **Report:** «error install postgresql».
+- **Cause:** the install wrote `.initial-password` into `/var/lib/postgres` and then ran `initdb -D /var/lib/postgres`; `initdb` refuses a non-empty directory (`directory "/var/lib/postgres" exists but is not empty … perhaps due to it being a mount point`). `su-exec postgres` itself worked, so the root check was not the blocker.
+- **Fix:** the password lives in `/var/lib/postgres/password` and the cluster is initialised in `/var/lib/postgres/data`; the run uses `-D /var/lib/postgres/data` and Connection details reads the new path.
+- **Status:** Fixed — needs device check: install PostgreSQL and confirm `initdb` finishes and the server listens on 5432.
+
 ## 1.0.27 — 11 December 2026
 
 ### The local AI ran as two daemons and kept restarting

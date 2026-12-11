@@ -3,6 +3,12 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.28
+
+- **PostgreSQL installs**: `initdb` needs an empty data folder, so the password moved to
+  `/var/lib/postgres/password` and the cluster is initialised in `/var/lib/postgres/data`.
+- Includes 1.0.27: one `ai-llama` daemon, phone control without Shizuku, and the shaped backup.
+
 ## 1.0.27
 
 - **One `ai-llama` daemon.** `Services.enabled` added the AI spec twice, so two daemons fought over
