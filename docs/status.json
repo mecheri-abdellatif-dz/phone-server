@@ -1,12 +1,12 @@
 {
-  "version": "1.0.34",
+  "version": "1.0.35",
   "branch": "my-main",
-  "generatedAt": "2026-12-11T21:05:49.767Z",
+  "generatedAt": "2026-12-11T21:15:42.316Z",
   "resume": "Read docs/HANDOFF.md for the narrative, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "roadmapOpen": 7,
     "roadmapPartial": 30,
-    "notesNeedingCheck": 45
+    "notesNeedingCheck": 47
   },
   "roadmap": [
     {
@@ -196,6 +196,16 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.35 — 11 December 2026",
+      "title": "ntfy still would not install: its auth file only exists after a first start",
+      "status": "Fixed — needs device check: install ntfy and open Connection details."
+    },
+    {
+      "release": "1.0.34 — 11 December 2026",
+      "title": "An installed module could be \"not running\" for ever, and its log was unreachable",
+      "status": "Fixed — needs device check: start a switched-off module from Modules."
+    },
     {
       "release": "1.0.34 — 11 December 2026",
       "title": "More `homedroid` names: the MCP token, the cookie, the theme and the network",
@@ -422,5 +432,5 @@
       "status": "Fixed — needs device check: the policy and the JVM tests pass, but the 24-hour"
     }
   ],
-  "latestRelease": "v1.0.34.md"
+  "latestRelease": "v1.0.35.md"
 }

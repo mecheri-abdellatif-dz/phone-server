@@ -3,6 +3,12 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.35
+
+- **ntfy install**: starts the server briefly to create `auth.db`, then adds the admin.
+- **Disabled modules**: a start re-enables them; installs enable the module; logs are readable from
+  disk when the module is stopped. MariaDB verified running on the phone with 1.0.33.
+
 ## 1.0.34
 
 - **Branding sweep**: MCP tokens `ps_…` (old `hdm_` migrated), `ps_session` cookie (old accepted),

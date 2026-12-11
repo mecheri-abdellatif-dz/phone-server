@@ -17,6 +17,20 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.35 — 11 December 2026
+
+### ntfy still would not install: its auth file only exists after a first start
+- **Report:** «عديد الموديلز لم تنجح في التثبيت راجع اللوج و صلح الاخطاء» — after 1.0.33 the phone's log said `auth-file does not exist; please start the server at least once to create it` / `Could not create the ntfy admin`.
+- **Cause:** `ntfy user add` needs the auth database, and ntfy only creates it when the server starts; the install created the admin before the server had ever run.
+- **Fix:** the install starts `ntfy serve` for up to 20 s, waits for `auth.db`, stops it, then adds the admin with `NTFY_AUTH_FILE` and the generated password.
+- **Status:** Fixed — needs device check: install ntfy and open Connection details.
+
+### An installed module could be "not running" for ever, and its log was unreachable
+- **Report:** found while verifying MariaDB on the phone: `POST /api/services/mariadb/start` answered `mariadb is not running`, because the module was switched off (safe mode / a failover) and a start only worked on a daemon that already existed.
+- **Cause:** `startService` and `logs` required a supervisor daemon; a disabled module has none.
+- **Fix:** a start on an installed-but-disabled module re-enables it and restarts the server (answering `{enabled:true}`), installing a module now always enables it, and `GET /api/services/<name>/logs` falls back to the last log file on disk so a stopped module can still be diagnosed.
+- **Status:** Fixed — needs device check: start a switched-off module from Modules.
+
 ## 1.0.34 — 11 December 2026
 
 ### More `homedroid` names: the MCP token, the cookie, the theme and the network

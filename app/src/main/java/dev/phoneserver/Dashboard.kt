@@ -935,8 +935,16 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
 
     private fun logs(name: String): Response {
         if (name == "solver") return Response.json(JSONObject().put("name", name).put("lines", jsonArray(solver.log.tail(200))))
-        val d = daemon(name) ?: return Response.error(404, "$name is not running")
-        return Response.json(JSONObject().put("name", name).put("lines", jsonArray(d.log.tail(200).map(SensitiveDataCore::redactLog))))
+        val d = daemon(name)
+        if (d != null)
+            return Response.json(JSONObject().put("name", name).put("lines", jsonArray(d.log.tail(200).map(SensitiveDataCore::redactLog))))
+        // A stopped or switched-off module still has its last log on disk; reading it is what lets
+        // the cause be found ("is not running" alone says nothing).
+        val file = java.io.File(paths.logs, "$name.log")
+        val lines = runCatching { file.takeIf { it.isFile }?.readLines()?.takeLast(200) }.getOrNull()
+        return if (lines != null)
+            Response.json(JSONObject().put("name", name).put("lines", jsonArray(lines.map(SensitiveDataCore::redactLog))))
+        else Response.error(404, "$name is not running")
     }
 
     // --- actions ------------------------------------------------------------------------
@@ -952,8 +960,19 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
 
     /** Starts a service the user had stopped; keeps it across server restarts. */
     private fun startService(name: String): Response {
-        val d = daemon(name) ?: return Response.error(404, "$name is not running")
         cfg.servicesStopped = cfg.servicesStopped - name
+        val d = daemon(name)
+        if (d == null) {
+            // Installed but switched off (by the user, safe mode, or an HA failover): a "start" here
+            // must bring it back instead of answering "is not running" for ever.
+            val app = apps.catalog.firstOrNull { it.id == name }
+                ?: apps.catalog.firstOrNull { name in it.serviceNames }
+                ?: return Response.error(404, "no module $name")
+            if (!apps.isInstalled(app)) return Response.error(409, "${app.name} isn't installed")
+            cfg.setDisabled(app.id, false)
+            ServerService.restart(ctx)
+            return Response.json(JSONObject().put("ok", true).put("enabled", true))
+        }
         d.startNow()
         if (name == "adguard") republishNames()
         return Response.ok()
@@ -1075,7 +1094,11 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         val app = apps.catalog.firstOrNull { it.id == id } ?: return Response.error(404, "no module $id")
         if (Jobs.running && action in setOf("install", "update", "remove", "clear")) return Response.error(409, "another install is running")
         when (action) {
-            "install" -> ServerService.install(ctx, app)
+            "install" -> {
+                cfg.setDisabled(app.id, false)
+                cfg.servicesStopped = cfg.servicesStopped - app.id
+                ServerService.install(ctx, app)
+            }
             "update" -> {
                 if (!apps.isInstalled(app)) return Response.error(409, "${app.name} isn't installed")
                 ServerService.update(ctx, app)
