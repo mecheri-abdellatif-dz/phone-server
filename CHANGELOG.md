@@ -3,6 +3,16 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.27
+
+- **One `ai-llama` daemon.** `Services.enabled` added the AI spec twice, so two daemons fought over
+  port 8091 and one looped; it is added once now, so the local model starts cleanly.
+- **Phone control without Shizuku.** Volume (AudioManager), DND (notification-policy access),
+  brightness/rotation/timeout ("Modify system settings") and the network/hotspot/Bluetooth/airplane/
+  location panels now work in plain mode, and the capability matrix marks them available.
+- **Shaped backup.** Checkboxes for settings, module data, media and database dumps; a restore
+  refuses an invalid file and snapshots the settings first (`pre-restore.psbackup`).
+
 ## 1.0.26
 
 - **MariaDB and PostgreSQL modules** with generated passwords and **Connection details**; a
