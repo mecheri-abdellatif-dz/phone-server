@@ -1,12 +1,12 @@
 {
-  "version": "1.0.35",
+  "version": "1.0.36",
   "branch": "my-main",
-  "generatedAt": "2026-12-11T21:15:42.316Z",
+  "generatedAt": "2026-12-11T21:33:27.741Z",
   "resume": "Read docs/HANDOFF.md for the narrative, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "roadmapOpen": 7,
     "roadmapPartial": 30,
-    "notesNeedingCheck": 47
+    "notesNeedingCheck": 48
   },
   "roadmap": [
     {
@@ -196,6 +196,11 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.35 — 11 December 2026",
+      "title": "Running services and modules were not at the top",
+      "status": "Fixed — needs device check: open Modules and Overview on the phone; the native Apps list still groups by category (next step)."
+    },
     {
       "release": "1.0.35 — 11 December 2026",
       "title": "ntfy still would not install: its auth file only exists after a first start",
@@ -432,5 +437,5 @@
       "status": "Fixed — needs device check: the policy and the JVM tests pass, but the 24-hour"
     }
   ],
-  "latestRelease": "v1.0.35.md"
+  "latestRelease": "v1.0.36.md"
 }

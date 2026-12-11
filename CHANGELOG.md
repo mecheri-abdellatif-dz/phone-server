@@ -3,6 +3,12 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.36
+
+- **Status order**: running → starting → failing → stopped → not installed for services and modules
+  (`StateOrderCore`), applied to the API, the Overview services list and the Modules page, with a
+  **Sort: Status / Name / Category** selector.
+
 ## 1.0.35
 
 - **ntfy install**: starts the server briefly to create `auth.db`, then adds the admin.

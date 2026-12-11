@@ -17,6 +17,14 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.36 — 11 December 2026
+
+### Running services and modules were not at the top
+- **Report:** «اريد اضافة ترتيب حسب الحالة حتى يظهر services أو المودل المشغل في الاعلى».
+- **Cause:** `GET /api/services` returned daemons in definition order, the Overview services list rendered that order as-is, and the Modules page only grouped installed apps when nothing was filtered — core modules and filtered lists stayed alphabetical.
+- **Fix:** one order in `StateOrderCore.kt` (running → starting → backoff/error → stopped → not installed, then name) applied to `/api/services`, `/api/modules` and the Overview services list; the Modules page groups **Running → Needs attention → Updates → Stopped** and has **Sort: Status (running first) / Name / Category** (localised EN/AR/PT). `StateOrderCoreTest` and `tests/module-sort.test.cjs` guard it; checked in the dashboard against the mock API (headings: Installed, Running, Needs attention, Updates, then categories).
+- **Status:** Fixed — needs device check: open Modules and Overview on the phone; the native Apps list still groups by category (next step).
+
 ## 1.0.35 — 11 December 2026
 
 ### ntfy still would not install: its auth file only exists after a first start

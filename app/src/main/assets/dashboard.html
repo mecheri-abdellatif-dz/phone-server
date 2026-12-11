@@ -1833,6 +1833,11 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
           <option value="ai">AI</option>
           <option value="other">Other apps</option>
         </select></label>
+        <label class="field" style="flex:0 1 10rem">Sort<select id="modSort" aria-label="Sort modules" data-i18n-aria="mod.sortLabel">
+          <option value="state" data-i18n="mod.sortState">Status (running first)</option>
+          <option value="name" data-i18n="mod.sortName">Name</option>
+          <option value="category" data-i18n="mod.sortCategory">Category</option>
+        </select></label>
       </div>
       <p id="modCategoryHint" class="hint" role="status"></p>
       <p id="modNoMatches" class="hint hidden" role="status"></p>
@@ -3244,6 +3249,22 @@ const CATEGORY_RANK = Object.fromEntries(MOD_CATEGORIES.map((c, i) => [c.id, i])
 // without editing this page. The map below only covers built-in modules and older phone builds.
 const modCategory = x => x.category || MOD_CATEGORY[x.id] || (x.kind === 'core' ? 'system' : 'other');
 const modCategoryTitle = id => (MOD_CATEGORIES.find(c => c.id === id) || MOD_CATEGORIES.at(-1)).title;
+// One order for the list: what runs first, then what is coming up, failing, stopped, and modules
+// that are not installed. Mirrors StateOrderCore on the server.
+const STATE_RANK = {running: 0, starting: 1, backoff: 2, error: 2, stopped: 3};
+const stateRank = x => x.installed === false ? 4 : x.enabled === false ? 3 : (STATE_RANK[x.state] ?? 3);
+const modCompare = (a, b) => {
+  const mode = $('#modSort')?.value || 'state';
+  const byName = modText(a, 'name').localeCompare(modText(b, 'name'), modLang(), {sensitivity: 'base'});
+  if (mode === 'name') return byName;
+  if (mode === 'category') {
+    return (CATEGORY_RANK[modCategory(a)] ?? 99) - (CATEGORY_RANK[modCategory(b)] ?? 99) || byName;
+  }
+  return (Number(!!b.installed) - Number(!!a.installed))
+    || stateRank(a) - stateRank(b)
+    || (CATEGORY_RANK[modCategory(a)] ?? 99) - (CATEGORY_RANK[modCategory(b)] ?? 99)
+    || byName;
+};
 
 const VIDEO_GUIDES = {tailscale: 'remote-access', tunnel: 'remote-access', adguard: 'adguard', mail: 'mail', stalwart: 'mail', prowlarr: 'media-automation', radarr: 'media-automation', sonarr: 'media-automation', seerr: 'media-automation', ai: 'ai', repeater: 'wifi-repeater', mcp: 'mcp', desktop: 'desktop'};
 const videoGuideLink = id => VIDEO_GUIDES[id] ? `<a class="btn ghost sm" href="https://mecheri-abdellatif-dz.github.io/phone-server/guides/${VIDEO_GUIDES[id]}/" target="_blank" rel="noopener">Video guide</a>` : '';
@@ -3575,27 +3596,27 @@ function drawModuleList() {
   for (const [selector, group] of [['#modCore', modules.core], ['#modApps', modules.apps]]) {
     const matches = group.filter(x => (!cat || modCategory(x) === cat)
         && [modText(x, 'name'), x.id].some(value => value.toLowerCase().includes(query)))
-      // Installed apps first: a module the user just installed must be easy to find again,
-      // and the apps "Update all" covers are the installed ones.
-      .sort((a, b) => (Number(!!b.installed) - Number(!!a.installed))
-        || (CATEGORY_RANK[modCategory(a)] ?? 99) - (CATEGORY_RANK[modCategory(b)] ?? 99)
-        || modText(a, 'name').localeCompare(modText(b, 'name'), modLang(), {sensitivity: 'base'}));
+      // Status first (running at the top, never-installed last); the selector can ask for name or
+      // category instead.
+      .sort(modCompare);
     // With no filter, show an Installed group first, then category headings for what is still
     // available, so new catalog entries land under their own group instead of disappearing
     // into one flat list.
     let html;
-    if (!cat && !query && selector === '#modApps' && matches.length > 1) {
+    if (!cat && !query && selector === '#modApps' && matches.length > 1
+      && ($('#modSort')?.value || 'state') === 'state') {
       const installed = matches.filter(x => x.installed);
       const available = matches.filter(x => !x.installed);
       const parts = [];
       if (installed.length) {
-        // One status order everywhere: what needs updating first, then what runs, then what is
-        // stopped. "Update all" and the per-card button therefore act on the same top group.
-        const pending = installed.filter(x => x.update?.status === 'outdated');
-        const running = installed.filter(x => x.update?.status !== 'outdated' && x.enabled && x.state === 'running');
-        const stopped = installed.filter(x => x.update?.status !== 'outdated' && !(x.enabled && x.state === 'running'));
+        // Running modules lead (the user asked for that), then anything needing attention, then
+        // updates and what is stopped. A module appears in exactly one group.
+        const attention = installed.filter(x => x.enabled && (x.state === 'backoff' || x.state === 'error'));
+        const pending = installed.filter(x => !attention.includes(x) && x.update?.status === 'outdated');
+        const running = installed.filter(x => !attention.includes(x) && x.update?.status !== 'outdated' && x.enabled && x.state === 'running');
+        const stopped = installed.filter(x => !attention.includes(x) && x.update?.status !== 'outdated' && !(x.enabled && x.state === 'running'));
         parts.push(`<div class="mod-cat-head"><b>${esc(tx('modules.installed', 'Installed'))}</b><span class="hint">${installed.length}</span></div>`);
-        for (const [title, list] of [[tx('mod.group.updates', 'Updates'), pending], [tx('mod.group.running', 'Running'), running], [tx('mod.group.stopped', 'Stopped'), stopped]]) {
+        for (const [title, list] of [[tx('mod.group.running', 'Running'), running], [tx('mod.group.attention', 'Needs attention'), attention], [tx('mod.group.updates', 'Updates'), pending], [tx('mod.group.stopped', 'Stopped'), stopped]]) {
           if (!list.length) continue;
           parts.push(`<div class="mod-cat-head sub"><b>${esc(title)}</b><span class="hint">${list.length}</span></div>`);
           parts.push(list.map(modCard).join(''));
@@ -6847,7 +6868,9 @@ function paintServices(el, d) {
     owner[svc] = {name: all.length > 1 ? `${x.name} · ${svc.slice(x.id.length + 1)}` : x.name, port: i === all.length - 1 && x.openable !== false ? x.port : 0}));
   deploys.forEach(x => owner['deploy-' + x.id] = {name: x.name, port: x.port});
   owner['ai-llama'] = {name: 'AI · model on this phone', port: 0};
-  setHTML($('#ovServices', el), services.map(v => {
+  setHTML($('#ovServices', el), [...services]
+    .sort((a, b) => (STATE_RANK[a.state] ?? 3) - (STATE_RANK[b.state] ?? 3) || a.name.localeCompare(b.name))
+    .map(v => {
     const o = owner[v.name] || {name: v.name, port: 0};
     return `<div class="item">
       <span class="dot ${esc(v.state)}" title="${esc(v.state)}"></span>
@@ -7726,6 +7749,7 @@ $('#modNoMatches').textContent = moduleSearchText.empty;
 INP.modSearch = drawModuleList;
 INP.openMoreDrawer = () => { setSidebar(true); };
 $('#modCategory').addEventListener('change', drawModuleList);
+$('#modSort').addEventListener('change', drawModuleList);
 document.addEventListener('change', e => { const t = e.target.closest?.('[data-change]'); if (t) CHG[t.dataset.change]?.(t, e); });
 document.addEventListener('input', e => { const t = e.target.closest?.('[data-input]'); if (t) INP[t.dataset.input]?.(t, e); });
 async function copyText(text, what = 'Copied') {

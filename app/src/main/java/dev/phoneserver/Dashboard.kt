@@ -808,9 +808,13 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
     }
 
     private fun servicesJson() = jsonArray(
-        ServerService.supervisor?.daemons.orEmpty().map { d ->
-            JSONObject().put("name", d.spec.name).put("state", d.state.name.lowercase()).put("restarts", d.restarts)
-        }
+        StateOrderCore.sort(
+            ServerService.supervisor?.daemons.orEmpty().map { d ->
+                JSONObject().put("name", d.spec.name).put("state", d.state.name.lowercase()).put("restarts", d.restarts)
+            },
+            state = { it.getString("state") },
+            name = { it.getString("name") },
+        )
     )
 
     private fun deploysJson() = jsonArray(deploys.all().map { it.toJson(daemon(it.service), deploys.state(it, alpine)) })
@@ -923,8 +927,21 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             val m = list.getJSONObject(i)
             resources[m.getString("id")]?.let { m.put("resources", it.json()) }
         }
-        return JSONObject().put("core", core).put("apps", catalog).put("job", job())
+        return JSONObject().put("core", sortedModules(core)).put("apps", sortedModules(catalog))
+            .put("job", job())
             .put("updateChecking", AppUpdates.checking)
+    }
+
+    /** Running first, then starting, failing, stopped and never-installed (StateOrderCore). */
+    private fun sortedModules(arr: JSONArray): JSONArray {
+        val list = (0 until arr.length()).map { arr.getJSONObject(it) }
+        return jsonArray(StateOrderCore.sort(
+            list,
+            state = { it.optString("state") },
+            name = { it.optString("name") },
+            installed = { it.optBoolean("installed", true) },
+            enabled = { it.optBoolean("enabled", true) },
+        ))
     }
 
     private fun job() = JSONObject()
