@@ -3,6 +3,27 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.24
+
+- **Phone control centre.** One page: the capability matrix (Shizuku / Device Owner / system deep
+  link) that explains every disabled action, device settings (Wi‑Fi, data, Bluetooth, hotspot,
+  brightness, rotation, volume, DND, timeout, lock), per‑app permissions, notifications, cache,
+  disable and uninstall, bulk actions and an enabled state per app — in three languages
+  (`PhoneControlCore.kt` + JVM tests + mock).
+- **Real HA replication engine and a stable endpoint.** `HaReplicationCore.kt`: a SHA‑256
+  content‑addressed chunk store (atomic writes, tamper rejection), AES‑256‑GCM at rest, v3 + legacy
+  manifests, a delta plan/apply with traversal guards, resumable snapshots, retention/pinning and a
+  battery‑aware policy; `HaEndpointCore.kt`: a `ha‑<app>.<cluster>.home.arpa` lease with a 30 s TTL;
+  mTLS `/cluster/ha/manifest|chunk` and an on‑demand follower pull. 33 JVM tests.
+- **A new mark.** The logo is a phone broadcasting a service (dark blue + emerald) across the
+  launcher icon, the notification icon, the favicon, the site and the README.
+- **ntfy installs.** `--config` is a root flag: the admin account is now created with
+  `ntfy --config … user add --role=admin`.
+- **OpenCode secured.** Its run command sets `OPENCODE_SERVER_PASSWORD` (it had set
+  `OPENCODE_PASSWORD`), so the server is no longer open to the network.
+- **AdGuard names after a reinstall.** Restarting AdGuard Home re-registers the named clients instead
+  of waiting for the periodic pass.
+
 ## 1.0.23
 
 - **AdGuard Home names, for real.** The client sync no longer reports success while AdGuard refuses

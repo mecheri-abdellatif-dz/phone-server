@@ -90,7 +90,7 @@ class AppsTest {
         assertEquals("/opt/opencode/version", opencode.update.file)
         assertEquals("opencode", opencode.connection?.username)
         assertTrue(opencode.install.contains("sha512"))
-        assertTrue(opencode.run.any { "OPENCODE_PASSWORD=$(cat /var/lib/opencode/password)" in it })
+        assertTrue(opencode.run.any { "OPENCODE_SERVER_PASSWORD=$(cat /var/lib/opencode/password)" in it })
         assertTrue(opencode.run.any { "/mnt/homedroid/projects" in it })
 
         val vw = byId.getValue("vaultwarden")

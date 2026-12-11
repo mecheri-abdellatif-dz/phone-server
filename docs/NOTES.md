@@ -17,6 +17,32 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.24 — 11 December 2026
+
+### The 'homedroid' name still shows in many places (AI keys say `hd-` not `ps-`)
+- **Report:** «كلمة homedroid ما زالت تظهر في العديد من الأماكن… مثلا api key الخاص بـ server ai يعتمد HD بدل PS… لا أريد أن يظهر الاسم مجدد في أي مكان في التحديث اللاحق».
+- **Cause:** the rename to Phone Server covered the visible product copy but left identifiers and a few strings: AI keys are minted `hd-…` (`Ai.newKey()`, the prefix users copy), plus `X-Homedroid-*` headers, `x-homedroid-task`, `hd.prefs`/`hd.lang` localStorage keys, `.homedroid/` paths and `_homedroid._tcp`. 83 files still mention the word.
+- **Fix:** planned for the **next update** (not 1.0.24): make keys `ps-…` first, then audit every user-visible string; internal identifiers are renamed with a read-fallback to the old name so saved settings, paired phones and MCP clients keep working. Tracked in `docs/ROADMAP.md`.
+- **Status:** Open — requested to be fixed in the following update.
+
+### The ntfy module's install failed: `--config` was passed after the subcommand
+- **Report:** «لم ينجح تثبيت ntfy»، «أضف الأمر إلى المهام اللاحقة لتصحيحه».
+- **Cause:** the phone's log showed `flag provided but not defined: -config` — the install ran `ntfy user add --config … --role=admin admin`, but ntfy accepts `--config` only as a root flag, so the admin account was never created and the install exited 1.
+- **Fix:** the install now runs `ntfy --config "$data/server.yml" user add --role=admin admin` with `NTFY_PASSWORD` set; the module keeps its `apk` update driver.
+- **Status:** Fixed — needs device check: install ntfy and open **Connection details**.
+
+### OpenCode ran without its password
+- **Report:** observed while verifying 1.0.23: OpenCode started but logged `opencode server listening on http://0.0.0.0:4096` with `Warning: OPENCODE_SERVER_PASSWORD is not set; server is unsecured`.
+- **Cause:** the run command set `OPENCODE_PASSWORD`, but OpenCode reads `OPENCODE_SERVER_PASSWORD`, so the generated password under **Connection details** never reached the server and anyone on the network could use it.
+- **Fix:** the OpenCode `run` command now passes `OPENCODE_SERVER_PASSWORD=$(cat /var/lib/opencode/password)`. After reinstalling on the phone the daemon runs (`state: running`).
+- **Status:** Fixed — needs device check (confirm the warning is gone after the next install/update).
+
+### AdGuard Home's named clients stayed empty after it was reinstalled
+- **Report:** «أيضاً في AdGuard Home لم تظهر أسماء الأجهزة، بقيت عناوين فقط».
+- **Cause:** AdGuard Home was removed and reinstalled from the dashboard, which deleted `/var/lib/adguardhome` (a new admin password, an empty config). The `<name>.home.arpa` rewrites republished fine (51 names), but the named **clients** list (`AdGuardClients.sync`) did not run again, and restarting the service did not trigger it: `republishNames()` was wired to `startService`, not to `restart`.
+- **Fix:** `restart("adguard")` now also calls `republishNames()`, so a restart after a reinstall registers the clients again instead of waiting for the periodic pass.
+- **Status:** Fixed — needs device check: restart AdGuard Home and confirm `/control/clients`.
+
 ## 1.0.23 — 11 December 2026
 
 ### Modules that create no account showed no login, and their install UI stayed English
@@ -24,24 +50,6 @@ the reports behind them and for anything that is not a feature.
 - **Cause:** the card only offered **Connection details** when a module declared a generated password, so modules whose first account is made in their own page (Memos, Immich, Home Assistant, Navidrome, Seerr, Gitea, Forgejo, Radicale, Jellyfin) had no button at all; and the memory/CPU notes lived in `assets/resources.json` in English only, while several card buttons, the storage labels and the Mosquitto text were literals, so Arabic still showed English.
 - **Fix:** `resources.json` now carries `ar` and `pt-BR` notes and CPU labels (`ModuleResources.i18n`, guarded by `ModuleResourcesTest` and `tests/resources.test.cjs`); the card renders them in the active language with an English fallback; the Mosquitto one-off is gone; every card button (Install/Open/Pause/Settings/Export/Import/Clear/Remove), the storage labels, the "inside the app" hint and the connection dialog come from the catalogue (EN/AR/PT-BR); and the modules that create their own first account show a **Connection details** button with that note (Gonic as `admin`/`admin`).
 - **Status:** Fixed — needs device check: open the Modules page in Arabic and open Memos's Connection details.
-
-### The ntfy module's install failed
-- **Report:** «لم ينجح تثبيت ntfy»، «أضف الأمر إلى المهام اللاحقة لتصحيحه».
-- **Cause:** not diagnosed yet — the install runs `apk add --no-cache ntfy` and then writes a config and a generated admin account; the phone's log for the failed install has not been read.
-- **Fix:** pending — read the install log on the phone, fix the cause (package availability, the generated account or the service start), then verify the install and its **Connection details**.
-- **Status:** Open — the maintainer asked to track it for a later fix.
-
-### OpenCode ran without its password
-- **Report:** observed while verifying 1.0.23: OpenCode started but logged `opencode server listening on http://0.0.0.0:4096` with `Warning: OPENCODE_SERVER_PASSWORD is not set; server is unsecured`.
-- **Cause:** the run command set `OPENCODE_PASSWORD`, but OpenCode reads `OPENCODE_SERVER_PASSWORD`, so the generated password under Connection details never reached the server and anyone on the network could use it.
-- **Fix:** the OpenCode `run` command now passes `OPENCODE_SERVER_PASSWORD=$(cat /var/lib/opencode/password)` (next release). Verified on the phone: after reinstalling 1.0.23 with `libstdc++` the daemon runs (`state: running`), and the env fix is in `apps.json`.
-- **Status:** Fixed — needs device check (confirm the warning is gone after the next install/update).
-
-### AdGuard Home's named clients stayed empty after it was reinstalled
-- **Report:** «أيضاً في AdGuard Home لم تظهر أسماء الأجهزة، بقيت عناوين فقط».
-- **Cause:** AdGuard Home was removed and reinstalled from the dashboard, which deleted `/var/lib/adguardhome` (a new admin password, an empty config). The `<name>.home.arpa` rewrites republished fine (51 names), so name resolution works, but the named **clients** list (`AdGuardClients.sync`) has not run again since AdGuard came back, and restarting the service does not trigger it: `republishNames()` is wired to `startService`, not to `restart`.
-- **Fix:** pending — trigger the named-client sync when AdGuard Home is restarted or updated too, and confirm the client list on the phone (`/control/clients` with the password from Connection details).
-- **Status:** Open — needs the service-restart trigger and a device check.
 
 ### AdGuard Home still showed only IP addresses
 - **Report:** «أيضاً في AdGuard Home لم تظهر أسماء الأجهزة، بقيت عناوين فقط».
