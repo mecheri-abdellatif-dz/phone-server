@@ -17,6 +17,20 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.34 — 11 December 2026
+
+### More `homedroid` names: the MCP token, the cookie, the theme and the network
+- **Report:** «مازالت هناك أسماء توحي إلى homedroid مثلا توكن mcp باسم hdm يجب تغييره و ابحث أكثر عن اي دلالة لتغييرها».
+- **Cause:** a sweep found the MCP bearer token prefixed `hdm_`, the session cookie `homedroid_session`, the persisted theme ids `homedroid-dark/-light`, the mDNS service type, the SSH banner and terminal prefix, the terminal token variable, the Caddy snippet names and verify path, the deploy folder, and the OCI metadata files.
+- **Fix:** all renamed, each with a read-fallback where the old name is persisted: stored `hdm_` tokens are migrated to `ps_` (same secret), the old cookie is still accepted, old theme ids map to the new ones, `_homedroid._tcp` is still advertised and browsed next to `_phoneserver._tcp`, sshd reads both terminal-token variables, deploy metadata/pipelines and OCI files fall back to the old names. The complete inventory, and the persisted names that need a data migration, is [`docs/BRANDING.md`](../BRANDING.md).
+- **Status:** Fixed — needs device check: copy the token from MCP after updating (its prefix changes; the value is the same) and confirm the cluster still lists its phones.
+
+### SQL dumps could be written into a backup but never loaded back
+- **Report:** remaining task from the backup work («استيراد SQL عند الاستعادة»).
+- **Cause:** `DatabaseDump.after()` existed but nothing called it, and importing automatically on top of a restored data folder would duplicate rows.
+- **Fix:** `POST /api/backup/sql-import` is its own job: it waits up to 90 s for MariaDB/PostgreSQL to be running, loads `dbdump/<module>.sql` for every installed database module that has one, and logs each line; Settings → Backup has **Import the SQL dumps** next to **Restore from a file**, and the mock API answers it for the dashboard tests.
+- **Status:** Fixed — needs device check: restore a backup with the `databases` category and press **Import the SQL dumps**.
+
 ## 1.0.33 — 11 December 2026
 
 ### The dock had not kept up with the new features

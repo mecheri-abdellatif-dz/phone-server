@@ -99,7 +99,7 @@ class Mcp(
     }
 
     private fun unauthorized(message: String) =
-        Response.json(JSONObject().put("error", message), 401, mapOf("WWW-Authenticate" to "Bearer realm=\"homedroid-mcp\""))
+        Response.json(JSONObject().put("error", message), 401, mapOf("WWW-Authenticate" to "Bearer realm=\"phone-server-mcp\""))
 
     private fun reply(text: String?) = if (text == null) Response(202, ByteArray(0), "text/plain") else Response(200, text.toByteArray())
 

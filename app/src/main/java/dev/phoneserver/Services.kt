@@ -62,7 +62,7 @@ object Services {
                     "-session-log", p.sessionLog.path,
                     "-terminal-listen", "127.0.0.1:${Terminal.port(c.sshPort)}",
                 ),
-                mapOf("HOMEDROID_TERMINAL_TOKEN" to Terminal.token),
+                mapOf("PHONE_SERVER_TERMINAL_TOKEN" to Terminal.token),
             )
         )
         if (c.webEnabled) add(

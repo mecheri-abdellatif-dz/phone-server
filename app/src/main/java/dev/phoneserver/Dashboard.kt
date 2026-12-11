@@ -149,7 +149,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
 
     /** Still logged in: rechecked while a forwarded terminal is open. */
     private fun sessionValid(r: Request) = synchronized(auth) {
-        localRequest(r) || auth.session(r.cookie(COOKIE)) ||
+        localRequest(r) || (auth.session(r.cookie(COOKIE)) || auth.session(r.cookie(LEGACY_COOKIE))) ||
             AuthSecurity.bearer(r.headers)?.let(::passwordMatches) == true
     }
 
@@ -249,7 +249,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         val phoneControl = PhoneControl(ctx)
         return when {
             r.method == "POST" && seg == listOf("logout") -> {
-                auth.logout(r.cookie(COOKIE))
+                auth.logout(r.cookie(COOKIE)); auth.logout(r.cookie(LEGACY_COOKIE))
                 Response.json(JSONObject().put("ok", true), headers = mapOf("Set-Cookie" to "$COOKIE=; Max-Age=0; Path=/; HttpOnly; SameSite=Strict"))
             }
             seg.firstOrNull() == "camera" -> cameraRoute(r, seg.drop(1))
@@ -584,6 +584,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             }
 
             r.method == "POST" && seg == listOf("backup", "restore") -> restore(r)
+            r.method == "POST" && seg == listOf("backup", "sql-import") -> importSqlDumps()
             r.method == "GET" && seg.size == 3 && seg[0] == "modules" && seg[2] == "connection" -> moduleConnection(seg[1])
             r.method == "POST" && seg.size == 3 && seg[0] in setOf("modules", "deploys") && seg[2] == "move" -> startMove(seg[0], seg[1], r)
             seg[0] == "deploys" && seg.size >= 3 && seg[2] in DeployApi.ACTIONS -> deployApi.handle(r, seg[1], seg[2], seg.drop(3), peer)
@@ -760,7 +761,7 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
 
     private fun authorized(r: Request): Response? = synchronized(auth) {
         if (localRequest(r)) return null
-        if (auth.session(r.cookie(COOKIE))) return null
+        if (auth.session(r.cookie(COOKIE)) || auth.session(r.cookie(LEGACY_COOKIE))) return null
         val bearer = AuthSecurity.bearer(r.headers) ?: return Response.error(401, "log in first")
         val result = auth.password(r.client) { passwordMatches(bearer) }
         if (result.accepted) null else authError(result)
@@ -1211,6 +1212,42 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
         if (!isArchive) { tmp.delete(); return Response.error(400, "This file is not a Phone Server backup") }
         ServerService.restoreBackup(ctx, tmp)
         return Response.json(JSONObject().put("ok", true).put("queued", true))
+    }
+
+    /**
+     * Loads the SQL dumps a restored backup carried (`dbdump/<module>.sql`) back into the database
+     * modules. Explicit, not automatic: importing on top of a restored data folder would duplicate
+     * rows, so the dashboard offers it as its own step. Waits for the module to be running first.
+     */
+    private fun importSqlDumps(): Response {
+        if (Jobs.running) return Response.error(409, "another job is running")
+        val present = apps.installed().filter { DatabaseDumpCore.dumpScript(it.id) != null }
+            .filter { java.io.File(java.io.File(paths.home, "dbdump"), "${it.id}.sql").isFile }
+        if (present.isEmpty()) return Response.error(409, "This backup carried no SQL dump for an installed database module")
+        val ids = jsonArray(present.map { it.id })
+        Thread {
+            Jobs.begin("Importing database dumps")
+            var error: String? = null
+            try {
+                val deadline = System.currentTimeMillis() + 90_000
+                while (System.currentTimeMillis() < deadline && present.any { a ->
+                        ServerService.supervisor?.daemons?.firstOrNull { it.spec.name == a.id }?.state != Supervisor.State.RUNNING
+                    }) Thread.sleep(1_000)
+                for (app in present) {
+                    Jobs.step("Importing ${app.name}")
+                    val out = StringBuilder()
+                    alpine.run(DatabaseDumpCore.restoreScript(app.id) ?: continue, { line ->
+                        if (out.length < 8_000) out.append(line).append('\n')
+                    })
+                    Jobs.line(out.toString().trim().ifEmpty { "${app.name}: imported" })
+                }
+            } catch (e: Exception) {
+                error = e.message ?: e.toString()
+            } finally {
+                Jobs.finish(error)
+            }
+        }.apply { isDaemon = true; name = "sql-import" }.start()
+        return Response.json(JSONObject().put("ok", true).put("databases", ids))
     }
 
     /** The update preferences, plus the recommended values so the UI can offer a reset. */
@@ -1841,7 +1878,9 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             }
         }
 
-        private const val COOKIE = "homedroid_session"
+        private const val COOKIE = "ps_session"
+        /** Sessions set before 1.0.34; accepted so a dashboard tab is not logged out by the rename. */
+        private const val LEGACY_COOKIE = "homedroid_session"
         private val VENDOR = setOf("xterm.js", "xterm.css", "addon-fit.js", "JetBrainsMono-Regular.woff2")
 
         private val SECURITY_HEADERS = mapOf(

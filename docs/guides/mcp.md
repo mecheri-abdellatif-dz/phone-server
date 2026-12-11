@@ -29,13 +29,13 @@ curl -H "Authorization: Bearer $HOMEDROID_PASSWORD" http://192.168.1.20:8800/api
 
 ## Client setup
 
-Replace `192.168.1.20` with the phone's address and `hdm_…` with your token.
+Replace `192.168.1.20` with the phone's address and `ps_…` with your token.
 
 ### Claude Code
 
 ```sh
 claude mcp add --transport http phone-server http://192.168.1.20:8800/mcp \
-  --header "Authorization: Bearer hdm_…"
+  --header "Authorization: Bearer ps_…"
 ```
 
 ### Claude Desktop
@@ -51,7 +51,7 @@ add it to `claude_desktop_config.json` through the `mcp-remote` bridge:
       "command": "npx",
       "args": ["-y", "mcp-remote", "http://192.168.1.20:8800/mcp", "--allow-http",
                "--header", "Authorization: Bearer ${PHONE_SERVER_MCP_TOKEN}"],
-      "env": { "PHONE_SERVER_MCP_TOKEN": "hdm_…" }
+      "env": { "PHONE_SERVER_MCP_TOKEN": "ps_…" }
     }
   }
 }
@@ -66,7 +66,7 @@ add it to `claude_desktop_config.json` through the `mcp-remote` bridge:
   "mcpServers": {
     "phone-server": {
       "url": "http://192.168.1.20:8800/mcp",
-      "headers": { "Authorization": "Bearer hdm_…" }
+      "headers": { "Authorization": "Bearer ps_…" }
     }
   }
 }
@@ -104,7 +104,7 @@ opencode:
       "type": "remote",
       "url": "http://192.168.1.20:8800/mcp",
       "enabled": true,
-      "headers": { "Authorization": "Bearer hdm_…" }
+      "headers": { "Authorization": "Bearer ps_…" }
     }
   }
 }

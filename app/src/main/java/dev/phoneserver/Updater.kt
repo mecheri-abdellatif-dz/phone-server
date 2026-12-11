@@ -387,7 +387,7 @@ object Updater {
     /** Copies a downgrade APK to app storage so a computer can install it with `adb install -d`. */
     private fun copyForAdb(ctx: Context, apk: File, version: String?): File? = try {
         val dir = File(ctx.getExternalFilesDir(null), "updates").also { it.mkdirs() }
-        val out = File(dir, "homedroid-${version ?: "downgrade"}.apk")
+        val out = File(dir, "phone-server-${version ?: "downgrade"}.apk")
         apk.inputStream().use { input -> out.outputStream().use { output -> input.copyTo(output) } }
         out
     } catch (_: Exception) {

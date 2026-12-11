@@ -23,7 +23,10 @@ object McpCore {
     const val INVALID_PARAMS = -32602
     const val INTERNAL_ERROR = -32603
 
-    fun newToken() = "hdm_" + ByteArray(32).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
+    fun newToken() = "ps_" + ByteArray(32).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
+
+    /** Tokens issued before 1.0.34 said `hdm_`; the value is the same, only the prefix changed. */
+    fun migrateToken(saved: String?): String? = saved?.replaceFirst(Regex("^hdm_"), "ps_")
 
     fun tokenMatches(given: String?, expected: String) =
         given != null && expected.isNotEmpty() && MessageDigest.isEqual(given.toByteArray(), expected.toByteArray())

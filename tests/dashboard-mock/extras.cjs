@@ -256,7 +256,7 @@ function firewallRoute(x, s, method, b, res, send) {
 }
 
 function domainsRoute(x, s, method, b, url, res, send, F2) {
-  if (method === 'GET' && !s.length) return send(res, {domains: x.domains, error: x.domainsError, config: '/data/data/dev.homedroid/files/etc/Caddyfile.d/homedroid-domains.caddy'});
+  if (method === 'GET' && !s.length) return send(res, {domains: x.domains, error: x.domainsError, config: '/data/data/dev.homedroid/files/etc/Caddyfile.d/ps-domains.caddy'});
   if (method === 'GET' && s[0] === 'logs') {
     x.logs.push(...Array.from({length: 2}, (_, i) => ({...x.logs[(Date.now() + i) % x.logs.length], time: Date.now() - i * 900})));
     const host = url.searchParams.get('host'), status = (url.searchParams.get('status') || '').replace(/xx$/, ''), limit = Math.min(1000, +url.searchParams.get('limit') || 100);
@@ -271,7 +271,7 @@ function domainsRoute(x, s, method, b, url, res, send, F2) {
     const seen = new Set();
     (b.routes || []).forEach((r, i) => { if (!/^\/[A-Za-z0-9._~@+\/-]*$/.test(r.path) || r.path === '/') fail(400, `Route ${i + 1}: the path must look like /api`); if (seen.has(r.path)) fail(400, `The path ${r.path} is listed twice`); seen.add(r.path); const e = targetOk(r.target); if (e) fail(400, `Route ${r.path}: ${e}`); });
     if (x.domains.some(d => d.host === host && d.id !== old?.id)) fail(409, `${host} is already set up`);
-    if (host.startsWith('rejected.')) fail(409, 'Caddy rejected the config: adapting config using caddyfile: parsing caddyfile tokens for \'reverse_proxy\': simulated error at Caddyfile.d/homedroid-domains.caddy:12');
+    if (host.startsWith('rejected.')) fail(409, 'Caddy rejected the config: adapting config using caddyfile: parsing caddyfile tokens for \'reverse_proxy\': simulated error at Caddyfile.d/ps-domains.caddy:12');
     const same = old && old.host === host;
     const d = {id: old?.id || hex(12), host, target: b.target, headers: b.headers || {}, routes: (b.routes || []).map(r => ({path: r.path, target: r.target, strip: !!r.strip})), token: old?.token || hex(32),
       verified: !!(same && old.verified), verifiedAt: same ? old.verifiedAt : 0, verifyError: same ? old.verifyError : null};
@@ -295,7 +295,7 @@ const MCP_TOOLS = [['get_status', 'Phone status', 0], ['list_services', 'List se
   ['list_deployments', 'List deployments', 0], ['redeploy', 'Redeploy', 1], ['list_files', 'List files', 0], ['read_text_file', 'Read text file', 0], ['wake_on_lan', 'Wake on LAN', 1], ['network_info', 'Network info', 0]];
 function mcpState() {
   const t = Date.now();
-  return {enabled: true, allowWrite: false, token: 'hdm_' + hex(40), projectTokens: [], pending: [], disabled: [], rateLimit: 0, audit: [
+  return {enabled: true, allowWrite: false, token: 'ps_' + hex(40), projectTokens: [], pending: [], disabled: [], rateLimit: 0, audit: [
     {time: t - 3600000, client: '192.168.1.40', via: 'mcp', tool: 'get_status', args: '{}', ok: true}, {time: t - 3000000, client: '192.168.1.40', via: 'mcp', tool: 'list_services', args: '{}', ok: true},
     {time: t - 1800000, client: '192.168.1.40', via: 'mcp', tool: 'get_service_logs', args: '{"name":"caddy","lines":50}', ok: true}, {time: t - 900000, client: '127.0.0.1', via: 'agent', tool: 'list_deployments', args: '{}', ok: true},
     {time: t - 300000, client: '192.168.1.40', via: 'mcp', tool: 'read_text_file', args: '{"root":"home","path":"../etc/passwd"}', ok: false, error: 'Outside this location'}]};
@@ -330,13 +330,13 @@ function mcpRoute(x, p, s, method, b, res, send) {
     m.audit.push({time: Date.now(), client: '127.0.0.1', via: 'test', tool: tool[0], args: JSON.stringify(b.args), ok: true});
     return send(res, {ok: true, result: tool[0] === 'get_status' ? JSON.stringify({battery: 82, storageFreeMb: 123456}) : 'ok'});
   }
-  if (a === 'token') { if (method === 'POST') m.token = 'hdm_' + hex(40); return send(res, {token: m.token}); }
+  if (a === 'token') { if (method === 'POST') m.token = 'ps_' + hex(40); return send(res, {token: m.token}); }
   if (a === 'tokens') {
     if (method === 'POST') {
       if (!/^[A-Za-z0-9._-]{1,32}$/.test(String(b.label || ''))) fail(400, 'Give the token a short name (letters, digits, . _ -)');
       if (!/^[A-Za-z0-9._-]{1,64}$/.test(String(b.project || ''))) fail(400, 'Pick a project from the developer workspace');
       if (m.projectTokens.some(t => t.label === b.label)) fail(409, 'A token with that name already exists');
-      const token = 'hdm_' + hex(40);
+      const token = 'ps_' + hex(40);
       m.projectTokens.push({label: b.label, project: b.project, hint: hex(12), created: Date.now()});
       return send(res, {token, label: b.label, project: b.project});
     }
@@ -425,7 +425,7 @@ function deployExtras(x, p, s, method, b, raw, url, res, send, later, stepMs) {
     later(apply); return send(res, {ok: true, queued: true});
   }
   if (act === 'pipeline' && method === 'POST') {
-    if (!d.pipeline?.length) fail(409, 'No pipeline: add .homedroid/pipeline.json to the project or set steps');
+    if (!d.pipeline?.length) fail(409, 'No pipeline: add .ps/pipeline.json to the project or set steps');
     const run = {id: `${String(Date.now()).padStart(13, '0')}-${hex(4)}`, trigger: 'manual', status: 'queued', started: Date.now(), ms: 0, steps: d.pipeline.map(st => ({name: st.name, status: 'pending', ms: 0, log: ''}))};
     runs.unshift(run);
     run.steps.forEach((st, i) => {
@@ -848,6 +848,10 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
       return send(res, {started: true});
     }
     if (method === 'POST' && rest[0] === 'save') return send(res, {saved: 'Download/PhoneServer/phone-server-backup.psbackup'});
+    if (method === 'POST' && rest[0] === 'sql-import') {
+      if (!x.installed?.has?.('mariadb')) fail(409, 'This backup carried no SQL dump for an installed database module');
+      return send(res, {ok: true, databases: ['mariadb']});
+    }
     if (method === 'GET' && rest[0] === 'file') return send(res, {length: x.backup.total || 0});
     return false;
   }

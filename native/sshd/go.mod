@@ -1,4 +1,4 @@
-module homedroid/sshd
+module phoneserver/sshd
 
 go 1.26.0
 

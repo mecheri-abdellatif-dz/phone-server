@@ -3,6 +3,15 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.34
+
+- **Branding sweep**: MCP tokens `ps_…` (old `hdm_` migrated), `ps_session` cookie (old accepted),
+  `ps-dark`/`ps-light` themes, `_phoneserver._tcp` mDNS (old type still advertised), SSH/terminal
+  names, Caddy snippets and verify path, `.ps` deploy folders, OCI metadata — all with fallbacks where
+  the old name persisted. Full inventory in `docs/BRANDING.md`.
+- **SQL import**: `POST /api/backup/sql-import` + a Settings → Backup button reload the dumps a
+  restored backup carried, after waiting for the database module to run.
+
 ## 1.0.33
 
 - **Dock**: **AI model** and **Updates** tiles (cached, no network), localised names and copy

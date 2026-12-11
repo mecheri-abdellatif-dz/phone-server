@@ -12,7 +12,7 @@ try {
   const t = p.theme && typeof p.theme === 'object' ? p.theme : {}, legacy = localStorage.getItem('theme'), dark = matchMedia('(prefers-color-scheme: dark)').matches;
   let skin = t.mode === 'fixed' ? t.skin : dark ? t.dark : t.light;
   if (!p.v && (legacy === 'dark' || legacy === 'light')) skin = 'homedroid-' + legacy;
-  d.dataset.skin = /^[a-z-]{3,20}$/.test(skin || '') ? skin : dark ? 'homedroid-dark' : 'homedroid-light';
+  d.dataset.skin = /^[a-z-]{3,20}$/.test(skin || '') ? skin : dark ? 'ps-dark' : 'ps-light';
   if (p.layout && /^[a-z]{3,8}$/.test(p.layout.shell || '')) d.dataset.layout = p.layout.shell;
 } catch (_) {}</script>
 <script src="/dashboard-i18n.js"></script>
@@ -44,8 +44,8 @@ try { if (window.DashboardI18n) { window.DashboardI18n.init(); } } catch (_) {}<
   --k-audio-bg: color-mix(in srgb, var(--k-audio) 14%, var(--surface)); --k-archive-bg: color-mix(in srgb, var(--k-archive) 14%, var(--surface));
   --chart-1: var(--accent); --chart-2: var(--ok); --chart-3: var(--warn); --chart-4: var(--bad);
 }
-:root, [data-skin="homedroid-light"] { color-scheme: light; --bg: #f6f7f9; --surface: #ffffff; --surface-2: #fafbfc; --line: #e3e6eb; --line-2: #7d879a; --text: #15171c; --text-2: #4b5261; --muted: #596375; --accent: #4f46e5; --on-accent: #ffffff; --ok: #137035; --warn: #a84b08; --bad: #c62828; --on-danger: #ffffff; --code: #f1f3f6; --term-bg: #16181d; --term-fg: #e8eaf0; }
-[data-skin="homedroid-dark"] { color-scheme: dark; --bg: #101114; --surface: #18191e; --surface-2: #1e2026; --line: #30333d; --line-2: #6b7485; --text: #f0f1f5; --text-2: #b4bac6; --muted: #a0a8b8; --accent: #a6a2ff; --on-accent: #0a0d14; --ok: #4ade80; --warn: #fbbf24; --bad: #f87171; --on-danger: #101114; --code: #10131a; --term-bg: #101114; --term-fg: #f0f1f5; }
+:root, [data-skin="ps-light"] { color-scheme: light; --bg: #f6f7f9; --surface: #ffffff; --surface-2: #fafbfc; --line: #e3e6eb; --line-2: #7d879a; --text: #15171c; --text-2: #4b5261; --muted: #596375; --accent: #4f46e5; --on-accent: #ffffff; --ok: #137035; --warn: #a84b08; --bad: #c62828; --on-danger: #ffffff; --code: #f1f3f6; --term-bg: #16181d; --term-fg: #e8eaf0; }
+[data-skin="ps-dark"] { color-scheme: dark; --bg: #101114; --surface: #18191e; --surface-2: #1e2026; --line: #30333d; --line-2: #6b7485; --text: #f0f1f5; --text-2: #b4bac6; --muted: #a0a8b8; --accent: #a6a2ff; --on-accent: #0a0d14; --ok: #4ade80; --warn: #fbbf24; --bad: #f87171; --on-danger: #101114; --code: #10131a; --term-bg: #101114; --term-fg: #f0f1f5; }
 [data-skin="oled"] { color-scheme: dark; --bg: #000000; --surface: #0b0b0d; --surface-2: #111114; --line: #25262c; --line-2: #6c6f7a; --text: #e8e9ee; --text-2: #aeb2bd; --muted: #9a9fac; --accent: #8cb4ff; --on-accent: #000000; --ok: #4ade80; --warn: #fbbf24; --bad: #ff7b7b; --on-danger: #000000; --code: #050506; --term-bg: #000000; --term-fg: #e8e9ee; }
 [data-skin="midnight"] { color-scheme: dark; --bg: #0a0f1f; --surface: #111a33; --surface-2: #16213f; --line: #26335a; --line-2: #6c7ba6; --text: #e9eeff; --text-2: #b3bfe0; --muted: #9eacd1; --accent: #7fa6ff; --on-accent: #06102a; --ok: #5be0a0; --warn: #ffc24d; --bad: #ff8585; --on-danger: #0a0f1f; --code: #0b1226; --term-bg: #0a0f1f; --term-fg: #e9eeff; }
 [data-skin="forest"] { color-scheme: dark; --bg: #0d1411; --surface: #141f1a; --surface-2: #19281f; --line: #28392f; --line-2: #6d8a78; --text: #e8f2ec; --text-2: #b0c6b8; --muted: #9bb2a3; --accent: #6fdc9a; --on-accent: #06180e; --ok: #6fdc9a; --warn: #f2c04b; --bad: #ff8a80; --on-danger: #0d1411; --code: #0a100d; --term-bg: #0a100d; --term-fg: #e8f2ec; }
@@ -57,8 +57,8 @@ try { if (window.DashboardI18n) { window.DashboardI18n.init(); } } catch (_) {}<
 [data-skin="contrast-light"] { color-scheme: light; --bg: #ffffff; --surface: #ffffff; --surface-2: #f3f3f3; --line: #505050; --line-2: #303030; --text: #000000; --text-2: #1a1a1a; --muted: #333333; --accent: #0030c8; --on-accent: #ffffff; --ok: #00601f; --warn: #7a3f00; --bad: #a40000; --on-danger: #ffffff; --code: #eeeeee; --term-bg: #000000; --term-fg: #ffffff; }
 [data-skin="terminal"] { color-scheme: dark; --bg: #050a06; --surface: #0a120c; --surface-2: #0e1a10; --line: #1d3a22; --line-2: #4f8a5b; --text: #b9f5c4; --text-2: #8fd69d; --muted: #78bd86; --accent: #3dff7f; --on-accent: #031208; --ok: #3dff7f; --warn: #e8d44d; --bad: #ff7a6e; --on-danger: #050a06; --code: #040804; --term-bg: #030703; --term-fg: #b9f5c4; }
 [data-skin="lavender"] { color-scheme: light; --bg: #f4f1fb; --surface: #ffffff; --surface-2: #faf8ff; --line: #e2dcf2; --line-2: #8479a6; --text: #1f1a33; --text-2: #4d4668; --muted: #5f5880; --accent: #6a43d8; --on-accent: #ffffff; --ok: #177a46; --warn: #a1520a; --bad: #c0263c; --on-danger: #ffffff; --code: #eeeaf8; --term-bg: #1f1a33; --term-fg: #f1eefc; }
-:root, [data-skin="homedroid-light"], [data-skin="paper"], [data-skin="solar"], [data-skin="contrast-light"], [data-skin="lavender"] { --shadow: 0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.06); --pop: 0 12px 32px rgba(16,24,40,.16); --k-video: #7c3aed; --k-image: #137035; --k-audio: #8c5300; --k-archive: #b3261e; }
-[data-skin="homedroid-dark"], [data-skin="oled"], [data-skin="midnight"], [data-skin="forest"], [data-skin="ember"], [data-skin="nordic"], [data-skin="contrast-dark"], [data-skin="terminal"] { --shadow: none; --pop: 0 12px 32px rgba(0,0,0,.5); --k-video: #a78bfa; --k-image: #4ade80; --k-audio: #fbbf24; --k-archive: #f87171; }
+:root, [data-skin="ps-light"], [data-skin="paper"], [data-skin="solar"], [data-skin="contrast-light"], [data-skin="lavender"] { --shadow: 0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.06); --pop: 0 12px 32px rgba(16,24,40,.16); --k-video: #7c3aed; --k-image: #137035; --k-audio: #8c5300; --k-archive: #b3261e; }
+[data-skin="ps-dark"], [data-skin="oled"], [data-skin="midnight"], [data-skin="forest"], [data-skin="ember"], [data-skin="nordic"], [data-skin="contrast-dark"], [data-skin="terminal"] { --shadow: none; --pop: 0 12px 32px rgba(0,0,0,.5); --k-video: #a78bfa; --k-image: #4ade80; --k-audio: #fbbf24; --k-archive: #f87171; }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text); font-size: calc(14px * var(--fs)); line-height: var(--lh); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
@@ -1919,8 +1919,10 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
           <div class="row ipcam-actions" style="flex-wrap:wrap">
             <button class="btn primary" type="button" data-act="backupDownload" title="Choose where to save the full backup file">Save full backup…</button>
             <button class="btn" type="button" data-act="backupRestore" title="Restore every module from a backup file">Restore from a file…</button>
+            <button class="btn ghost" type="button" data-act="backupSqlImport" data-i18n="bk.sqlImport" title="Load the SQL dump a restored backup carried back into MariaDB/PostgreSQL">Import the SQL dumps</button>
             <button class="btn ghost" type="button" data-act="guide" data-id="backup">How backups work</button>
           </div>
+          <div class="hint" id="bkSqlMsg" data-i18n="bk.sqlHint">A backup also carries a SQL dump of each database module. Restore the files first, then import the dumps here: they go in only where the data folder could not be restored.</div>
           <input type="file" id="backupPick" accept=".psbackup,.bin,application/octet-stream" class="hidden">
         </div>
       </div>
@@ -2523,8 +2525,8 @@ addEventListener('scroll', closeMenu, true);
 // tests/dashboard-prefs.test.cjs can run it on its own. Rendering is in "Appearance" below.
 const PREFS_V = 1, PREFS_MAX_BYTES = 256 * 1024;
 const SKINS = [
-  {id: 'homedroid-dark', name: 'Phone Server Dark', dark: true, bg: '#101114', surface: '#18191e', text: '#f0f1f5', accent: '#a6a2ff'},
-  {id: 'homedroid-light', name: 'Phone Server Light', dark: false, bg: '#f6f7f9', surface: '#ffffff', text: '#15171c', accent: '#4f46e5'},
+  {id: 'ps-dark', name: 'Phone Server Dark', dark: true, bg: '#101114', surface: '#18191e', text: '#f0f1f5', accent: '#a6a2ff'},
+  {id: 'ps-light', name: 'Phone Server Light', dark: false, bg: '#f6f7f9', surface: '#ffffff', text: '#15171c', accent: '#4f46e5'},
   {id: 'oled', name: 'OLED Black', dark: true, bg: '#000000', surface: '#0b0b0d', text: '#e8e9ee', accent: '#8cb4ff'},
   {id: 'midnight', name: 'Midnight Blue', dark: true, bg: '#0a0f1f', surface: '#111a33', text: '#e9eeff', accent: '#7fa6ff'},
   {id: 'forest', name: 'Forest', dark: true, bg: '#0d1411', surface: '#141f1a', text: '#e8f2ec', accent: '#6fdc9a'},
@@ -2614,7 +2616,7 @@ function defaultWidgets() {
 function defaultPrefs() {
   return {
     v: PREFS_V, updated: 0,
-    theme: {mode: 'system', skin: 'homedroid-dark', light: 'homedroid-light', dark: 'homedroid-dark', accent: '', radius: 'rounded', density: 'comfortable', shadow: 'soft', bg: 'none'},
+    theme: {mode: 'system', skin: 'ps-dark', light: 'ps-light', dark: 'ps-dark', accent: '', radius: 'rounded', density: 'comfortable', shadow: 'soft', bg: 'none'},
     font: {ui: 'system', head: 'inherit', mono: 'jetbrains', uiCustom: '', headCustom: '', monoCustom: '', scale: 100, lh: 'normal', hw: 650, tnum: true},
     layout: {shell: 'sidebar', width: 'wide', overview: 'cards', sidebar: 'expanded'},
     oled: {shift: false, idleMin: null, dim: false, lowLum: false, swap: false, keepOn: false},
@@ -2695,18 +2697,21 @@ function sanitizePrefs(raw) {
 function migratePrefs(raw, legacyTheme) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !Object.keys(raw).length) {
     const p = defaultPrefs();
-    if (legacyTheme === 'dark' || legacyTheme === 'light') { p.theme.mode = 'fixed'; p.theme.skin = legacyTheme === 'dark' ? 'homedroid-dark' : 'homedroid-light'; }
+    if (legacyTheme === 'dark' || legacyTheme === 'light') { p.theme.mode = 'fixed'; p.theme.skin = legacyTheme === 'dark' ? 'ps-dark' : 'ps-light'; }
     return p;
   }
   const p = {...raw};
   if (!Number.isInteger(p.v) || p.v < 1) { // version 0: theme was a plain string
-    if (typeof p.theme === 'string') p.theme = p.theme === 'dark' || p.theme === 'light' ? {mode: 'fixed', skin: p.theme === 'dark' ? 'homedroid-dark' : 'homedroid-light'} : {};
+    if (typeof p.theme === 'string') p.theme = p.theme === 'dark' || p.theme === 'light' ? {mode: 'fixed', skin: p.theme === 'dark' ? 'ps-dark' : 'ps-light'} : {};
   }
   return sanitizePrefs(p);
 }
+/** Saved before 1.0.34 under the old skin ids. */
+const SKIN_ALIASES = {'homedroid-dark': 'ps-dark', 'homedroid-light': 'ps-light'};
+const fixSkin = id => SKIN_ALIASES[id] || id;
 const prefsBytes = p => JSON.stringify(p).length;
 /** Which theme to paint: the fixed choice, or the light/dark pair following the system. */
-const resolveSkin = (p, systemDark) => p.theme.mode === 'fixed' ? p.theme.skin : systemDark ? p.theme.dark : p.theme.light;
+const resolveSkin = (p, systemDark) => fixSkin(p.theme.mode === 'fixed' ? p.theme.skin : systemDark ? p.theme.dark : p.theme.light);
 /** The accent actually used: the choice (swatch or custom hex) nudged until it is AA on the theme's surface. */
 function resolveAccent(p, skin) {
   const choice = p.theme.accent; if (!choice) return null;
@@ -2717,7 +2722,7 @@ function resolveAccent(p, skin) {
 const PRESETS = [
   {id: 'studio', name: 'Studio', desc: 'Split layout on Midnight Blue', patch: {layout: {shell: 'split', width: 'wide', overview: 'bento'}, theme: {mode: 'fixed', skin: 'midnight', shadow: 'soft'}, font: {ui: 'geometric', head: 'inherit'}}},
   {id: 'terminal', name: 'Terminal', desc: 'Icon rail, green on black, monospace', patch: {layout: {shell: 'rail', width: 'full', overview: 'list'}, theme: {mode: 'fixed', skin: 'terminal', radius: 'sharp', density: 'compact', shadow: 'flat'}, font: {ui: 'mono', head: 'inherit', scale: 95}}},
-  {id: 'minimal', name: 'Minimal', desc: 'Focus layout, light and quiet', patch: {layout: {shell: 'focus', width: 'fixed', overview: 'cards'}, theme: {mode: 'system', light: 'homedroid-light', dark: 'homedroid-dark', density: 'spacious', shadow: 'flat'}, font: {ui: 'system', head: 'inherit'}}},
+  {id: 'minimal', name: 'Minimal', desc: 'Focus layout, light and quiet', patch: {layout: {shell: 'focus', width: 'fixed', overview: 'cards'}, theme: {mode: 'system', light: 'ps-light', dark: 'ps-dark', density: 'spacious', shadow: 'flat'}, font: {ui: 'system', head: 'inherit'}}},
   {id: 'kiosk', name: 'Kiosk', desc: 'Wall tablet: OLED Black, big numbers, burn-in care', patch: {layout: {shell: 'kiosk', overview: 'big'}, theme: {mode: 'fixed', skin: 'oled', shadow: 'flat'}, oled: {shift: true, idleMin: 5, dim: true, lowLum: true, swap: false, keepOn: true}, font: {scale: 110, tnum: true}}},
   {id: 'paper', name: 'Paper', desc: 'Warm light theme with serif type', patch: {layout: {shell: 'sidebar', width: 'fixed', overview: 'cards'}, theme: {mode: 'fixed', skin: 'paper', bg: 'grain', shadow: 'soft'}, font: {ui: 'serif', head: 'serif', hw: 700}}},
 ];
@@ -4267,7 +4272,7 @@ const depBalanceFields = (b, on) => `<label class="check"><input type="checkbox"
 const stepRow = (s = {name: '', run: ''}) => `<div class="rowedit step" data-row><input data-name placeholder="Name (optional)" value="${esc(s.name)}" aria-label="Step name" autocomplete="off"><input data-run class="mono" placeholder="npm test" value="${esc(s.run)}" aria-label="Command" spellcheck="false" autocomplete="off">
   <button type="button" class="btn ghost sm icon danger" data-act="rowDel" aria-label="Remove step">${icon('x')}</button></div>`;
 const depPipelineEditor = steps => `<div><div class="row"><b class="grow">Pipeline steps</b><button type="button" class="btn sm" data-act="depAddStep">${icon('plus')}Add step</button></div>
-  <div class="hint" style="margin:4px 0 8px">Commands run in order inside the project after each build (tests, lint, migrations). A failing step stops the rest. Leave this empty to use <span class="mono">.homedroid/pipeline.json</span> from the project, if it has one.</div>
+  <div class="hint" style="margin:4px 0 8px">Commands run in order inside the project after each build (tests, lint, migrations). A failing step stops the rest. Leave this empty to use <span class="mono">.ps/pipeline.json</span> from the project, if it has one.</div>
   <div id="depSteps" class="rows">${(steps || []).map(stepRow).join('')}</div></div>`;
 const readSteps = box => stepsClean($$('[data-row]', box).map(r => ({name: $('[data-name]', r).value, run: $('[data-run]', r).value})));
 const readBalance = f => balanceBody({on: f.elements.balOn.checked, port: f.elements.balPort.value, policy: f.elements.balPolicy.value, healthUri: f.elements.balHealth.value, interval: f.elements.balInterval.value});
@@ -4383,7 +4388,7 @@ async function drawRuns(d, runId) {
   if (runId) { try { detail = await api(`deploys/${encodeURIComponent(d.id)}/runs/${encodeURIComponent(runId)}`); } catch (e) { detail = {error: e.message}; } }
   if ((detail && runBusy(detail)) || busy) POLL.deploys = 2000;
   const steps = d.pipeline || [];
-  const head = `<div class="card pad row" style="flex-wrap:wrap;gap:12px"><div class="grow"><b>Pipeline</b><div class="hint">${steps.length ? steps.map(s => esc(s.name)).join(' → ') : 'No steps in the settings. A <span class="mono">.homedroid/pipeline.json</span> in the project is used if it has one.'}</div></div>
+  const head = `<div class="card pad row" style="flex-wrap:wrap;gap:12px"><div class="grow"><b>Pipeline</b><div class="hint">${steps.length ? steps.map(s => esc(s.name)).join(' → ') : 'No steps in the settings. A <span class="mono">.ps/pipeline.json</span> in the project is used if it has one.'}</div></div>
     <button class="btn primary" data-act="depRun" ${busy ? 'disabled' : ''}>${icon('play')}${busy ? 'Running…' : 'Run pipeline'}</button></div>`;
   if (runId) { setHTML(pane, `${head}<div style="height:12px"></div>${runDetail(d, detail)}`); return; }
   setHTML(pane, `${head}<h2>Recent runs</h2>${runs.length ? `<div class="card">${runs.map(r => `<a class="item runrow" href="${hashOf('deploys', d.id, 'pipelines', r.id)}">
@@ -6047,6 +6052,14 @@ const ACT = {
     await showBackup();
   },
   backupRestore: () => $('#backupPick').click(),
+  backupSqlImport: async () => {
+    try {
+      const r = await api('backup/sql-import', {method: 'POST'});
+      const msg = $('#bkSqlMsg');
+      if (msg) msg.textContent = tx('bk.sqlStarted', 'Importing: ') + (r.databases || []).join(', ');
+      toast(tx('bk.sqlStarted', 'Importing: ') + (r.databases || []).join(', '));
+    } catch (e) { toast(e.message, true); }
+  },
   async modExport(b) {
     const id = b.dataset.id;
     try {
@@ -7306,7 +7319,7 @@ function domainBody(f) {
   return {...(f.id ? {id: f.id} : {}), host: f.host.trim().toLowerCase(), target: f.target, headers,
     routes: (f.routes || []).filter(r => r.path.trim()).map(r => ({path: r.path.trim(), target: r.target, strip: !!r.strip}))};
 }
-const verifyUrl = (d, scheme = 'http') => `${scheme}://${d.host}/.well-known/homedroid-verify/${d.token}`;
+const verifyUrl = (d, scheme = 'http') => `${scheme}://${d.host}/.well-known/phoneserver-verify/${d.token}`;
 
 // DDNS
 const DDNS_PROVIDERS = {duckdns: {name: 'DuckDNS', mark: 'DuckDNS'}, cloudflare: {name: 'Cloudflare', mark: 'Cloudflare'}};
@@ -7364,7 +7377,7 @@ const runBusy = r => r && (r.status === 'queued' || r.status === 'running');
 
 // MCP
 function mcpSnippets(url, token) {
-  const t = token || 'hdm_…';
+  const t = token || 'ps_…';
   return {
     claude: `claude mcp add --transport http phone-server ${url} \\\n  --header "Authorization: Bearer ${t}"`,
     desktop: JSON.stringify({mcpServers: { 'phone-server': {command: 'npx', args: ['-y', 'mcp-remote', url, '--allow-http', '--header', 'Authorization: Bearer ${PHONE_SERVER_MCP_TOKEN}'], env: {PHONE_SERVER_MCP_TOKEN: t}}}}, null, 2),
@@ -8457,7 +8470,7 @@ function drawMcpClients() {
   setHTML($('#mcpClients'), `<div class="card pad ipcam-stack">${tabsHtml('mcpClient', MCP_CLIENTS, mcpx.client, 'Client')}
     ${urls.length > 1 ? `<label class="field" style="max-width:520px">Address to use<select data-change="mcpUrl">${urls.map(u => `<option ${u === mcpx.url ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select></label>` : ''}
     <div class="hint">${mcpx.client === 'opencode' ? esc(dt('mcp.opencode.where', MCP_WHERE.opencode)) : MCP_WHERE[mcpx.client]}</div>${codeBlock(snip[mcpx.client], 'Copied')}${status}
-    <div class="hint">${mcpx.tokenShown ? 'Your real token is filled in above.' : 'The token is shown as <span class="mono">hdm_…</span>. Reveal it above to fill it in.'} See <span class="mono">docs/guides/mcp.md</span> for more.</div></div>`);
+    <div class="hint">${mcpx.tokenShown ? 'Your real token is filled in above.' : 'The token is shown as <span class="mono">ps_…</span>. Reveal it above to fill it in.'} See <span class="mono">docs/guides/mcp.md</span> for more.</div></div>`);
 }
 function drawMcpProjectTokens() {
   const list = mcpx.s.projectTokens || [];

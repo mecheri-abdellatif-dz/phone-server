@@ -18,7 +18,7 @@ import kotlin.concurrent.withLock
  */
 class Alpine(private val ctx: Context, private val paths: Paths) {
     val root = File(paths.root, "alpine")
-    private val meta = File(root, ".homedroid")
+    private val meta = File(root, ".ps")
 
     val installed get() = File(root, "etc/alpine-release").exists()
 
@@ -427,7 +427,7 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
                 "cpu0 1957 0 2877 93280 262 342 254 87 0 0\n" +
                 "intr 0\nctxt 0\nbtime 0\nprocesses 0\nprocs_running 1\nprocs_blocked 0\nsoftirq 0\n",
             "uptime" to "124.08 932.80\n",
-            "version" to "Linux version 6.1.0-homedroid (homedroid@android) #1 SMP PREEMPT\n",
+            "version" to "Linux version 6.1.0-phone-server (server@android) #1 SMP PREEMPT\n",
             "vmstat" to "nr_free_pages 0\npgpgin 0\npgpgout 0\npswpin 0\npswpout 0\n",
         )
 

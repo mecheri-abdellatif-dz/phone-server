@@ -412,8 +412,19 @@ class Config(ctx: Context) {
 
     /** The MCP clients' bearer token, made on first use. */
     var mcpToken: String
-        get() = secrets.get("mcp_token")
-            ?: if (secrets.unreadable("mcp_token")) "" else McpCore.newToken().also { secrets.put("mcp_token", it) }
+        get() {
+            val saved = secrets.get("mcp_token") ?: run {
+                if (secrets.unreadable("mcp_token")) return ""
+                McpCore.newToken().also { secrets.put("mcp_token", it) }
+            }
+            // 1.0.34 renamed the prefix; keep the same secret so connected clients only re-copy it.
+            val migrated = McpCore.migrateToken(saved)
+            if (migrated != null && migrated != saved) {
+                secrets.put("mcp_token", migrated)
+                return migrated
+            }
+            return saved
+        }
         set(v) = secrets.put("mcp_token", v)
 
     /** Developer tokens limited to one project each (hashes only; the token is shown once). */

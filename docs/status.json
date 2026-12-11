@@ -1,12 +1,12 @@
 {
-  "version": "1.0.33",
+  "version": "1.0.34",
   "branch": "my-main",
-  "generatedAt": "2026-12-11T20:38:58.529Z",
+  "generatedAt": "2026-12-11T21:05:49.767Z",
   "resume": "Read docs/HANDOFF.md for the narrative, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "roadmapOpen": 7,
     "roadmapPartial": 30,
-    "notesNeedingCheck": 43
+    "notesNeedingCheck": 45
   },
   "roadmap": [
     {
@@ -192,10 +192,20 @@
     {
       "section": "Rebuilds (requested 11 December 2026)",
       "state": "partial",
-      "text": "Remove the remaining **`homedroid`** branding everywhere (requested 11 December 2026: «كلمة homedroid ما زالت تظهر في العديد من الأماكن… مثلا api key الخاص بـ server ai يعتمد HD بدل PS»). 83 files still mention it. **Done so far:** AI keys are `PS-…` (`Ai.newK"
+      "text": "Remove the remaining **`homedroid`** branding everywhere (requested 11 December 2026: «كلمة homedroid ما زالت تظهر في العديد من الأماكن… مثلا api key الخاص بـ server ai يعتمد HD بدل PS» ثم «مازالت هناك أسماء توحي إلى homedroid مثلا توكن mcp باسم hdm يجب تغييره"
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.34 — 11 December 2026",
+      "title": "More `homedroid` names: the MCP token, the cookie, the theme and the network",
+      "status": "Fixed — needs device check: copy the token from MCP after updating (its prefix changes; the value is the same) and confirm the cluster still lists its phones."
+    },
+    {
+      "release": "1.0.33 — 11 December 2026",
+      "title": "SQL dumps could be written into a backup but never loaded back",
+      "status": "Fixed — needs device check: restore a backup with the `databases` category and press **Import the SQL dumps**."
+    },
     {
       "release": "1.0.33 — 11 December 2026",
       "title": "The dock had not kept up with the new features",
@@ -412,5 +422,5 @@
       "status": "Fixed — needs device check: the policy and the JVM tests pass, but the 24-hour"
     }
   ],
-  "latestRelease": "v1.0.33.md"
+  "latestRelease": "v1.0.34.md"
 }
