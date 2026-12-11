@@ -220,6 +220,12 @@
     <string name="settings_dns_body">يعالج فشل تثبيت التطبيقات بسبب أخطاء DNS</string>
     <string name="settings_all_modules">كل الوحدات</string>
     <string name="settings_all_modules_body">الذكاء الاصطناعي والكاميرا وخيارات الشبكة المتقدّمة</string>
+    <string name="settings_cluster">الهواتف في العنقود</string>
+    <string name="settings_cluster_body">أقرن هاتفاً آخر، واعرض الأعضاء ونفّذ التحويل.</string>
+    <string name="settings_update">تحديث Phone Server</string>
+    <string name="settings_update_body">نزّل أحدث إصدار وسلّمه لأندرويد للتثبيت.</string>
+    <string name="settings_update_checking">جارٍ التحقق من أحدث إصدار…</string>
+    <string name="settings_update_started">أكّد التثبيت في نافذة أندرويد.</string>
     <string name="settings_mcp">خادم MCP</string>
     <string name="settings_mcp_body">يتيح لمساعدات الذكاء الاصطناعي مثل Claude تفقّد هذا الهاتف وإدارته.</string>
     <string name="settings_mcp_on_snackbar">خادم MCP مفعّل. انسخ الرمز إلى مساعدك.</string>

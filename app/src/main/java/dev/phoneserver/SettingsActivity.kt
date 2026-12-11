@@ -102,6 +102,13 @@ class SettingsActivity : MobileActivity() {
             if (it) BootWatchdog.schedule(this) else BootWatchdog.cancel(this)
         }
         server.item(autostart.view)
+        server.item(design.listRow(Icon.Download, getString(R.string.settings_update), getString(R.string.settings_update_body)) {
+            design.snackbar(getString(R.string.settings_update_checking))
+            Thread {
+                val err = Updater.installLatest(this)
+                runOnUiThread { design.snackbar(err ?: getString(R.string.settings_update_started)) }
+            }.apply { isDaemon = true }.start()
+        }.view)
 
         // Services & connections
         val services = design.group(page, getString(R.string.settings_services), getString(R.string.settings_services_body))
@@ -122,6 +129,9 @@ class SettingsActivity : MobileActivity() {
         services.item(tunnel.view)
         dns = design.listRow(Icon.Server, getString(R.string.settings_dns), getString(R.string.settings_dns_body)) { editDns() }
         services.item(dns.view)
+        services.item(design.listRow(Icon.Nodes, getString(R.string.settings_cluster), getString(R.string.settings_cluster_body), Trailing.External) {
+            DashboardActivity.open(this, "cluster")
+        }.view)
         services.item(design.listRow(Icon.Tune, getString(R.string.settings_all_modules), getString(R.string.settings_all_modules_body), Trailing.External) {
             DashboardActivity.open(this, "modules")
         }.view)

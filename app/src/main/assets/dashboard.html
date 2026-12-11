@@ -342,7 +342,23 @@ dialog[open] { animation: pop .14s var(--ease); }
 .ipcam-grid { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ipcam-file { overflow-wrap: anywhere; }
 .ipcam-title { font-weight: 650; font-size: calc(15px * var(--fs)); }
-@media (max-width: 600px) { .ipcam-grid { grid-template-columns: 1fr; } }
+#notifyHistory { max-height: 360px; overflow-y: auto; }
+#notifyHistory > .hint { position: sticky; top: 0; background: var(--surface); padding-bottom: 4px; }
+@media (max-width: 600px) {
+  .ipcam-grid { grid-template-columns: 1fr; }
+  /* AI page on a phone: the chat input, its header, the provider rows and the session bar each get
+     their own line instead of being squeezed. */
+  .ai-input { flex-wrap: wrap; }
+  .ai-input textarea { flex-basis: 100%; }
+  .ai-input .btn { width: 100%; }
+  .ai-chat .job-head { flex-wrap: wrap; }
+  .ai-chat .job-head > * { flex-basis: 100%; }
+  .ai-sessionbar > * { flex-basis: 100%; }
+  #aiProviders .row { flex-wrap: wrap; }
+  #aiProviders .item { flex-wrap: wrap; }
+  #aiProviders .item .grow { flex-basis: 100%; }
+  #aiModelList .item { flex-wrap: wrap; }
+}
 /* Setup guides */
 .guide-body { padding: 4px 18px 0; display: flex; flex-direction: column; gap: 12px; color: var(--text-2); min-height: 280px; }
 .guide-body h4 { margin: 0; font-size: calc(15px * var(--fs)); color: var(--text); }
@@ -5701,6 +5717,7 @@ function notifyResults(results) {
     return k + ': ' + v;
   }).join(' · ');
 }
+let notifyHistoryOpen = false;
 async function renderNotify() {
   const s = await api('notify');
   const ch = [s.channels.ntfy ? 'ntfy' : '', s.channels.telegram ? 'Telegram' : ''].filter(Boolean);
@@ -5723,8 +5740,12 @@ async function renderNotify() {
     return `<div class="item" style="min-height:0;padding-block:8px"><div class="grow"><label class="check"><input type="checkbox" data-notify-event="${esc(e.id)}" ${e.on ? 'checked' : ''}><span>${esc(tx('notify.event.' + e.id, e.id))}</span></label><div class="hint">${esc(tx('notify.sev.' + e.severity, e.severity))}</div></div><div class="row" style="gap:12px;flex-wrap:wrap">${chips}</div></div>`;
   }).join(''));
   const rows = s.history || [];
+  const shown = notifyHistoryOpen ? rows : rows.slice(0, 6);
+  const more = rows.length > 6
+    ? `<div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-act="notifyHistory">${notifyHistoryOpen ? tx('notify.showLess', 'Show less') : `${tx('notify.showAll', 'Show all')} (${rows.length})`}</button></div>`
+    : '';
   setHTML($('#notifyHistory'), rows.length
-    ? `<div class="hint" style="margin-top:8px">${tx('notify.recent', 'Recent notifications')}</div>` + rows.map(h => `<div class="item"><div class="grow"><div class="name">${esc(h.title)}</div><div class="hint">${esc(h.body)}</div><div class="hint">${new Date(h.at).toLocaleString()} · ${esc(notifyResults(h.results))}</div></div>${h.read ? '' : `<span class="badge starting">${tx('notify.new', 'New')}</span>`}</div>`).join('')
+    ? `<div class="hint" style="margin-top:8px">${tx('notify.recent', 'Recent notifications')}</div>` + shown.map(h => `<div class="item"><div class="grow"><div class="name">${esc(h.title)}</div><div class="hint">${esc(h.body)}</div><div class="hint">${new Date(h.at).toLocaleString()} · ${esc(notifyResults(h.results))}</div></div>${h.read ? '' : `<span class="badge starting">${tx('notify.new', 'New')}</span>`}</div>`).join('') + more
     : `<div class="hint">${tx('notify.empty', 'Nothing has been sent yet. Press Send test to check the channel.')}</div>`);
 }
 /** Phone ids to names, for "speak on": "self" is the phone being managed. */
@@ -8596,6 +8617,7 @@ Object.assign(ACT, {
   mcpClient(b) { mcpx.client = b.dataset.t; drawMcpClients(); },
   mcpNew() { mcpx.msgs = []; drawMcpChat(); $('#mcpText').focus(); },
   mcpAuditRefresh: () => refresh(),
+  notifyHistory: () => { notifyHistoryOpen = !notifyHistoryOpen; renderNotify(); },
   shellRun: async () => {
     const cmd = ($('#shellCmd')?.value || '').trim();
     if (!cmd) return;

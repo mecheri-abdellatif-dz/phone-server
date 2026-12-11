@@ -203,6 +203,12 @@
     <string name="settings_dns_body">Corrige instalações de apps que falham com erros de DNS</string>
     <string name="settings_all_modules">Todos os módulos</string>
     <string name="settings_all_modules_body">IA, câmera e opções avançadas de rede</string>
+    <string name="settings_cluster">Telefones no cluster</string>
+    <string name="settings_cluster_body">Pareie outro telefone, veja os membros e faça failover.</string>
+    <string name="settings_update">Atualizar o Phone Server</string>
+    <string name="settings_update_body">Baixe a versão mais recente e entregue ao Android para instalar.</string>
+    <string name="settings_update_checking">Verificando a versão mais recente…</string>
+    <string name="settings_update_started">Confirme a instalação na janela do Android.</string>
     <string name="settings_mcp">Servidor MCP</string>
     <string name="settings_mcp_body">Deixe assistentes de IA como o Claude acompanhar e gerenciar este celular.</string>
     <string name="settings_mcp_on_snackbar">Servidor MCP ativado. Copie o token para o seu assistente.</string>

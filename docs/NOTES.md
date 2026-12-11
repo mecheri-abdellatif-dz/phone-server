@@ -25,6 +25,14 @@ the reports behind them and for anything that is not a feature.
 - **Fix:** the capability matrix has a **root** mode (`su -c id` works → `root` for force-stop, disable, settings and the device actions), and Phone control → **Advanced** has a **Run a shell command** card (`GET/POST /api/phone/shell`) that runs through root first, else Shizuku, and says which one. The nav's group arrows are also hidden until hover so the menu is calmer.
 - **Status:** Fixed — needs device check: on the rooted phone the matrix shows `root`, and the Shell card runs a command.
 
+## 1.0.29 — 11 December 2026
+
+### The AI page was not phone-compatible
+- **Report:** «تنبيه واجهة ai control panel ليست متوافقة مع الهاتف».
+- **Cause:** the chat input, its header row, the provider rows and the session bar were single-line flex rows that squeezed or overflowed on a narrow screen.
+- **Fix:** on screens ≤600 px each takes its own line: the textarea and **Send** are full width, the chat header and the session bar wrap, and the provider and model rows wrap. The app's **Settings** also gained **Phones in the cluster** and **Update Phone Server** rows.
+- **Status:** Fixed — needs device check: open AI and Settings on the phone.
+
 ## 1.0.28 — 11 December 2026
 
 ### PostgreSQL's install failed: initdb needs an empty data folder
