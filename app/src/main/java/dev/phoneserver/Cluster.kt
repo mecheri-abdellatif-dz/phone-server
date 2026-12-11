@@ -116,6 +116,21 @@ class Cluster(context: Context, private val route: (Request, Peer) -> Response) 
         state.seen(peer, r.remote)
         return when {
             r.method == "POST" && r.path == "/cluster/heartbeat" -> heartbeat(r, peer)
+            // HA replication: a paired phone fetches the owner's manifest and the chunks it lacks.
+            // The cluster socket is mutual TLS, so these bytes never leave the encrypted channel.
+            r.method == "GET" && r.path == "/cluster/ha/manifest" -> {
+                val app = r.query["app"].orEmpty()
+                if (app.isBlank() || app !in Config(ctx).haApps) Response.error(404, "not an HA app")
+                else HaReplication.manifestJson(ctx, app)
+                    ?.let { Response.json(it) }
+                    ?: Response.error(404, "no manifest for $app")
+            }
+            r.method == "GET" && r.path == "/cluster/ha/chunk" -> {
+                val hash = r.query["hash"].orEmpty()
+                val data = if (HaReplicationCore.isHash(hash)) HaReplication.chunkBytes(ctx, hash) else null
+                if (data == null) Response.error(404, "no chunk")
+                else Response(200, data, "application/octet-stream")
+            }
             r.method == "POST" && r.path == "/cluster/members" -> {
                 val added = state.addMembers(r.json().optJSONArray("members"))
                 if (added.isNotEmpty()) Jobs.line("Cluster: ${peer.name} added ${added.joinToString { it.name }}")
