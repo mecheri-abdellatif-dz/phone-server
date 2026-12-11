@@ -359,8 +359,9 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 .put("path", cfg.sharedProjectsDir ?: JSONObject.NULL).put("access", Storage.hasAccess(ctx)))
             r.method == "POST" && seg == listOf("developer", "folder") -> {
                 val path = r.json().optString("path").trim()
-                if (path.isNotEmpty() && !java.io.File(path).isDirectory)
-                    Response.error(400, "That folder does not exist on the phone")
+                val dir = java.io.File(path)
+                if (path.isNotEmpty() && !dir.isDirectory && Storage.hasAccess(ctx)) runCatching { dir.mkdirs() }
+                if (path.isNotEmpty() && !dir.isDirectory) Response.error(400, "That folder does not exist and could not be created")
                 else {
                     cfg.sharedProjectsDir = path.ifEmpty { null }
                     Response.json(JSONObject().put("path", cfg.sharedProjectsDir ?: JSONObject.NULL).put("restart", true))
