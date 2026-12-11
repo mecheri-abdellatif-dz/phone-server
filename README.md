@@ -35,6 +35,15 @@ mock API data, not hardware benchmarks. Last updated: 10 December 2026.*
 
 ## What’s new
 
+**1.0.32** fixes MariaDB, which installed but never started: `mariadbd` aborted on
+`Bind on unix socket: No such file or directory` because proot has no init to create `/run/mysqld`,
+so the install and every start now create it. It also gives **OpenCode a real folder on the phone**:
+`/storage/emulated/0/Projects` is created and saved at every server start and appears inside the
+agent's workspace as `phone/` (the rest of the storage stays reachable at `/storage/emulated/0`), and
+the MCP page shows the resolved folder with a **Create the folder** button and a live status.
+Carries 1.0.30 (tidier, phone-friendly AI page; cluster and update rows in the app's Settings) and
+1.0.31 (the ntfy install fix).
+
 **1.0.17** is a hotfix and a step forward for AI. **Android 14+ no longer stops the server at
 launch**: the foreground service asked for a `dataSync` type the manifest didn't declare, so it
 now asks only for the declared `specialUse` type. **Notification intelligence** sends server
@@ -704,6 +713,11 @@ The marketing site is static HTML/CSS/JS in [`site/`](site/), published by
 [Site validation and media capture](tools/marketing/README.md) needs no npm dependencies.
 
 ## Contributing and feedback
+
+Resuming development from another machine starts with [`docs/HANDOFF.md`](docs/HANDOFF.md): the
+current state, every requested feature and reported fault with its status, and the next steps.
+`node tools/handoff.mjs` regenerates [`docs/status.json`](docs/status.json), the machine-readable
+index of open items, faults still awaiting a device check and the newest release.
 
 The most useful contribution is trying it on a phone and reporting what happened. Include the
 model, Android version and service log. [`tools/bench.py`](tools/bench.py) measures your device;
