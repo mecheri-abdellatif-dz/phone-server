@@ -15,8 +15,9 @@ caddy go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp@v1.47.0
 caddy go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc@v0.23.0
 caddy go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp@v0.23.0
 caddy go.opentelemetry.io/otel/exporters/stdout/stdoutlog@v0.23.0
-caddy github.com/go-jose/go-jose/v4@v4.1.5
-cloudflared github.com/go-jose/go-jose/v4@v4.1.5
+caddy github.com/go-jose/go-jose/v4@v4.1.6
+cloudflared github.com/go-jose/go-jose/v4@v4.1.6
+sshd github.com/pkg/sftp@v1.13.13
 cloudflared golang.org/x/net@v0.64.0
 tailscaled golang.org/x/net@v0.64.0
 cloudflared golang.org/x/crypto@v0.60.0

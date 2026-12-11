@@ -28,7 +28,7 @@ the reports behind them and for anything that is not a feature.
 ### The release failed at the dependency security gate
 - **Report:** the v1.0.20 Release workflow failed at "Check dashboard behavior and bundled Go dependencies" with `Vulnerable: sshd caddy cloudflared tailscaled` and advisories GO-2026-7052, -7051, -6813, -6812, -6811, -6810.
 - **Cause:** the bundled Go daemons were pinned below the fixed versions: the `net/http` stdlib advisories are fixed in Go 1.26.12 / 1.27.5, `golang.org/x/net` in 0.64.0, and `github.com/go-jose/go-jose/v4` in 4.1.5. `setup-go` used `go-version: stable` without `check-latest`, so the runner could build with an older Go patch.
-- **Fix:** `native/go-security-deps.txt` bumps `golang.org/x/net` to v0.64.0 for caddy, cloudflared and tailscaled, and `github.com/go-jose/go-jose/v4` to v4.1.5 for caddy and cloudflared; `release.yml` and `build.yml` set `check-latest: true` on `actions/setup-go` so the newest Go patch builds the daemons. The gate itself is unchanged — no check was weakened or skipped.
+- **Fix:** `native/go-security-deps.txt` now bumps `golang.org/x/net` to v0.64.0 and `golang.org/x/crypto` to v0.60.0 for caddy, cloudflared and tailscaled, `github.com/go-jose/go-jose/v4` to v4.1.6 for caddy and cloudflared, and `github.com/pkg/sftp` to v1.13.13 for sshd (`native/build.sh` now runs `patchdeps sshd` too); `release.yml` and `build.yml` set `check-latest: true` on `actions/setup-go` so the newest Go patch (with the `net/http` fix) builds the daemons. The gate itself is unchanged — no check was weakened or skipped.
 - **Status:** Fixed — needs CI check: the next tag build must pass the gate.
 
 ### Pushing needed a GitHub approval window every time

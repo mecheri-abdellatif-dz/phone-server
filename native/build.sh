@@ -75,6 +75,7 @@ patchdeps() {
 patchdeps caddy "$work/caddy-$CADDY_VERSION"
 patchdeps cloudflared "$work/cloudflared-$CLOUDFLARED_VERSION"
 patchdeps tailscaled "$work/tailscale-$TAILSCALE_VERSION"
+patchdeps sshd "$here/sshd"
 (cd "$work/caddy-$CADDY_VERSION" && {
   patch="$here/patches/caddy-cel-v2.patch"
   if ! git apply --reverse --check "$patch" 2>/dev/null; then git apply "$patch"; fi
