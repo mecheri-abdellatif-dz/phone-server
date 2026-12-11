@@ -2,6 +2,9 @@
 
 Repository guidelines for contributors and coding agents working in Phone Server.
 
+**Starting work?** Read [`docs/AGENT-PROMPT.md`](docs/AGENT-PROMPT.md) (permissions first, repo map,
+stages, release steps, MCP tools, current state) and [`docs/HANDOFF.md`](docs/HANDOFF.md).
+
 ## Keeping track of requested features
 
 Every feature the maintainer asks for is tracked in `docs/ROADMAP.md`. Update it in the **same

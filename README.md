@@ -714,10 +714,11 @@ The marketing site is static HTML/CSS/JS in [`site/`](site/), published by
 
 ## Contributing and feedback
 
-Resuming development from another machine starts with [`docs/HANDOFF.md`](docs/HANDOFF.md): the
-current state, every requested feature and reported fault with its status, and the next steps.
-`node tools/handoff.mjs` regenerates [`docs/status.json`](docs/status.json), the machine-readable
-index of open items, faults still awaiting a device check and the newest release.
+Resuming development from another machine starts with [`docs/AGENT-PROMPT.md`](docs/AGENT-PROMPT.md):
+the permissions to obtain first, the repo map, how work is staged, the release checklist, the MCP
+tools, and exactly where the last session stopped. [`docs/HANDOFF.md`](docs/HANDOFF.md) is the state
+and ledger narrative; `node tools/handoff.mjs` regenerates [`docs/status.json`](docs/status.json),
+the machine-readable index of open items, faults still awaiting a device check and the newest release.
 
 The most useful contribution is trying it on a phone and reporting what happened. Include the
 model, Android version and service log. [`tools/bench.py`](tools/bench.py) measures your device;

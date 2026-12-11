@@ -2,10 +2,12 @@
 
 Last updated: 11 December 2026 (release **1.0.32**).
 
-**Resume from any machine:** clone the repo, open this file, then run `node tools/handoff.mjs` to
-regenerate [`status.json`](status.json) — a machine-readable index of what is open, what is partial,
-which reported faults still need a device check, and the newest release notes. The full detail lives
-in [`ROADMAP.md`](ROADMAP.md) (features), [`NOTES.md`](NOTES.md) (reported faults, newest first) and
+**Resume from any machine:** read [`AGENT-PROMPT.md`](AGENT-PROMPT.md) first — the full brief
+(permissions to obtain first, repo map, stages, release steps, MCP tools, where the last session
+stopped) — then clone the repo and run `node tools/handoff.mjs` to regenerate
+[`status.json`](status.json), a machine-readable index of what is open, what is partial, which
+reported faults still need a device check, and the newest release notes. The full detail lives in
+[`ROADMAP.md`](ROADMAP.md) (features), [`NOTES.md`](NOTES.md) (reported faults, newest first) and
 [`releases/`](releases/).
 
 ```sh
