@@ -483,13 +483,58 @@ class Config(ctx: Context) {
             _lastReplicationSync = v
             prefs.edit().putLong("last_replication_sync", v).apply()
         }
+
+    /** Seconds between incremental syncs. Floor 5 minutes, default 15 minutes (the 1.1 plan). */
     private var _replicationInterval: Int = 0
     var replicationInterval: Int
         get() = computeReplicationInterval()
         set(v) {
-            _replicationInterval = v
-            prefs.edit().putInt("replication_interval", v).apply()
+            val safe = v.coerceIn(HaReplicationCore.MIN_INTERVAL_MINUTES * 60, 86_400)
+            _replicationInterval = safe
+            prefs.edit().putInt("replication_interval", safe).apply()
         }
+
+    /** Kept as a convenience for the dashboard and the core's minute-based policy. */
+    val replicationIntervalMinutes: Int
+        get() = (replicationInterval / 60).coerceAtLeast(HaReplicationCore.MIN_INTERVAL_MINUTES)
+
+    /** Snapshots kept per app; pinned snapshots are always kept in addition. */
+    var haReplicationRetention: Int
+        get() = prefs.getInt("ha_replication_retention", HaReplicationCore.DEFAULT_RETENTION)
+            .let { HaReplicationCore.retentionCount(it) }
+        set(v) = prefs.edit().putInt("ha_replication_retention", HaReplicationCore.retentionCount(v)).apply()
+
+    /** Pinned snapshots as `app@snapshotId`, so a migration can keep a known-good copy. */
+    var haReplicationPins: Set<String>
+        get() = prefs.getString("ha_replication_pins", "").orEmpty().split(',')
+            .map { it.trim() }.filter { it.contains('@') }.toSet()
+        set(v) = prefs.edit().putString("ha_replication_pins",
+            v.map { it.trim() }.filter { it.contains('@') }.joinToString(",")).apply()
+
+    fun isReplicationPinned(appId: String, snapshotId: String): Boolean =
+        HaReplicationCore.isPinned(haReplicationPins, appId, snapshotId)
+
+    fun setReplicationPinned(appId: String, snapshotId: String, pinned: Boolean) {
+        val key = HaReplicationCore.pinKey(appId, snapshotId)
+        val set = haReplicationPins.toMutableSet()
+        if (pinned) set.add(key) else set.remove(key)
+        haReplicationPins = set
+    }
+
+    /** Off by default: idle sync never runs on battery unless the user explicitly allows it. */
+    var haReplicationAllowOnBattery: Boolean
+        get() = prefs.getBoolean("ha_replication_on_battery", false)
+        set(v) = prefs.edit().putBoolean("ha_replication_on_battery", v).apply()
+
+    /** Whether chunks are encrypted at rest with the Android Keystore key. */
+    var haReplicationEncrypt: Boolean
+        get() = prefs.getBoolean("ha_replication_encrypt", true)
+        set(v) = prefs.edit().putBoolean("ha_replication_encrypt", v).apply()
+
+    /** Short TTL for the stable `ha.<cluster>.home.arpa` record (30 s by default). */
+    var haEndpointTtl: Int
+        get() = HaReplicationCore.ttlSeconds(prefs.getInt("ha_endpoint_ttl", HaReplicationCore.DEFAULT_TTL_SECONDS))
+        set(v) = prefs.edit().putInt("ha_endpoint_ttl", HaReplicationCore.ttlSeconds(v)).apply()
 
     // AI Routing
     private var _aiRoutingChain: String? = null
@@ -544,7 +589,8 @@ class Config(ctx: Context) {
 
     private fun computeReplicationInterval(): Int {
         if (_replicationInterval != 0) return _replicationInterval
-        return prefs.getInt("replication_interval", 3600)
+        return prefs.getInt("replication_interval", HaReplicationCore.DEFAULT_INTERVAL_MINUTES * 60)
+            .coerceIn(HaReplicationCore.MIN_INTERVAL_MINUTES * 60, 86_400)
     }
 
     private fun computeAiRoutingChain(): String {

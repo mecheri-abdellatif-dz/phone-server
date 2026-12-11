@@ -545,8 +545,22 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
             }
             seg.firstOrNull() == "emergency" -> emergencyRoute(r, seg.drop(1))
             r.method == "GET" && seg == listOf("ha") -> Response.json(Ha(ctx, cfg, apps).status())
+            r.method == "GET" && seg == listOf("ha", "endpoint") -> Response.json(HaEndpoint.status(ctx, cfg))
+            r.method == "GET" && seg == listOf("ha", "replication") -> {
+                val id = r.query["app"].orEmpty()
+                if (id.isEmpty()) Response.json(JSONObject().put("apps", JSONArray().apply {
+                    for (app in cfg.haApps.sorted()) put(HaReplication.state(ctx, app))
+                }))
+                else Response.json(HaReplication.state(ctx, id))
+            }
             r.method == "POST" && seg == listOf("ha") -> {
                 val body = r.json()
+                if (body.has("reconnect")) {
+                    return Response.json(HaEndpoint.reconnect(ctx, cfg, body.optString("reconnect")))
+                }
+                if (body.has("endpointSync")) {
+                    return Response.json(HaEndpoint.publish(ctx, cfg))
+                }
                 if (body.has("failover")) {
                     cfg.haFailover = body.optString("failover")
                     if (r.peer == null) broadcastHa(JSONObject().put("failover", cfg.haFailover))
@@ -579,6 +593,19 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                         "sync", cfg.haOwner(id), cfg.haOwner(id), cfg.haTerm(id), "manual sync")
                     if (r.peer == null) broadcastHa(JSONObject().put("sync", 1).put("id", id))
                     Response.json(Ha(ctx, cfg, apps).status())
+                } else if (body.has("replicate")) {
+                    // Snapshot locally (or resume a killed one) for this app on this phone.
+                    val result = HaReplication.snapshotWithHooks(ctx, id, body.optBoolean("force", false))
+                    if (result.ok) Ha.recordEvent(System.currentTimeMillis(), id,
+                        apps.catalog.firstOrNull { it.id == id }?.name, "sync",
+                        cfg.haOwner(id), cfg.haOwner(id), cfg.haTerm(id), "snapshot ${result.files} file(s)")
+                    Response.json(HaReplication.state(ctx, id)
+                        .put("ok", result.ok).put("message", result.message)
+                        .put("resumed", result.resumed).put("snapshot", result.snapshot?.name ?: JSONObject.NULL))
+                } else if (body.has("pin")) {
+                    val snapshotId = body.optString("pin")
+                    val ok = HaReplication.pin(ctx, id, snapshotId, body.optBoolean("pinned", true))
+                    Response.json(HaReplication.state(ctx, id).put("ok", ok))
                 } else if (body.has("failover")) {
                     // Force a failover: the primary phone is forced to stop, the next healthy one takes over.
                     val c = Cluster.instance ?: return Response.error(503, "No cluster")
