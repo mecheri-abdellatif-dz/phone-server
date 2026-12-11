@@ -355,6 +355,31 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
 
             // --- Phone Control Center ---
             r.method == "GET" && seg == listOf("phone", "overview") -> Response.json(phoneControl.overview())
+            r.method == "GET" && seg == listOf("phone", "capabilities") -> Response.json(phoneControl.capabilities())
+            r.method == "GET" && seg == listOf("phone", "device") -> Response.json(phoneControl.deviceState())
+            r.method == "POST" && seg == listOf("phone", "apps", "bulk") -> {
+                val body = r.json()
+                val action = body.optString("action")
+                val raw = body.optJSONArray("packages")?.let { arr ->
+                    (0 until arr.length()).map { arr.optString(it) }
+                } ?: emptyList()
+                val packages = PhoneControlCore.cleanPackages(raw)
+                when {
+                    !PhoneControlCore.validBulkAction(action) ->
+                        Response.error(400, "action must be stop, limit, clear or disable")
+                    packages.isEmpty() -> Response.error(400, "Select at least one valid package")
+                    PhoneControlCore.bulkNeedsShizuku(action) && !ShizukuBridge.ready() ->
+                        Response.error(409, "This bulk action needs Shizuku. Grant it in Permissions, or change the apps one at a time.")
+                    else -> Response.json(phoneControl.bulk(action, packages))
+                }
+            }
+            r.method == "POST" && seg == listOf("phone", "apps", "limit") -> {
+                val body = r.json()
+                val pkg = body.optString("package")
+                if (!PhoneControlCore.validPackage(pkg)) Response.error(400, "That is not an Android package name")
+                else ShizukuBridge.amStandby(ctx, pkg, body.optString("bucket", "restricted"))
+                    .let { (ok, msg) -> Response.json(JSONObject().put("ok", ok).put("message", msg)) }
+            }
             r.method == "GET" && seg == listOf("phone", "apps") -> Response.json(phoneControl.listApps(
                 r.query.getOrDefault("filter", "all"),
                 r.query.getOrDefault("query", "")

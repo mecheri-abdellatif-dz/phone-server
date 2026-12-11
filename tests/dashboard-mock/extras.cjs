@@ -937,6 +937,7 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
     return false;
   }
   if (area === 'phone') {
+    const ready = x.shizuku === 'ready';
     if (rest[0] === 'battery') {
       if (method === 'GET') return send(res, {exempt: false, manufacturer: 'vivo', model: 'V2230', autostart: true,
         screens: [{id: 'vivo-startup', label: 'vivo: background start-up'},
@@ -947,11 +948,73 @@ function route(x, p, s, method, b, raw, url, res, send, ctx) {
         fail(400, 'Unknown action');
       }
     }
+    if (rest[0] === 'overview' && method === 'GET') return send(res, {
+      battery: {percent: 73, charging: true}, thermal: 'normal', cpuTemp: 38.5,
+      cpu: {load: 12, cores: 8, rxBps: 42000, txBps: 9000},
+      memory: {freeMb: 2100, totalMb: 7900}, storage: {freeMb: 93800, totalMb: 231000},
+      uptime: 338400, charging: true, powerProfile: x.power, model: 'Pixel 7', android: '15'});
+    if (rest[0] === 'capabilities' && method === 'GET') {
+      const owner = false, admin = true;
+      const actions = [
+        ['open', 'apps', true, false, false, false], ['stop', 'apps', false, false, true, false],
+        ['disable', 'apps', false, false, true, false], ['clear', 'apps', true, false, true, false],
+        ['permission', 'apps', true, false, false, false], ['uninstall', 'apps', true, false, false, false],
+        ['network', 'device', false, false, true, false], ['hotspot', 'device', false, false, true, false],
+        ['display', 'device', false, false, true, false], ['volume', 'device', false, false, true, false],
+        ['dnd', 'device', false, false, true, false], ['screenshot', 'device', false, false, true, false],
+        ['lock', 'admin', false, true, false, false], ['wipe', 'admin', false, true, false, false],
+      ].map(([id, group, plain, adm, sh, ow]) => {
+        const available = plain || (adm && admin) || (sh && ready) || (ow && owner);
+        const mode = plain ? 'plain' : (adm && admin) ? 'plain' : (sh && ready) ? 'shizuku' : (ow && owner) ? 'owner' : 'none';
+        return {id, group, available, mode, reason: available ? null
+          : adm ? 'phone.cap.needAdmin' : sh ? 'phone.cap.needShizuku' : ow ? 'phone.cap.needOwner' : 'phone.cap.unsupported'};
+      });
+      return send(res, {shizuku: ready, owner, admin, android: 35, actions});
+    }
+    if (rest[0] === 'device' && method === 'GET') return send(res, {
+      brightness: 128, autoBrightness: false, rotation: true, timeoutMs: 30000, volume: 60, dnd: 0,
+      wifi: true, mobileData: false, bluetooth: true, airplane: false, location: true});
+    if (rest[0] === 'device' && method === 'POST') {
+      const known = ['wifi', 'mobile-data', 'bluetooth', 'hotspot', 'airplane', 'location', 'brightness',
+        'auto-brightness', 'rotation', 'volume', 'dnd', 'screen-timeout', 'lock', 'screenshot'];
+      if (!known.includes(rest[1])) fail(404, 'No such device setting');
+      if (rest[1] !== 'lock' && rest[1] !== 'screenshot') {
+        if (rest[1] === 'brightness' && (!Number.isInteger(b.value) || b.value < 0 || b.value > 255)) fail(400, 'Brightness is 0–255');
+        if (rest[1] === 'volume' && (!Number.isInteger(b.value) || b.value < 0 || b.value > 100)) fail(400, 'Volume is 0–100');
+        if (rest[1] === 'dnd' && ![0, 1, 2, 3].includes(b.mode)) fail(400, 'Do Not Disturb is 0–3');
+        if (!ready) fail(409, 'Shizuku not granted');
+      }
+      return send(res, {ok: true, message: `Applied ${rest[1]}`});
+    }
+    if (rest[0] === 'permissions') {
+      if (method === 'GET') return send(res, {usageAccess: true, notificationAccess: false,
+        shizuku: {state: x.shizuku}, deviceAdmin: {active: true, owner: false},
+        cameraMic: {camera: true, microphone: false}, overlay: false, exactAlarm: true, batteryExemption: false});
+      if (method === 'POST' && rest[1] === 'request') return send(res, {message: `Opened ${b.type} settings on the phone`});
+    }
+    if (rest[0] === 'apps' && rest[1] === 'permissions' && method === 'GET') return send(res, [
+      {permission: 'android.permission.CAMERA', granted: true, group: 'camera'},
+      {permission: 'android.permission.ACCESS_FINE_LOCATION', granted: false, group: 'location'}]);
+    if (rest[0] === 'apps' && rest[1] === 'bulk' && method === 'POST') {
+      if (!['stop', 'limit', 'clear', 'disable'].includes(b.action)) fail(400, 'Unknown bulk action');
+      const packages = [...new Set((b.packages || []).filter(pkg => /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/.test(pkg)))];
+      if (!packages.length) fail(400, 'Select at least one valid package');
+      if (!ready) fail(409, 'This bulk action needs Shizuku.');
+      return send(res, {ok: true, action: b.action, done: packages, failed: []});
+    }
+    if (rest[0] === 'apps' && method === 'POST') {
+      const map = {open: 'open', stop: 'stop', 'clear-cache': 'clear', enable: 'enable', disable: 'disable',
+        info: 'info', notifications: 'notifications', battery: 'battery', storage: 'storage', uninstall: 'uninstall', limit: 'limit'};
+      if (!(rest[1] in map)) fail(404, 'No such app action');
+      if (!/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/.test(b.package || '')) fail(400, 'That is not an Android package name');
+      if (['stop', 'clear', 'disable', 'limit'].includes(map[rest[1]]) && !ready) fail(409, 'Shizuku not granted');
+      return send(res, {ok: true, message: `Applied ${map[rest[1]]}`});
+    }
     if (rest[0] === 'apps' && method === 'GET') return send(res, {access: true, count: 4, apps: [
-      {name: 'Chrome', package: 'com.android.chrome', ms: 4320000, time: '1 h 12 min', system: false},
-      {name: 'Phone Server', package: 'dev.phoneserver', ms: 1080000, time: '18 min', system: false},
-      {name: 'Photos', package: 'com.google.android.apps.photos', ms: 0, time: null, system: false},
-      {name: 'Settings', package: 'com.android.settings', ms: 0, time: null, system: true}]});
+      {name: 'Chrome', package: 'com.android.chrome', ms: 4320000, time: '1 h 12 min', system: false, enabled: true},
+      {name: 'Phone Server', package: 'dev.phoneserver', ms: 1080000, time: '18 min', system: false, enabled: true},
+      {name: 'Photos', package: 'com.google.android.apps.photos', ms: 0, time: null, system: false, enabled: false},
+      {name: 'Settings', package: 'com.android.settings', ms: 0, time: null, system: true, enabled: true}]});
     if (rest[0] === 'admin') {
       if (method === 'GET') return send(res, {active: true, owner: false, canLock: true, canWipe: true, canResetPassword: true,
         wipeConfirmation: 'ERASE', ownerNote: 'Device owner needs a factory-reset phone: adb shell dpm set-device-owner dev.phoneserver/.PhoneAdminReceiver'});
