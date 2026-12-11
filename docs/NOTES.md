@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.26 — 11 December 2026
 
+### The local AI ran as two daemons and kept restarting
+- **Report:** «هناك خلل في … الموديل المحلي على الهاتف».
+- **Cause:** `Services.enabled` added `Ai.spec(ctx)` **twice**, so the supervisor started two `ai-llama` daemons that fought over port 8091: one ran, the other restarted 5 times and gave up. The Phone control page also showed most device actions disabled because Shizuku was stopped.
+- **Fix:** the duplicate add is removed, so exactly one `ai-llama` runs. Phone control now falls back to plain Android APIs when Shizuku is absent: volume via `AudioManager`, Do Not Disturb via notification-policy access, brightness/rotation/timeout via "Modify system settings", and the Wi‑Fi/data/Bluetooth/hotspot/airplane/location panels.
+- **Status:** Fixed — needs device check: one `ai-llama` in Services, and the device actions work without Shizuku where Android allows.
+
 ### llama.cpp restarted again and again
 - **Report:** «هناك خلل يتكرر كثيرا و يعيد التشغيل كثيرا llama ccp».
 - **Cause:** the Supervisor restarted a daemon with exponential backoff but **never gave up**, so a daemon that keeps exiting right away — llama.cpp linking a GPU driver it cannot use (the Adreno 740 crash), or a bad model — spun the phone with a restart storm.

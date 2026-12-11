@@ -2,6 +2,7 @@ package dev.phoneserver
 
 import android.app.ActivityManager
 import android.app.AppOpsManager
+import android.app.NotificationManager
 import android.app.usage.UsageStats
 import android.app.usage.UsageStatsManager
 import android.content.Context
@@ -345,65 +346,122 @@ class PhoneControl(private val ctx: Context) {
 
     // --- Device Settings -------------------------------------------------------
 
-    /** Toggle Wi-Fi (needs Shizuku or system app) */
+    /** Toggle Wi-Fi (Shizuku when present, else open the panel). */
     fun setWifi(enabled: Boolean): Pair<Boolean, String> {
-        return ShizukuBridge.svcWifi(ctx, enabled)
+        if (ShizukuBridge.ready()) return ShizukuBridge.svcWifi(ctx, enabled)
+        openPanel("android.settings.WIFI_SETTINGS")
+        return true to "Opened the Wi-Fi settings"
     }
 
-    /** Toggle mobile data (needs Shizuku or system app) */
+    /** Toggle mobile data (Shizuku when present, else open the panel). */
     fun setMobileData(enabled: Boolean): Pair<Boolean, String> {
-        return ShizukuBridge.svcData(ctx, enabled)
+        if (ShizukuBridge.ready()) return ShizukuBridge.svcData(ctx, enabled)
+        openPanel("android.settings.DATA_USAGE_SETTINGS")
+        return true to "Opened the mobile data settings"
     }
 
-    /** Toggle Bluetooth (needs Shizuku or system app) */
+    /** Toggle Bluetooth (Shizuku when present, else open the panel). */
     fun setBluetooth(enabled: Boolean): Pair<Boolean, String> {
-        return ShizukuBridge.svcBluetooth(ctx, enabled)
+        if (ShizukuBridge.ready()) return ShizukuBridge.svcBluetooth(ctx, enabled)
+        openPanel("android.settings.BLUETOOTH_SETTINGS")
+        return true to "Opened the Bluetooth settings"
     }
 
-    /** Toggle hotspot (needs Shizuku or system app) */
+    /** Toggle hotspot (Shizuku when present, else open the panel). */
     fun setHotspot(enabled: Boolean): Pair<Boolean, String> {
-        return ShizukuBridge.svcHotspot(ctx, enabled)
+        if (ShizukuBridge.ready()) return ShizukuBridge.svcHotspot(ctx, enabled)
+        openPanel("android.settings.TETHER_SETTINGS")
+        return true to "Opened the hotspot settings"
     }
 
-    /** Toggle airplane mode (needs root or Device Owner) */
+    /** Toggle airplane mode (Shizuku when present, else open the panel). */
     fun setAirplaneMode(enabled: Boolean): Pair<Boolean, String> {
-        return ShizukuBridge.settingsGlobal(ctx, "airplane_mode_on", if (enabled) "1" else "0")
+        if (ShizukuBridge.ready()) return ShizukuBridge.settingsGlobal(ctx, "airplane_mode_on", if (enabled) "1" else "0")
+        openPanel("android.settings.AIRPLANE_MODE_SETTINGS")
+        return true to "Opened the airplane mode settings"
     }
 
-    /** Toggle location (needs Shizuku or system app) */
+    /** Toggle location (Shizuku when present, else open the panel). */
     fun setLocation(enabled: Boolean): Pair<Boolean, String> {
-        return ShizukuBridge.settingsSecure(ctx, "location_mode", if (enabled) "3" else "0")
+        if (ShizukuBridge.ready()) return ShizukuBridge.settingsSecure(ctx, "location_mode", if (enabled) "3" else "0")
+        openPanel("android.settings.LOCATION_SOURCE_SETTINGS")
+        return true to "Opened the location settings"
     }
 
-    /** Set brightness (0-255, needs Shizuku or system app) */
-    fun setBrightness(value: Int): Pair<Boolean, String> {
-        return ShizukuBridge.settingsSystem(ctx, "screen_brightness", value.toString())
+    /** Set brightness (0-255): Shizuku, else Settings.System when the app may modify system settings. */
+    fun setBrightness(value: Int): Pair<Boolean, String> =
+        withSystemWrite("screen_brightness", value.coerceIn(0, 255).toString(), "Brightness set")
+
+    /** Set auto-brightness. */
+    fun setAutoBrightness(enabled: Boolean): Pair<Boolean, String> =
+        withSystemWrite("screen_brightness_mode", if (enabled) "1" else "0", "Auto-brightness set")
+
+    /** Turn automatic rotation on or off. */
+    fun setRotation(enabled: Boolean): Pair<Boolean, String> =
+        withSystemWrite("accelerometer_rotation", if (enabled) "1" else "0", "Rotation set")
+
+    /** Set the screen timeout in milliseconds. */
+    fun setScreenTimeout(ms: Long): Pair<Boolean, String> =
+        withSystemWrite("screen_off_timeout", ms.toString(), "Screen timeout set")
+
+    /** Shizuku when present, else Settings.System.putInt (needs "Modify system settings"). */
+    private fun withSystemWrite(key: String, value: String, ok: String): Pair<Boolean, String> {
+        if (ShizukuBridge.ready()) return ShizukuBridge.settingsSystem(ctx, key, value)
+        if (!Settings.System.canWrite(ctx)) {
+            requestWriteSettings()
+            return false to "Grant 'Modify system settings' in the screen that opened, then try again"
+        }
+        return runCatching { Settings.System.putInt(ctx.contentResolver, key, value.toInt()); true to ok }
+            .getOrElse { false to (it.message ?: "Android refused the change") }
     }
 
-    /** Set auto-brightness (needs Shizuku or system app) */
-    fun setAutoBrightness(enabled: Boolean): Pair<Boolean, String> {
-        return ShizukuBridge.settingsSystem(ctx, "screen_brightness_mode", if (enabled) "1" else "0")
-    }
-
-    /** Set screen rotation (needs Shizuku or system app) */
-    fun setRotation(enabled: Boolean): Pair<Boolean, String> {
-        return ShizukuBridge.settingsSystem(ctx, "accelerometer_rotation", if (enabled) "1" else "0")
-    }
-
-    /** Set volume (stream, 0-100, needs Shizuku) */
+    /** Set volume (stream, 0-100): Shizuku, else AudioManager directly. */
     fun setVolume(stream: Int, level: Int): Pair<Boolean, String> {
-        return ShizukuBridge.mediaVolume(ctx, stream, level)
+        if (ShizukuBridge.ready()) return ShizukuBridge.mediaVolume(ctx, stream, level)
+        val audio = ctx.getSystemService(AudioManager::class.java)
+        return runCatching {
+            val max = audio.getStreamMaxVolume(stream)
+            audio.setStreamVolume(stream, max * level.coerceIn(0, 100) / 100, 0)
+            true to "Volume set"
+        }.getOrElse { false to (it.message ?: "Android refused the change") }
     }
 
-    /** Set Do Not Disturb (needs Shizuku or notification access) */
+    /** Set Do Not Disturb: Shizuku, else the notification policy access the app can be granted. */
     fun setDnd(mode: Int): Pair<Boolean, String> {
-        // mode: 0=off, 1=total_silence, 2=alarms_only, 3=priority_only
-        return ShizukuBridge.settingsGlobal(ctx, "zen_mode", mode.toString())
+        if (ShizukuBridge.ready()) return ShizukuBridge.settingsGlobal(ctx, "zen_mode", mode.toString())
+        val nm = ctx.getSystemService(NotificationManager::class.java)
+        if (!nm.isNotificationPolicyAccessGranted) {
+            requestNotificationPolicy()
+            return false to "Grant notification policy access in the screen that opened, then try again"
+        }
+        val filter = when (mode) {
+            1 -> NotificationManager.INTERRUPTION_FILTER_NONE
+            2 -> NotificationManager.INTERRUPTION_FILTER_ALARMS
+            3 -> NotificationManager.INTERRUPTION_FILTER_PRIORITY
+            else -> NotificationManager.INTERRUPTION_FILTER_ALL
+        }
+        return runCatching { nm.setInterruptionFilter(filter); true to "Do Not Disturb set" }
+            .getOrElse { false to (it.message ?: "Android refused the change") }
     }
 
-    /** Set screen timeout (milliseconds, needs Shizuku) */
-    fun setScreenTimeout(ms: Long): Pair<Boolean, String> {
-        return ShizukuBridge.settingsSystem(ctx, "screen_off_timeout", ms.toString())
+    private fun openPanel(action: String) {
+        runCatching {
+            ctx.startActivity(android.content.Intent(action).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+
+    fun requestWriteSettings() {
+        runCatching {
+            ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_WRITE_SETTINGS,
+                android.net.Uri.parse("package:${ctx.packageName}")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+
+    fun requestNotificationPolicy() {
+        runCatching {
+            ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
     }
 
     /** Lock screen now (needs Device Admin) */

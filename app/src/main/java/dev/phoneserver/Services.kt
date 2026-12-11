@@ -84,8 +84,6 @@ object Services {
         Ai.spec(ctx)?.let(::add)
         val alpine = Alpine(ctx, p)
         if (c.tailscaleEnabled) add(Tailscale(p, c).spec())
-        // llama.cpp is built for Android itself (LlamaRuntime), so it needs no Alpine.
-        Ai.spec(ctx)?.let(::add)
         if (alpine.installed) {
             val deploys = Deploys(ctx, p)
             for (d in deploys.all()) deploys.spec(d, alpine)?.let(::add)
