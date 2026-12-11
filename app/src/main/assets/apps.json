@@ -812,5 +812,40 @@
         "mariadb"
       ]
     }
+  },
+  {
+    "id": "shadowsocks",
+    "category": "network",
+    "edition": "full",
+    "name": "Shadowsocks",
+    "description": "A fast, unrooted SOCKS5 proxy: devices on your tailnet set this phone as their proxy and their traffic is encrypted to it. Free and open source.",
+    "i18n": {
+      "ar": {
+        "description": "وكيل SOCKS5 سريع بلا root: تجعل أجهزتك في tailnet هذا الهاتف وسيطاً لها فتُشفَّر حركتها إليه. حر ومفتوح المصدر."
+      }
+    },
+    "port": 8388,
+    "size": "≈ 8 MB",
+    "openable": false,
+    "connection": {
+      "username": "",
+      "passwordFile": "/var/lib/shadowsocks/password"
+    },
+    "install": "apk add --no-cache shadowsocks-rust\numask 077\ndata=/var/lib/shadowsocks\nmkdir -p \"$data\"\nif [ ! -s \"$data/password\" ]; then\n  pw=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \\n')\n  printf '%s' \"$pw\" > \"$data/password\"\nfi",
+    "uninstall": "apk del shadowsocks-rust",
+    "data": [
+      "/var/lib/shadowsocks"
+    ],
+    "run": [
+      "/bin/sh",
+      "-lc",
+      "exec /usr/bin/ssserver -s 0.0.0.0:8388 -k \"$(cat /var/lib/shadowsocks/password)\" -m aes-256-gcm"
+    ],
+    "update": {
+      "kind": "apk",
+      "packages": [
+        "shadowsocks-rust"
+      ]
+    }
   }
 ]
