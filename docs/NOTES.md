@@ -17,6 +17,14 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.24 — 11 December 2026
+
+### Some modules show no login, and their install UI stays English
+- **Report:** «هناك موديلات تم تثبيتها لا تحتوي بيانات الدخول مثل Memos، ولم يتم توفير ترجمة لها (واجهة تثبيتها عند اختيار العربية)»، وأيضاً «لم ينجح تثبيت ntfy».
+- **Cause:** the card only offers **Connection details** when a module declares a `connection` with a generated password file, so modules whose first account you create yourself (Memos, Immich, Home Assistant) have no button at all; and the memory/CPU notes live in `assets/resources.json` in English only, so the card shows English even in Arabic. ntfy's install failure is not diagnosed yet.
+- **Fix:** pending — the plan (tracked in the roadmap) is a per-module login note with generated or first-run credentials, `i18n` for the `resources.json` notes and storage labels rendered through `modText`, and a real on-phone re-test of the ntfy install.
+- **Status:** Open — tracked; needs the module install logs from the phone.
+
 ## 1.0.23 — 11 December 2026
 
 ### AdGuard Home still showed only IP addresses
