@@ -3,7 +3,7 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
-## 1.0.20
+## 1.0.21
 
 - **The control panel opens without a password on the phone itself.** A genuine loopback
   connection (`http://127.0.0.1:8800`, the WebView inside the app) is trusted; browsers, LAN

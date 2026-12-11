@@ -17,19 +17,19 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
-## 1.0.20 — 10 December 2026
+## 1.0.21 — 10 December 2026
 
 ### AdGuard Home showed IP addresses instead of device and service names
 - **Report:** «الأجهزة التي استعلمت على خدمة DNS لم يتم استخراج أسمائها واعطاؤها أسماءها الحقيقية كما كان سابقاً، بل ظهر عنوان IP وليس الاسم المعتمد على Tailscale»، وطلب «أن تتم التسمية آلياً حسب اسم الجهاز في Tailscale» وإضافة «أسماء ونطاق خاص لكل المكونات بدل الوصول عبر العناوين».
 - **Cause:** naming is correct in code — `AdGuardClients.sync` registers each Tailscale device's `HostName` as an AdGuard client for its synthetic loopback id — but it ran on a 15-minute schedule with a two-minute first delay, and the app was dying every 20–100 seconds (the interrupted-read crash below), so the reconciliation never completed and names stopped appearing.
 - **Fix:** the device-name sync and the service-name publish now run on one interval set on the **Domains** page (hourly by default, 0 turns the periodic pass off), the first pass 30 seconds after a run, and both run immediately when AdGuard Home is started or reinstalled (`Dashboard.republishNames`, `Config.adguardNameSyncMinutes`, `POST /api/domains/services/every`). Every camera now gets a name too, so modules, deployments, cameras and the phone's own tools are all reachable as `<name>.home.arpa` instead of an address and a port.
-- **Status:** Fixed — needs device check: after installing 1.0.20, a Tailscale device that queries DNS should be named within a few minutes and the Domains page should list every component.
+- **Status:** Fixed — needs device check: after installing 1.0.21, a Tailscale device that queries DNS should be named within a few minutes and the Domains page should list every component.
 
 ### The release failed at the dependency security gate
-- **Report:** the v1.0.20 Release workflow failed at "Check dashboard behavior and bundled Go dependencies" with `Vulnerable: sshd caddy cloudflared tailscaled` and advisories GO-2026-7052, -7051, -6813, -6812, -6811, -6810.
+- **Report:** the v1.0.21 Release workflow failed at "Check dashboard behavior and bundled Go dependencies" with `Vulnerable: sshd caddy cloudflared tailscaled` and advisories GO-2026-7052, -7051, -6813, -6812, -6811, -6810.
 - **Cause:** the bundled Go daemons were pinned below the fixed versions: the `net/http` stdlib advisories are fixed in Go 1.26.12 / 1.27.5, `golang.org/x/net` in 0.64.0, and `github.com/go-jose/go-jose/v4` in 4.1.5. `setup-go` used `go-version: stable` without `check-latest`, so the runner could build with an older Go patch.
-- **Fix:** `native/go-security-deps.txt` now bumps `golang.org/x/net` to v0.64.0 and `golang.org/x/crypto` to v0.60.0 for caddy, cloudflared and tailscaled, `github.com/go-jose/go-jose/v4` to v4.1.6 for caddy and cloudflared, and `github.com/pkg/sftp` to v1.13.13 for sshd (`native/build.sh` now runs `patchdeps sshd` too); `release.yml` and `build.yml` set `check-latest: true` on `actions/setup-go` so the newest Go patch builds the daemons. One exception is documented in `native/security-check.sh`: caddy pulls the unmaintained `github.com/go-jose/go-jose/v3` through `github.com/smallstep/certificates`, and upstream never shipped a v3 fix (its last release, v3.0.5, is still affected), so exactly GO-2026-6810/6811/6812/6813 are excused by id while the v4 line is fixed here; every other advisory still fails the build. No unrelated check was weakened or skipped.
-- **Status:** Fixed — needs CI check: the allowlist is explicit and reviewed; the next tag build must pass the gate.
+- **Fix:** `native/go-security-deps.txt` now bumps `golang.org/x/net` to v0.64.0 and `golang.org/x/crypto` to v0.60.0 for caddy, cloudflared and tailscaled, `github.com/go-jose/go-jose/v4` to v4.1.6 for caddy and cloudflared, and `github.com/pkg/sftp` to v1.13.13 for sshd (`native/build.sh` now runs `patchdeps sshd` too); `release.yml` and `build.yml` set `check-latest: true` on `actions/setup-go` so the newest Go patch builds the daemons. Because upstream never shipped a fixed `github.com/go-jose/go-jose/v3` (its last release, v3.0.5, is still affected) and caddy pulls v3 through `github.com/smallstep/certificates`, the four advisories GO-2026-6810/6811/6812/6813 are fixed properly by **backporting the v4 patches into a vendored copy** — `native/go-jose-v3-patched/` — which caddy is built against with a `go mod edit -replace`. The gate itself is unchanged and strict again (no allow list): any advisory, including these four, fails the build unless the patched code is in place.
+- **Status:** Fixed — verified: the patched module builds and `go vet` is clean, and a program run against it confirms deep JSON is refused, an invalid CBC-HMAC key errors, an 8192-bit RSA modulus is refused and a 2048-bit one still parses. The gate must pass on the next tag build.
 
 ### Pushing needed a GitHub approval window every time
 - **Report:** «يجب ايجاد حل مشكل عدم تمرير التحديثات الى git حتى يضغط المستخدم على واجهة تطبيق git ويوافق» (find a fix for updates not reaching git until the user approves in the git app).
@@ -47,7 +47,7 @@ the reports behind them and for anything that is not a feature.
 - **Report:** found while verifying 1.0.19 on the OnePlus 12R: right after launch, `FATAL EXCEPTION: Thread-3 · java.io.InterruptedIOException: read interrupted` (process `dev.phoneserver`), even though the foreground service came back up.
 - **Cause:** `Alpine.runOnce` and the Caddy, llama.cpp and project output readers stream a child process's stdout with `forEachLine`. When that thread is interrupted (a stop, restart or shutdown), the blocking read throws `InterruptedIOException`, which escaped the thread's `run()` and killed the whole app process.
 - **Fix:** those reads now catch `InterruptedIOException` (and the other `IOException` a closed stream raises), re-assert the interrupt flag, destroy the child and treat it as a cancelled run (`Alpine.runOnce` returns 130); the Caddy, llama.cpp and project readers simply end quietly. Compiles with `compileFullDebugKotlin`.
-- **Status:** Fixed — needs device check: install 1.0.20 and stop/restart a run to confirm no `FATAL EXCEPTION` in logcat.
+- **Status:** Fixed — needs device check: install 1.0.21 and stop/restart a run to confirm no `FATAL EXCEPTION` in logcat.
 
 ### The control panel asked for a password when opened on the phone itself
 - **Report:** «كانت سابقا عند الدخول الى لوحة كونترول بانل من نفس الهاتف لاتتطلب كلمة مرور الان اصبحت تطلب كلمة المرور … كلمة المرور فقط من المتصفح او اماكن خارجية».
