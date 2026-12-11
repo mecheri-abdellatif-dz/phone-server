@@ -3,6 +3,18 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.23
+
+- **AdGuard Home names, for real.** The client sync no longer reports success while AdGuard refuses
+  the request: only HTTP 2xx counts, failures are logged with the status, a failed pass retries on
+  the next minute, and starting or reinstalling AdGuard Home retries for about 80 seconds.
+- **OpenCode starts.** Its install adds `libstdc++`, which the musl binary needs, so the module
+  leaves backoff and shows its Open and Connection details buttons.
+- **Root detection.** `/api/status` reports whether a working `su` exists and the phone capability
+  note lists what root unlocks (DHCP on 67, low ports, silent installs) with a clear warning.
+- **Reachability.** `GET /api/domains/services?check=1` marks a name whose service is down.
+- **Arabic guide pages** on the website (16 pages, RTL, `hreflang`, sitemap).
+
 ## 1.0.22
 
 - **AdGuard Home now names the devices that query it.** The client sync reads the Tailscale peer

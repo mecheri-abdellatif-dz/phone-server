@@ -843,9 +843,14 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
      */
     private fun republishNames() {
         Thread {
-            Thread.sleep(5_000)
-            runCatching { AdGuardClients.sync(paths, cfg, NetworkDiscovery(ctx).savedNames()) }
-            runCatching { ServiceNames.publish(ctx, paths, Apps(ctx, paths), cfg, Deploys(ctx, paths)) }
+            // AdGuard Home takes a while to answer after a start (proot), so retry a few times
+            // instead of once: the first attempts may get "connection refused".
+            repeat(6) { attempt ->
+                Thread.sleep(if (attempt == 0) 5_000 else 15_000)
+                val synced = runCatching { AdGuardClients.sync(paths, cfg, NetworkDiscovery(ctx).savedNames()) }.getOrDefault(false)
+                runCatching { ServiceNames.publish(ctx, paths, Apps(ctx, paths), cfg, Deploys(ctx, paths)) }
+                if (synced) return@Thread
+            }
         }.apply { isDaemon = true; start() }
     }
 

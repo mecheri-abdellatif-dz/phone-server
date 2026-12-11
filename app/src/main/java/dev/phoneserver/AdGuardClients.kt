@@ -18,10 +18,11 @@ import java.util.Base64
 object AdGuardClients {
     private const val WEB_PORT = 3000
 
-    fun sync(paths: Paths, cfg: Config, lanNames: Map<String, String> = emptyMap()) {
+    /** True when every client name was accepted; false when AdGuard was not ready, so a retry is due. */
+    fun sync(paths: Paths, cfg: Config, lanNames: Map<String, String> = emptyMap()): Boolean {
         val password = File(paths.root, "alpine/var/lib/adguardhome/.initial-password")
             .takeIf { it.isFile }?.readText()?.trim().orEmpty()
-        if (password.isEmpty()) return
+        if (password.isEmpty()) return true
         // /localapi/v0/status is the call the dashboard itself uses, so read the peer list from it
         // first and fall back to peerAddresses(): a change in one path can no longer silence naming.
         val tailscale = Tailscale(paths, cfg)
@@ -35,27 +36,36 @@ object AdGuardClients {
         }.getOrDefault(emptyList())
         if (peers.isEmpty() && lanNames.isEmpty()) {
             Jobs.line("AdGuard names: no tailnet devices or saved LAN names to register yet")
-            return
+            return true
         }
         val auth = "Basic " + Base64.getEncoder().encodeToString("admin:$password".toByteArray())
         val known = existingIds(auth)
         val knownDomains = existingRewrites(auth)
         var added = 0
+        var failed = 0
+        var lastCode = 0
         for ((name, ip) in peers) {
             val synthetic = AdGuardClientsCore.synthetic(ip) ?: continue
             if (synthetic !in known) {
                 val body = JSONObject().put("name", name).put("ids", listOf(synthetic)).toString()
-                runCatching { post("/control/clients/add", auth, body) }.onSuccess { added++ }
+                val code = runCatching { post("/control/clients/add", auth, body) }.getOrDefault(-1)
+                if (code in 200..299) added++ else { failed++; lastCode = code }
             }
         }
         // Tailnet and LAN devices both get <name>.home.arpa when that name is still free.
+        var rewrites = 0
         for ((name, ip) in peers + lanNames.toList()) {
             val domain = AdGuardClientsCore.domain(name) ?: continue
             if (domain in knownDomains) continue
             val body = JSONObject().put("domain", domain).put("answer", ip).put("enabled", true).toString()
-            runCatching { post("/control/rewrite/add", auth, body) }
+            val code = runCatching { post("/control/rewrite/add", auth, body) }.getOrDefault(-1)
+            if (code in 200..299) rewrites++ else { failed++; lastCode = code }
         }
-        Jobs.line("AdGuard names: $added device name(s) registered, ${peers.size} tailnet device(s), ${lanNames.size} LAN name(s)")
+        // Say plainly what happened: a failure here used to look like success and silently stop naming.
+        Jobs.line("AdGuard names: $added device name(s) and $rewrites rewrite(s) registered" +
+            (if (failed > 0) ", $failed failed (last HTTP " + (if (lastCode <= 0) "no answer" else lastCode.toString()) + ")" else "") +
+            ", ${peers.size} tailnet device(s), ${lanNames.size} LAN name(s)")
+        return failed == 0
     }
 
     /**
@@ -75,7 +85,8 @@ object AdGuardClients {
             for (ip in answers.map { it.trim() }.filter { it.isNotEmpty() }.distinct()) {
                 if ("$domain\u0000$ip" in have) continue
                 val body = JSONObject().put("domain", domain).put("answer", ip).put("enabled", true).toString()
-                runCatching { post("/control/rewrite/add", auth, body) }.onSuccess { added++ }
+                val code = runCatching { post("/control/rewrite/add", auth, body) }.getOrDefault(-1)
+                if (code in 200..299) added++
             }
         }
         if (added > 0) Jobs.line("AdGuard names published: $added rewrite(s)")
@@ -131,14 +142,16 @@ object AdGuardClients {
         }
     }
 
-    private fun post(path: String, auth: String, body: String) {
+    private fun post(path: String, auth: String, body: String): Int {
         val c = open(path, auth)
-        try {
+        return try {
             c.requestMethod = "POST"
             c.doOutput = true
             c.setRequestProperty("Content-Type", "application/json")
             c.outputStream.use { it.write(body.toByteArray()) }
-            c.responseCode // drain
+            val code = c.responseCode
+            runCatching { (if (code >= 400) c.errorStream else c.inputStream)?.use { it.readBytes() } }
+            code
         } finally {
             c.disconnect()
         }

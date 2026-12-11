@@ -198,9 +198,12 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
                     val due = minutes > 0 && (first || now - namesLastRun.get() >= minutes * 60_000L)
                     if (adguard && due) {
                         val paths = Paths(this)
-                        AdGuardClients.sync(paths, cfg, NetworkDiscovery(this).savedNames())
+                        val done = AdGuardClients.sync(paths, cfg, NetworkDiscovery(this).savedNames())
                         ServiceNames.publish(this, paths, Apps(this, paths), cfg, Deploys(this, paths))
-                        namesLastRun.set(now)
+                        // Only count the run as done when AdGuard accepted every name; a failure
+                        // (AdGuard still starting) retries on the next minute instead of waiting
+                        // for the whole interval.
+                        if (done) namesLastRun.set(now)
                     }
                 }
             },

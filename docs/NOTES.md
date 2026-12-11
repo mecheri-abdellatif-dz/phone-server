@@ -17,6 +17,20 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.23 — 11 December 2026
+
+### AdGuard Home still showed only IP addresses
+- **Report:** «أيضاً في AdGuard Home لم تظهر أسماء الأجهزة، بقيت عناوين فقط».
+- **Cause:** the job log said `5 device name(s) registered` while AdGuard's client list had none: `post()` never read the response status, so a rejected `clients/add` (AdGuard still starting under proot) counted as a success, and the pass was then marked done, so it did not retry for the whole interval. Adding a client by hand with the exact same body from the PC succeeded (HTTP 200), which proved AdGuard and the payload were fine.
+- **Fix:** `post()` returns the HTTP status and `sync()` counts only 2xx as registered, logs the failures with the last status (`… failed (last HTTP 401)` / `… failed (no answer)`) and returns whether it fully succeeded; a failed pass is not marked done, so it retries on the next minute, and starting or reinstalling AdGuard Home retries up to six times over about 80 seconds.
+- **Status:** Fixed — needs device check: the query log should show device names after the retry completes.
+
+### OpenCode installed but never started
+- **Report:** «OpenCode بعد تثبيته يعاني من خلل»، ولا يظهر زر الدخول/Open.
+- **Cause:** the musl binary needs `libstdc++.so.6`, which the Alpine rootfs did not have: `Error loading shared library libstdc++.so.6`, so the daemon exited and went into backoff (7 restarts) and the card showed no Open button (it needs `state == running`).
+- **Fix:** the module's install now adds Alpine's `libstdc++` (also required after an update), so the binary runs and **Open**/**Connection details** work.
+- **Status:** Fixed — needs device check: install or update OpenCode and open its web UI on port 4096.
+
 ## 1.0.22 — 11 December 2026
 
 ### AdGuard Home showed IP addresses instead of device names
