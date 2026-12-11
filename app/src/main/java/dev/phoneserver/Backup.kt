@@ -82,6 +82,23 @@ object Backup {
     /** The last settings snapshot, taken just before an update; see [snapshotSettings]. */
     fun snapshotFile(paths: Paths) = File(dir(paths), "pre-update.psbackup")
 
+    /** A settings snapshot taken just before a restore, so a restore that fails can be undone. */
+    fun preRestoreFile(paths: Paths) = File(dir(paths), "pre-restore.psbackup")
+
+    fun snapshotBeforeRestore(paths: Paths): Boolean = try {
+        preRestoreFile(paths).outputStream().use { AppArchive.write(fullSettingsRoots(paths), it) }
+        true
+    } catch (_: Exception) {
+        false
+    }
+
+    fun restoreBeforeRestore(paths: Paths): Boolean {
+        val f = preRestoreFile(paths)
+        if (!f.isFile) return false
+        f.inputStream().use { AppArchive.read(fullSettingsRoots(paths), it) }
+        return true
+    }
+
     /**
      * Comprehensive settings snapshot: dashboard layout + tailnet identity + passwords + SSH + AdGuard + network.
      * This is larger than the old snapshot but ensures full recovery.

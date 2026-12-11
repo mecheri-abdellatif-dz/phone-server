@@ -527,6 +527,8 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
         val cfg = Config(this)
         Jobs.begin("Restoring backup")
         val error = try {
+            if (!Backup.verifyBackup(file)) throw java.io.IOException("That file is not a valid Phone Server backup")
+            if (Backup.snapshotBeforeRestore(paths)) Jobs.line("Saved the current settings in case the restore must be undone")
             val manifest = file.inputStream().use { AppArchive.peekManifest(it) }.let(BackupCore::parse)
             // Install missing modules first so their data unpacks into a working install.
             for (entry in manifest) {
