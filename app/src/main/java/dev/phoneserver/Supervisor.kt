@@ -158,7 +158,9 @@ class Supervisor(private val paths: Paths, specs: List<Spec>) {
                 state = State.BACKOFF
                 log.add("! exited with $rc, restarting in ${backoff / 1000}s")
                 try {
-                    Thread.sleep(backoff + random.nextLong(JITTER_MS))
+                    // nextInt, not nextLong(bound): java.util.Random only gains that RandomGenerator
+                    // method in API 35, while this app supports API 29.
+                    Thread.sleep(backoff + random.nextInt(JITTER_MS.toInt()).toLong())
                 } catch (_: InterruptedException) {
                     break
                 }
