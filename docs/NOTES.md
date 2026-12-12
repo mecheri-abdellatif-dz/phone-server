@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.36 — 11 December 2026
 
+### Cross-cutting hardening backlog from the full code analysis
+- **Report:** «اريد تحليل معمق لجميع الاقسام و التطبيق ثم اقتراح و ادراج في roadmap» — a full read of the repo (168 Kotlin classes, 45 MCP tools, ~60 /api routes, 29 modules, native .so builds) found: 48 notes still "needs device check", no generated API reference, module installs run shell scripts with no dry-run, MCP write tools have no preview, listener bind addresses are inconsistent, and shipped native libraries have no manifest.
+- **Cause:** each subsystem grew its own conventions; verification, API docs and preflight checks were never centralized.
+- **Fix:** Planned: device-check queue page, generated `docs/api.md` + contract tests, install preflight with capability probe, MCP write dry-run, listener exposure matrix, native server manifest. Tracked in `docs/ROADMAP.md` under "Cross-cutting hardening".
+- **Status:** Open.
+
 ### Capability probe and post-update watchdog requested
 - **Report:** «أضف capability probe عند أول تشغيل so that modules know what the device supports, وwatchdog بعد التحديث للـ rollback التلقائي عند فشل التطبيق بعد update».
 - **Cause:** device limits (no `CONFIG_SYSVIPC`, no `/dev/net/tun`, no root) are documented only in prose, so modules fail after install; and downgrade is blocked without root, so a bad update has no automatic recovery.
