@@ -1,14 +1,49 @@
 {
-  "version": "1.0.37",
+  "version": "1.0.38",
   "branch": "my-main",
-  "generatedAt": "2026-12-12T18:34:41.853Z",
+  "generatedAt": "2026-12-12T19:51:21.208Z",
   "resume": "Read docs/HANDOFF.md for the narrative, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
-    "roadmapOpen": 58,
+    "roadmapOpen": 64,
     "roadmapPartial": 56,
-    "notesNeedingCheck": 52
+    "notesNeedingCheck": 54
   },
   "roadmap": [
+    {
+      "section": "First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)",
+      "state": "open",
+      "text": "Drop the legacy binds/symlinks and read-fallbacks in 1.1: `/mnt/homedroid`,"
+    },
+    {
+      "section": "Security fixes — defensive audit of 12 December 2026",
+      "state": "open",
+      "text": "**Loopback must not bypass the dashboard password.** `Dashboard.kt:161` (`localRequest`), `:152` (`sessionValid`) and `:763` (`authorized`) trust any socket from `127.0.0.1`; verified live that `GET /api/status` on loopback returns 200 with no credentials (als"
+    },
+    {
+      "section": "Security fixes — defensive audit of 12 December 2026",
+      "state": "open",
+      "text": "**Project-scoped MCP tokens must actually be confined to their project.** `Projects.kt:26-31` (`dir()`) never checks the project folder's canonical path (a symlinked project escapes), `Projects.kt:100-122` (`search()`) follows symlinked directories via `walkTo"
+    },
+    {
+      "section": "Security fixes — defensive audit of 12 December 2026",
+      "state": "open",
+      "text": "**Update `serde_json` to ≥1.0.157 in the desktop app.** `desktop/Cargo.lock:138-140` pins 1.0.154, flagged by OSV as RUSTSEC-2026-0649/0650 (fixed 1.0.157) and RUSTSEC-2026-0659 (fixed 1.0.156). Run `cargo update -p serde_json` and add a `cargo audit` step to "
+    },
+    {
+      "section": "Security fixes — defensive audit of 12 December 2026",
+      "state": "open",
+      "text": "**CI hardening.** `build.yml` triggers on `main`, which does not exist (only `my-main`), so pushes to the default branch run no build; pin every action by commit SHA instead of mutable tags; extend Dependabot beyond `github-actions`/`gradle` to `cargo` and `go"
+    },
+    {
+      "section": "Security fixes — defensive audit of 12 December 2026",
+      "state": "open",
+      "text": "**Clean up the stale Go manifests or document the override.** OSV flags `native/go-jose-v3-patched/go.mod|go.sum` and `native/sshd/go.mod`, but `native/go-security-deps.txt` + `build.sh patchdeps` already pin fixed versions at build time; confirm `pkg/sftp v1."
+    },
+    {
+      "section": "Security fixes — defensive audit of 12 December 2026",
+      "state": "open",
+      "text": "**Run Gitleaks in CI.** The 12 December scan found no real secrets (only test fixtures and false positives); keep it that way with a CI job."
+    },
     {
       "section": "1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)",
       "state": "partial",
@@ -178,11 +213,6 @@
       "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
       "state": "partial",
       "text": "**Backup confidentiality and restore trust:** review `Backup.kt` because archives can contain authentication settings, TLS certificates, SSH keys and Tailscale identity. Add authenticated encryption with an independent key or passphrase, never store the decryp"
-    },
-    {
-      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
-      "state": "open",
-      "text": "**Truthful cluster telemetry:** remove the synthetic connected-member `rttMs = 50` fallback in `Ha.kt`; store and display measured round-trip time or `unknown`. Audit other monitoring fields for placeholder values and add a regression test that prevents fabric"
     },
     {
       "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
@@ -582,6 +612,16 @@
   ],
   "notesNeedingCheck": [
     {
+      "release": "1.0.38 — 12 December 2026",
+      "title": "AdGuard must keep protecting after a module update",
+      "status": "Fixed — needs device check: update the AdGuard module (and one other module) on the phone, then confirm the log shows the pre-update snapshot and the watchdog report is OK with protection on."
+    },
+    {
+      "release": "1.0.37 — 12 December 2026",
+      "title": "The rename must be radical: no `homedroid` left except documented read-fallbacks",
+      "status": "Fixed — needs device check: update over 1.0.37, start the server, confirm module data moved, an old `/mnt/homedroid` command still works, and the Mosquitto connection details show `phoneserver`."
+    },
+    {
       "release": "1.0.37 — 12 December 2026",
       "title": "Modules page, system folders for OpenCode, smart cleanup, and the homedroid rename",
       "status": "Fixed — needs device check: module data surviving the rename (start the server, confirm a module's data dir moved and the app runs), and the watchdog repair after an AdGuard update on a real phone."
@@ -842,5 +882,5 @@
       "status": "Fixed — needs device check: the policy and the JVM tests pass, but the 24-hour"
     }
   ],
-  "latestRelease": "v1.0.37.md"
+  "latestRelease": "v1.0.38.md"
 }

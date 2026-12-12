@@ -3,6 +3,9 @@
 import android.content.Context
 import java.io.File
 
+/** AdGuard's real state directory inside the Alpine root (not `etc/adguardhome`). */
+private const val ADGUARD_DATA = "alpine/var/lib/adguardhome"
+
 /**
  * Whole-server backup and restore.
  *
@@ -46,8 +49,9 @@ object Backup {
         out += AppArchive.Root("ssh", File(paths.home, ".ssh"))
         // Dashboard password hash + auth config
         out += AppArchive.Root("dashboard-auth", File(paths.root, "dashboard-auth.json"))
-        // AdGuard Home configuration (if installed)
-        out += AppArchive.Root("adguard", File(paths.root, "alpine/etc/adguardhome"))
+        // AdGuard Home configuration (if installed). It lives in the guest's /var/lib/adguardhome,
+        // which is the only copy that holds the admin password, clients and rewrites.
+        out += AppArchive.Root("adguard", File(paths.root, ADGUARD_DATA))
         // Network/DNS configuration
         out += AppArchive.Root("dns-config", File(paths.root, "alpine/etc/resolv.conf"))
         // Caddy configuration (web server)
@@ -108,7 +112,7 @@ object Backup {
         AppArchive.Root("tailscale", File(paths.root, "tailscale")),
         AppArchive.Root("dashboard-auth", File(paths.root, "dashboard-auth.json")),
         AppArchive.Root("ssh", File(paths.home, ".ssh")),
-        AppArchive.Root("adguard", File(paths.root, "alpine/etc/adguardhome")),
+        AppArchive.Root("adguard", File(paths.root, ADGUARD_DATA)),
         AppArchive.Root("caddy", File(paths.etc, "Caddyfile")),
         AppArchive.Root("caddy-snippets", File(paths.etc, "Caddyfile.d")),
     )

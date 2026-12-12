@@ -222,13 +222,26 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
         scheduler.scheduleWithFixedDelay(
             {
                 runCatching {
-                    val adguard = supervisor?.daemons?.any {
-                        it.spec.name == "adguard" && it.state == Supervisor.State.RUNNING
-                    } == true
-                    if (!adguard) return@runCatching
+                    val daemon = supervisor?.daemons?.firstOrNull { it.spec.name == "adguard" }
+                        ?: return@runCatching
                     val paths = Paths(this)
                     val cfg = Config(this)
                     if (!cfg.adguardWatchdogEnabled) return@runCatching
+                    if (daemon.state != Supervisor.State.RUNNING) {
+                        // An update can leave the daemon failed or degraded. Retry it on the same
+                        // cooldown as a repair, so a config the new binary rejects cannot spin the
+                        // phone; a user stop is STOPPED and is never touched here.
+                        val now = System.currentTimeMillis()
+                        val cooldown = cfg.adguardWatchdogCooldownMin * 60_000L
+                        if ((daemon.state == Supervisor.State.FAILED || daemon.state == Supervisor.State.DEGRADED) &&
+                            AdGuardWatchdogCore.restartDue(now, cfg.adguardWatchdogLastRestart, cooldown)
+                        ) {
+                            cfg.adguardWatchdogLastRestart = now
+                            Jobs.line("AdGuard watchdog: restarting after ${daemon.state.name.lowercase()}")
+                            if (daemon.state == Supervisor.State.FAILED) daemon.startNow() else daemon.restart()
+                        }
+                        return@runCatching
+                    }
                     val report = AdGuardWatchdog.checkAndRepair(paths, cfg) {
                         supervisor?.daemons?.firstOrNull { it.spec.name == "adguard" }?.restart()
                     }
@@ -436,6 +449,9 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
                 // Stop it first: packages and images are replaced under it.
                 apps.markInstalled(app, false)
                 worker.submit { shutdown(); launch() }.get()
+                if (runCatching { Backup.snapshotSettings(paths) }.getOrDefault(false)) {
+                    Jobs.line("Saved the pre-update settings snapshot")
+                }
                 try {
                     Jobs.line("Upgrading Alpine packages")
                     val rc = alpine.run("apk update && apk upgrade --no-cache", Jobs::line)
@@ -485,6 +501,9 @@ private const val ACTION_KEEPALIVE = "dev.phoneserver.KEEPALIVE"
         for (app in targets) apps.markInstalled(app, false)
         try {
             worker.submit { shutdown(); launch() }.get()
+            if (runCatching { Backup.snapshotSettings(paths) }.getOrDefault(false)) {
+                Jobs.line("Saved the pre-update settings snapshot")
+            }
             var apkUpgradeError: String? = null
             if (targets.any { it.update.kind == "apk" }) {
                 Jobs.line("Upgrading Alpine packages")

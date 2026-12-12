@@ -3,6 +3,22 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.38
+
+- **AdGuard survives updates**: the server saves the module settings before an update and the
+  watchdog restarts AdGuard when its daemon reports a failure, with a cooldown and without touching
+  one the user stopped.
+- **Radical rename to `phoneserver`**: the Mosquitto/MinIO users, the `/var/lib/homedroid-*` data
+  folders, the media-stack folder and the native-patch identifiers now use the new name, with a
+  one-time migration and symlinks so pre-rename sessions keep working.
+- **Modules page priority groups**: Needs attention → Running → Updates → Stopped & off →
+  Not installed, in EN/AR/PT-BR.
+- **System roots for OpenCode**: an explicit allow-list of folders the agent may open, with
+  `AgentRootsCore` guarding every path.
+- **Smart cleanup**: a scan and apply action that only removes Phone Server's own leftovers.
+- **Dashboard**: a watchdog card on AdGuard, faster parallel overview/settings fetches and a mobile
+  layout that scrolls as one page.
+
 ## 1.0.37
 
 - **OpenCode V2**: the module installs and checks updates for `@opencode/cli` (including the musl

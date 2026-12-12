@@ -580,7 +580,9 @@ class MainActivity : MobileActivity() {
         Supervisor.State.RUNNING -> getString(R.string.state_running) to Tone.Success
         Supervisor.State.STARTING -> getString(R.string.state_starting) to Tone.Primary
         Supervisor.State.STOPPED -> getString(R.string.state_stopped) to Tone.Neutral
+        Supervisor.State.DEGRADED -> getString(R.string.state_degraded) to Tone.Warning
         Supervisor.State.BACKOFF -> getString(R.string.state_retrying) to Tone.Error
+        Supervisor.State.FAILED -> getString(R.string.state_failed) to Tone.Error
     }
 
     private fun iconFor(name: String) = when (name) {

@@ -22,9 +22,9 @@ It is off by default.
 From a script, with the dashboard password:
 
 ```sh
-curl -H "Authorization: Bearer $HOMEDROID_PASSWORD" -H "Content-Type: application/json" \
-     -H "X-Homedroid-Request: 1" -d '{"enabled":true}' http://192.168.1.20:8800/api/mcp/settings
-curl -H "Authorization: Bearer $HOMEDROID_PASSWORD" http://192.168.1.20:8800/api/mcp/token
+curl -H "Authorization: Bearer $PHONE_SERVER_PASSWORD" -H "Content-Type: application/json" \
+     -H "X-PhoneServer-Request: 1" -d '{"enabled":true}' http://192.168.1.20:8800/api/mcp/settings
+curl -H "Authorization: Bearer $PHONE_SERVER_PASSWORD" http://192.168.1.20:8800/api/mcp/token
 ```
 
 ## Client setup
@@ -158,10 +158,10 @@ a **project token** instead: MCP → **Project tokens** → name it (`laptop`) a
 The same actions are available over HTTP with the dashboard password:
 
 ```sh
-curl -H "Authorization: Bearer $HOMEDROID_PASSWORD" http://192.168.1.20:8800/api/mcp/tokens
-curl -H "Authorization: Bearer $HOMEDROID_PASSWORD" -H "Content-Type: application/json" \
+curl -H "Authorization: Bearer $PHONE_SERVER_PASSWORD" http://192.168.1.20:8800/api/mcp/tokens
+curl -H "Authorization: Bearer $PHONE_SERVER_PASSWORD" -H "Content-Type: application/json" \
   -d '{"label":"laptop","project":"site"}' http://192.168.1.20:8800/api/mcp/tokens
-curl -H "Authorization: Bearer $HOMEDROID_PASSWORD" -H "Content-Type: application/json" \
+curl -H "Authorization: Bearer $PHONE_SERVER_PASSWORD" -H "Content-Type: application/json" \
   -d '{"label":"laptop"}' http://192.168.1.20:8800/api/mcp/tokens/revoke
 ```
 

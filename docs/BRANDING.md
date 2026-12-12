@@ -54,25 +54,25 @@ phones already running**, which is why a few persisted identifiers wait for a mi
 | Direct Share channel `homedroid-direct-share-v1` | `phoneserver-direct-share-v1` | both channel names listened to |
 | Deploy env `HOMEDROID_STEP` | `PHONESERVER_STEP` | both read |
 | androidTest package, dev tools | `dev.phoneserver` | — |
+| Mosquitto user `homedroid` | `phoneserver` | a repair/reinstall adds the new account to an existing password file; the old one stays until removed |
+| MinIO root user `homedroid` | `phoneserver` | the root user is read from the environment on every start, so existing bucket data is untouched |
+| Tailscale patch helper `homedroidClientLoopback`, patch comments | `phoneServerClientLoopback`, `Phone Server:` | build-time only |
+| Marketing temp dirs `/tmp/homedroid-*`, theme ids `homedroid-dark/-light` in scripts | `/tmp/phoneserver-*`, `ps-dark`/`ps-light` | developer machines only |
 
 ## Deliberately kept (with the migration each needs)
 
 1. **Archive magic `HDMOVE1`** (`AppArchive`). A file format identifier: old backups and `.psapp`
    files would stop opening. Kept permanently (it is not shown anywhere).
-2. **Mosquitto's first user `homedroid` and MinIO's `homedroid`** (`apps.json` default credentials,
-   shown in Connection details, recorded in `usernameNote`). An installed broker/bucket already has
-   that account in its own auth store; renaming the default would lock the user out. Change it in
-   the module's own settings, or for new installs only after a reset.
-3. **Legacy wire names as read-fallbacks**: headers `x-homedroid-request`/`x-homedroid-*`, cookie
+2. **Legacy wire names as read-fallbacks**: headers `x-homedroid-request`/`x-homedroid-*`, cookie
    `homedroid_session`, mDNS `_homedroid._tcp`, theme ids, `HD-…` API keys. Old builds keep working
    against a new one; new work never emits them. Removed only in a later release.
-4. **Historical release asset names** in `tests/release-docs.test.cjs` and `UpdaterTest.kt`
+3. **Historical release asset names** in `tests/release-docs.test.cjs` and `UpdaterTest.kt`
    (`homedroid-0.9.x.apk`). They test the updater against the real old releases on GitHub — not
    branding to remove.
-5. **Native patch internals** (`native/patches/*.patch`: `homedroidClientLoopback`, comments) and
-   `native/sshd/main.go`'s comment. Build-time only; rename when the patch is next rebased.
-6. **Marketing/dev scripts** (`tools/marketing/*`: `HD_PASSWORD`, `/tmp/homedroid-*`). Developer
-   machines only; harmless.
+4. **`native/sshd/main.go` reads `HOMEDROID_TERMINAL_TOKEN`** after `PHONE_SERVER_TERMINAL_TOKEN`,
+   so an older app and a newer binary still work together. Remove after 1.1.
+5. **Old `homedroid_session` cookie, `x-homedroid-*` headers and `_homedroid._tcp`** in tests and
+   fixtures document the accepted fallbacks; they are not emitted by current code.
 
 ## Rule for new work
 

@@ -40,7 +40,7 @@ test('mock direct share uses one-use invites and exchanges only browser descript
   const f = await fixture(t);
   const request = async (action, body, headers = {}, route = `direct-share/${action}`) => {
     const res = await fetch(`${f.base}/api/${route}`, {method: 'POST',
-      headers: {'Content-Type': 'application/json', 'X-Homedroid-Request': '1', ...headers}, body: JSON.stringify(body)});
+      headers: {'Content-Type': 'application/json', 'X-PhoneServer-Request': '1', ...headers}, body: JSON.stringify(body)});
     return {status: res.status, data: await res.json(), headers: res.headers};
   };
   const admin = {Authorization: 'Bearer demo'};
@@ -59,7 +59,7 @@ test('mock direct share uses one-use invites and exchanges only browser descript
   const access = {room, token: invite};
   assert.deepEqual((await request('poll', host)).data, {joined: false, description: null, closed: false});
   assert.equal((await request('poll', access)).status, 404);
-  assert.equal((await request('join', access, {'X-Homedroid-Request': ''})).status, 403);
+  assert.equal((await request('join', access, {'X-PhoneServer-Request': ''})).status, 403);
   const joined = await request('join', access);
   assert.equal(joined.status, 200);
   assert.notEqual(joined.data.token, invite);
@@ -84,7 +84,7 @@ test('mock guest devices only discover active browsers on the sharing origin', a
   const f = await fixture(t);
   async function call(action, body, headers = {}) {
     const response = await fetch(f.base + '/api/direct-share/' + action, {
-      method: 'POST', headers: {Origin: f.base, 'Content-Type': 'application/json', 'X-Homedroid-Request': '1', ...headers},
+      method: 'POST', headers: {Origin: f.base, 'Content-Type': 'application/json', 'X-PhoneServer-Request': '1', ...headers},
       body: JSON.stringify(body),
     });
     return {status: response.status, data: await response.json()};
@@ -154,7 +154,7 @@ test('Mosquitto keeps its connection credentials out of polled status', async t 
   const connection = await f.request(route);
   assert.equal(connection.status, 200);
   assert.equal(connection.headers.get('cache-control'), 'no-store');
-  assert.deepEqual(connection.data, {port: 18830, username: 'homedroid', password: 'mock-default-password', label: 'Default password'});
+  assert.deepEqual(connection.data, {port: 18830, username: 'phoneserver', password: 'mock-default-password', label: 'Default password'});
 });
 test('the DoH self-test reports a working resolver', async t => {
   const f = await fixture(t);

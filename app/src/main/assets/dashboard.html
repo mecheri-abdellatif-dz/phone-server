@@ -11,7 +11,7 @@ try {
   const d = document.documentElement; let p = {}; try { p = JSON.parse(localStorage.getItem('ps.prefs') || localStorage.getItem('hd.prefs')) || {}; } catch (e) {}
   const t = p.theme && typeof p.theme === 'object' ? p.theme : {}, legacy = localStorage.getItem('theme'), dark = matchMedia('(prefers-color-scheme: dark)').matches;
   let skin = t.mode === 'fixed' ? t.skin : dark ? t.dark : t.light;
-  if (!p.v && (legacy === 'dark' || legacy === 'light')) skin = 'homedroid-' + legacy;
+  if (!p.v && (legacy === 'dark' || legacy === 'light')) skin = 'ps-' + legacy;
   d.dataset.skin = /^[a-z-]{3,20}$/.test(skin || '') ? skin : dark ? 'ps-dark' : 'ps-light';
   if (p.layout && /^[a-z]{3,8}$/.test(p.layout.shell || '')) d.dataset.layout = p.layout.shell;
 } catch (_) {}</script>

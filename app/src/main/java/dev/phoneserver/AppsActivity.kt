@@ -591,7 +591,9 @@ class AppsActivity : MobileActivity() {
         Supervisor.State.RUNNING -> 0
         Supervisor.State.STARTING -> 1
         Supervisor.State.STOPPED -> 2
+        Supervisor.State.DEGRADED -> 2
         Supervisor.State.BACKOFF -> 3
+        Supervisor.State.FAILED -> 3
     }
 
     /** The app's notice (see [AppDef.noticePattern]) from its recent output, if any. */

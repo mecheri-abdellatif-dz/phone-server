@@ -6,6 +6,48 @@ same change** that ships a feature: move the item to *Done* (with the version) o
 
 Status: `[x]` done, `[~]` partial, `[ ]` to do.
 
+## First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)
+
+`homedroid` was still a real folder in three places, not only a label: the Alpine bind mount
+`/mnt/homedroid` (the whole developer workspace lives at `/mnt/homedroid/projects`), the media-stack
+tools at `/usr/local/lib/homedroid`, and the module data folders `/var/lib/homedroid-*`. Because
+OpenCode sessions, shell profiles, Caddy snippets, aliases and installed module data already point at
+the old paths, this was a migration with a one-release compatibility shim, not a search-and-replace.
+
+- [x] Rename the folder to `phoneserver` in one release and keep every existing install working: bind
+  `${paths.home.path}` at `/mnt/phoneserver` and the linked folder at
+  `/mnt/phoneserver/projects/${AgentFolderCore.GUEST_NAME}` in `Alpine.kt`, and also keep `/mnt/homedroid`
+  and `/usr/local/lib/homedroid` as rootfs symlinks (`Alpine.LEGACY_LINKS`) so sessions, aliases and
+  scripts that hard-code the old path keep running; update the `Projects.kt` workdir to
+  `/mnt/phoneserver/projects/$id`, `DatabaseDump.kt` to `/mnt/phoneserver/dbdump`, and the OpenCode
+  module `run` script to `cd /mnt/phoneserver/projects`. Move `/usr/local/lib/homedroid` (the ffmpeg
+  shim and `media-stack`) to `/usr/local/lib/phoneserver` with `Migrations` and update `Alpine.kt`
+  `FFMPEG_SHIM`/`MEDIA_STACK`, `apps.json`, `assets/media-stack.sh`, `tools/bench.py` and
+  `tests/media-stack.test.cjs`. Migrate `/var/lib/homedroid-*` (gitea, forgejo, mosquitto, minio,
+  navidrome, grafana, prometheus, ntfy, memos, radicale, gonic) to `/var/lib/phoneserver-*` with a
+  one-time `mv` in `MigrationsCore`, and add the `phoneserver` Mosquitto user to an existing password
+  file on repair. Update the user-visible copy: the OpenCode guide in `dashboard.html`/`dashboard-i18n.js`
+  (EN/AR/PT-BR), the `Phone Server Gitea`/`Phone Server Forgejo` `APP_NAME`, and the Mosquitto/MinIO
+  users, which are now `phoneserver`. Shipped in 1.0.38; `grep -rI homedroid` now finds only the
+  documented read-fallbacks in `docs/BRANDING.md`, and `node --test tests/*.test.cjs` plus
+  `AppsTest`/`media-stack.test.cjs` pass.
+- [ ] Drop the legacy binds/symlinks and read-fallbacks in 1.1: `/mnt/homedroid`,
+  `/usr/local/lib/homedroid`, `HOMEDROID_TERMINAL_TOKEN`, the old session cookie and header names.
+  Accept when a fresh 1.1 install greps clean and an upgraded one still keeps its workspace.
+
+## Security fixes — defensive audit of 12 December 2026
+
+Read-only audit of this repo (Gitleaks 8.30.1 over 310 commits, OSV-Scanner 2.7.1, a token-pattern
+regex, manual review) plus harmless live checks through the phone's MCP. No real secrets were found;
+the findings below are what needs fixing. Each item names its evidence.
+
+- [ ] **Loopback must not bypass the dashboard password.** `Dashboard.kt:161` (`localRequest`), `:152` (`sessionValid`) and `:763` (`authorized`) trust any socket from `127.0.0.1`; verified live that `GET /api/status` on loopback returns 200 with no credentials (also with a `Cf-Connecting-Ip` header), while the Tailscale address returns 401. Any app on the phone can reach the dashboard this way, and a Cloudflare tunnel whose ingress points at `127.0.0.1:8800` would expose it to the internet once enabled (currently off). Fix: give the in-app WebView its session cookie (`Dashboard.sessionForPhone`, `:1897`) and require it for loopback too, or use a dedicated loopback-only port guarded by a per-launch token; verify the tunnel ingress is the LAN/Tailscale IP, not `127.0.0.1`. Accept when loopback without a session returns 401 and the in-app dashboard still opens without a password.
+- [ ] **Project-scoped MCP tokens must actually be confined to their project.** `Projects.kt:26-31` (`dir()`) never checks the project folder's canonical path (a symlinked project escapes), `Projects.kt:100-122` (`search()`) follows symlinked directories via `walkTopDown`, `Mcp.kt:121-129` (`scopedResources`) reads `README.md` directly without `resolve()`, and `Projects.kt:124-135` (`run_command`) runs a shell whose cwd is the project but whose proot binds cover the whole home folder and storage (`Alpine.kt:45,69,395`), contradicting `docs/guides/mcp.md`. Fix: canonical-prefix check in `dir()`, per-file canonical checks in `search()`, route the scoped README through `projects.read`, and run scoped `run_command` with only the project bound (or refuse it). Add JVM tests for the symlink cases and update the guide.
+- [ ] **Update `serde_json` to ≥1.0.157 in the desktop app.** `desktop/Cargo.lock:138-140` pins 1.0.154, flagged by OSV as RUSTSEC-2026-0649/0650 (fixed 1.0.157) and RUSTSEC-2026-0659 (fixed 1.0.156). Run `cargo update -p serde_json` and add a `cargo audit` step to the desktop workflow.
+- [ ] **CI hardening.** `build.yml` triggers on `main`, which does not exist (only `my-main`), so pushes to the default branch run no build; pin every action by commit SHA instead of mutable tags; extend Dependabot beyond `github-actions`/`gradle` to `cargo` and `gomod`.
+- [ ] **Clean up the stale Go manifests or document the override.** OSV flags `native/go-jose-v3-patched/go.mod|go.sum` and `native/sshd/go.mod`, but `native/go-security-deps.txt` + `build.sh patchdeps` already pin fixed versions at build time; confirm `pkg/sftp v1.13.13` covers GO-2026-7077 and either refresh the vendored manifests or add a documented scanner exclusion.
+- [ ] **Run Gitleaks in CI.** The 12 December scan found no real secrets (only test fixtures and false positives); keep it that way with a CI job.
+
 ## 1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)
 
 Plan and current-code gap table: [`PLAN-1.1.md`](PLAN-1.1.md). 1.1 ships the interface and control

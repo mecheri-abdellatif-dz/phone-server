@@ -146,6 +146,8 @@
     <string name="state_starting">Iniciando</string>
     <string name="state_stopped">Parado</string>
     <string name="state_retrying">Tentando de novo</string>
+    <string name="state_degraded">Degradado</string>
+    <string name="state_failed">Falhou</string>
     <string name="service_ssh">SSH e SFTP</string>
     <string name="service_web">Hospedagem web</string>
     <string name="service_cloudflare">Túnel Cloudflare</string>

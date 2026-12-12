@@ -1,14 +1,14 @@
 // Records site/media/dashboard-alpine-packages.webm: installing Alpine packages from the
-// dashboard's terminal, on a real Homedroid phone or emulator (not the mock), so the apk output
+// dashboard's terminal, on a real Phone Server phone or emulator (not the mock), so the apk output
 // is genuine. Needs Chrome on :9227 (see README.md in this folder) and the dashboard reachable:
 //   adb forward tcp:8800 tcp:8800
-//   HD_PASSWORD=<dashboard password> node tools/marketing/capture-apk-video.mjs
+//   PHONE_SERVER_PASSWORD=<dashboard password> node tools/marketing/capture-apk-video.mjs
 import {connect,sleep} from './cdp.mjs';
 import {writeFile} from 'node:fs/promises';
 
 const base = process.env.HD_URL || 'http://127.0.0.1:8800';
-const password = process.env.HD_PASSWORD;
-if (!password) throw new Error('Set HD_PASSWORD to the dashboard password');
+const password = process.env.PHONE_SERVER_PASSWORD;
+if (!password) throw new Error('Set PHONE_SERVER_PASSWORD to the dashboard password');
 const W = 1280, H = 800;
 const c = await connect(base);
 const encoder = await connect();

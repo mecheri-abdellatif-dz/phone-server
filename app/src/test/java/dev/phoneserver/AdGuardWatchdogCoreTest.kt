@@ -78,4 +78,12 @@ class AdGuardWatchdogCoreTest {
         assertNull(AdGuardWatchdogCore.removeBindHosts("dns:\n  port: 1053\n"))
         assertNull(AdGuardWatchdogCore.removeBindHosts("tls:\n  enabled: true\n"))
     }
+
+    @Test
+    fun restartAfterAFailedUpdateHonoursTheCooldown() {
+        val now = 1_000_000L
+        assertTrue(AdGuardWatchdogCore.restartDue(now, 0L, 300_000L))
+        assertFalse(AdGuardWatchdogCore.restartDue(now, now - 60_000L, 300_000L))
+        assertTrue(AdGuardWatchdogCore.restartDue(now, now - 300_000L, 300_000L))
+    }
 }

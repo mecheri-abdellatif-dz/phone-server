@@ -17,6 +17,20 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.38 — 12 December 2026
+
+### AdGuard must keep protecting after a module update
+- **Report:** «اضمن استمرار عمل AdGuard بعد التحديث» — an update of AdGuard (or of the modules) restarted the server and left protection off, filters empty or the guest DNS port unbound.
+- **Cause:** `ACTION_UPDATE` stopped the server, upgraded Alpine packages and reinstalled AdGuard over its data without saving the settings first, and the supervisor brought the service back without checking what AdGuard actually answered; a `DEGRADED`/`FAILED` daemon stayed broken until the user opened Settings.
+- **Fix:** `ServerService` now writes `Backup.snapshotSettings` before any single-module or bulk update, `Backup` reads/writes AdGuard data at `alpine/var/lib/adguardhome`, and the watchdog restarts AdGuard when its daemon reports `FAILED` (`startNow()`) or `DEGRADED` (`restart()`) with a cooldown (`AdGuardWatchdogCore.restartDue`, `Config.adguardWatchdogLastRestart`); `STOPPED` is never touched. `AdGuardWatchdogCoreTest` guards the restart policy.
+- **Status:** Fixed — needs device check: update the AdGuard module (and one other module) on the phone, then confirm the log shows the pre-update snapshot and the watchdog report is OK with protection on.
+
+### The rename must be radical: no `homedroid` left except documented read-fallbacks
+- **Report:** «هل تعلم اني طلبت تغيير جذري لكلمة homedroid الى phoneserver لا تنسى هذا».
+- **Cause:** the earlier sweep renamed headers, the cookie, themes, the token prefix and the mDNS type, but left the default Mosquitto/MinIO users, the `/var/lib/homedroid-*` and `/mnt/homedroid` folders, native-patch identifiers and dev-script temp paths under the old name.
+- **Fix:** `apps.json` now uses `phoneserver` for the Mosquitto and MinIO users (a repair adds the `phoneserver` Mosquitto account to an existing password file, and MinIO reads its root user from the environment on every start, so existing data keeps working); `MigrationsCore` moves `/var/lib/homedroid-*`, `/usr/local/bin/homedroid-*` and `/usr/local/lib/homedroid`; `Alpine.LEGACY_LINKS` keeps `/mnt/homedroid` and `/usr/local/lib/homedroid` as symlinks for old sessions; the Tailscale patch helper is `phoneServerClientLoopback`; dev scripts use `phoneserver` paths, the `phoneserver` AVD and `ps-dark`/`ps-light`. The complete list of what stays read-compatible is [`docs/BRANDING.md`](../BRANDING.md), and the roadmap has the 1.1 removal item.
+- **Status:** Fixed — needs device check: update over 1.0.37, start the server, confirm module data moved, an old `/mnt/homedroid` command still works, and the Mosquitto connection details show `phoneserver`.
+
 ## 1.0.37 — 12 December 2026
 
 ### «nothing is blocked» although AdGuard Home runs — the permanent fix lives in Phone Server

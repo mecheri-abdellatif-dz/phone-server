@@ -162,6 +162,8 @@
     <string name="state_starting">يبدأ</string>
     <string name="state_stopped">متوقّف</string>
     <string name="state_retrying">إعادة محاولة</string>
+    <string name="state_degraded">أداء منخفض</string>
+    <string name="state_failed">فشل</string>
     <string name="service_ssh">SSH و SFTP</string>
     <string name="service_web">استضافة الويب</string>
     <string name="service_cloudflare">Cloudflare Tunnel</string>

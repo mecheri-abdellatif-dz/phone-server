@@ -11,7 +11,7 @@ From the repository root, in separate terminals:
 ```sh
 python3 -m http.server 8765 --directory site
 /usr/bin/google-chrome --headless=new --no-sandbox --disable-dev-shm-usage \
-  --remote-debugging-port=9227 --user-data-dir=/tmp/homedroid-marketing-chrome about:blank
+  --remote-debugging-port=9227 --user-data-dir=/tmp/phoneserver-marketing-chrome about:blank
 ```
 
 Use an isolated Chrome profile; `--no-sandbox` is for the restricted capture environment.
@@ -26,7 +26,7 @@ Requires Node 22+ (global WebSocket). `check-site` parses every JSON-LD block, c
 links/assets/fragments, README file links, canonical/version metadata, image attributes,
 manifest/sitemap, banned copy and video file sizes. `browser-check` covers every page at
 1440, 390 and 320 pixels, tab keyboard controls, FAQ, OS hints, reduced motion, JS-disabled
-content and real video decoding. Screenshots/results go to `/tmp/homedroid-site-qa`, not Git.
+content and real video decoding. Screenshots/results go to `/tmp/phoneserver-site-qa`, not Git.
 Override `CDP_URL`, `SITE_URL` or `QA_DIR` if needed.
 
 ## Recapture media

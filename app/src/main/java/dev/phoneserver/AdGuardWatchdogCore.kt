@@ -50,6 +50,10 @@ object AdGuardWatchdogCore {
     fun repairsDue(now: Long, lastRepairMs: Long, cooldownMs: Long, force: Boolean = false): Boolean =
         force || lastRepairMs <= 0L || now - lastRepairMs >= cooldownMs
 
+    /** Same cooldown rule for restarting a daemon left FAILED or DEGRADED by an update. */
+    fun restartDue(now: Long, lastRestartMs: Long, cooldownMs: Long): Boolean =
+        lastRestartMs <= 0L || now - lastRestartMs >= cooldownMs
+
     /**
      * Removes the `dns.bind_hosts` block (and only that block) from an AdGuard YAML config.
      * Returns the repaired YAML, or null when there is nothing to remove.

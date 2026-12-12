@@ -501,6 +501,11 @@ class Config(ctx: Context) {
         get() = prefs.getLong("adguard_watchdog_last_repair", 0L)
         set(v) = prefs.edit().putLong("adguard_watchdog_last_repair", v).apply()
 
+    /** Last attempt to restart a degraded or failed AdGuard daemon, so a bad config cannot spin. */
+    var adguardWatchdogLastRestart: Long
+        get() = prefs.getLong("adguard_watchdog_last_restart", 0L)
+        set(v) = prefs.edit().putLong("adguard_watchdog_last_restart", v).apply()
+
     /** Another SSH server on the phone (Termux's, for one) may already hold 8022. */
     var sshPort: Int
         get() = prefs.getInt("ssh_port", DEFAULT_SSH_PORT).takeIf { validPort(it) } ?: DEFAULT_SSH_PORT

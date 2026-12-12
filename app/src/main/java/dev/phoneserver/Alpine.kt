@@ -250,6 +250,23 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
         File(meta, "proc/meminfo").writeText(meminfo())
         writeFfmpegShim()
         writeMediaStack()
+        writeLegacySymlinks()
+    }
+
+    /**
+     * Paths written by sessions and scripts before the 1.0.38 rename still resolve: the workspace
+     * is bound at /mnt/phoneserver and the helper library lives at /usr/local/lib/phoneserver, so a
+     * symlink at each old name keeps old aliases working. Removed in 1.1.
+     */
+    private fun writeLegacySymlinks() {
+        for ((guest, target) in LEGACY_LINKS) {
+            val link = File(root, guest.removePrefix("/"))
+            if (link.exists()) continue
+            runCatching {
+                link.parentFile?.mkdirs()
+                java.nio.file.Files.createSymbolicLink(link.toPath(), File(target).toPath())
+            }
+        }
     }
 
     /** The helper the media automation apps (Prowlarr, Radarr, Sonarr, Seerr) install and run with. */
@@ -409,6 +426,11 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
         const val MEDIA_STACK = "/usr/local/lib/phoneserver/media-stack"
         /** The pre-rename location, migrated on start and still accepted when reading. */
         const val LEGACY_MEDIA_STACK = "/usr/local/lib/homedroid/media-stack"
+        /** Old guest paths kept as symlinks so pre-1.0.38 sessions and scripts keep working. */
+        val LEGACY_LINKS = listOf(
+            "/mnt/homedroid" to "/mnt/phoneserver",
+            "/usr/local/lib/homedroid" to "/usr/local/lib/phoneserver",
+        )
 
         val BASE_ENV = mapOf(
             "HOME" to "/root",

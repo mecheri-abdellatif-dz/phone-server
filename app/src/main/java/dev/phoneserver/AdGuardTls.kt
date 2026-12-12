@@ -28,7 +28,7 @@ object AdGuardTls {
      * only 8443 used to report success while DoT was unable to bind its port.
      */
     /** Ports AdGuard must answer on for DNS filtering to actually work: HTTPS admin/DoH, DoT, and plain DNS. */
-    private fun listening(): Boolean = listOf(HTTPS_PORT, DOT_PORT, Doh.UPSTREAM_PORT).all { port ->
+    fun listening(): Boolean = listOf(HTTPS_PORT, DOT_PORT, Doh.UPSTREAM_PORT).all { port ->
         try {
             java.net.Socket().use { it.connect(java.net.InetSocketAddress("127.0.0.1", port), 700); true }
         } catch (_: Exception) { false }

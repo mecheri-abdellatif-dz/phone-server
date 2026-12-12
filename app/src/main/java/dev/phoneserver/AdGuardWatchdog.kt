@@ -145,7 +145,7 @@ object AdGuardWatchdog {
             val repaired = runCatching { AdGuardWatchdogCore.removeBindHosts(file.readText()) }.getOrNull()
             if (repaired != null) {
                 runCatching { file.copyTo(File(file.path + ".ps-backup"), overwrite = true) }
-                if (file.writeText(repaired)) {
+                if (runCatching { file.writeText(repaired) }.isSuccess) {
                     actions.put("config/remove-bind-hosts")
                     restartAdGuard()
                 }

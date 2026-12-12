@@ -313,8 +313,9 @@ fallbacks, root mode + Shell runner, calmer navigation).
    the inline script to deferred `js/*` and adapts the test slicing.
 5. **Cluster rebuild**: keepalive, automatic pull, moved DNS (`docs/CLUSTER-REBUILD.md`).
 6. **Adreno GPU** in llama.cpp (OpenCL works, Vulkan crashes; "auto" = CPU).
-7. Finish the `homedroid` identifiers (`.homedroid/` paths, `_homedroid._tcp`, MinIO's user,
-   `Storage.folderOn`'s `Homedroid/` folder — needs a data migration, hence still open).
+7. Drop the remaining `homedroid` read-fallbacks in 1.1 (`docs/BRANDING.md` lists them: the
+   `_homedroid._tcp` browse, the old session cookie/headers, `/mnt/homedroid` and
+   `/usr/local/lib/homedroid` symlinks). Renamed in 1.0.38, tracked in `docs/ROADMAP.md`.
 8. Dock 2.0 / design system / unified guides / editions table.
 
 **Known environment gotchas:** ADB wireless is flaky; the app is a device administrator so debug

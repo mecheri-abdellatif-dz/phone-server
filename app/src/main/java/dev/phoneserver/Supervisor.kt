@@ -14,6 +14,9 @@ import java.net.URL
 import java.util.Random
 import java.util.concurrent.TimeUnit
 
+/** How long a stopped daemon gets before its process group is killed. */
+private const val GRACE_MS = 3_000L
+
 /**
  * Runs each [Spec] on its own thread and restarts it with exponential backoff (+ jitter) when it
  * exits or fails its health check.
@@ -22,6 +25,7 @@ import java.util.concurrent.TimeUnit
  * group. Signalling only the direct child isn't enough: proot ignores SIGTERM, and killing it
  * orphans the program it was tracing.
  */
+
 class Supervisor(private val paths: Paths, specs: List<Spec>) {
     enum class State { STARTING, RUNNING, BACKOFF, DEGRADED, FAILED, STOPPED }
 
@@ -231,8 +235,7 @@ class Supervisor(private val paths: Paths, specs: List<Spec>) {
             }
             "tcp" -> {
                 try {
-                    Socket().apply { connectTimeout = hc.timeoutMs.toInt() }
-                        .connect(InetSocketAddress(hc.host, hc.port), hc.timeoutMs.toInt())
+                    Socket().connect(InetSocketAddress(hc.host, hc.port), hc.timeoutMs.toInt())
                     true
                 } catch (_: Exception) { false }
             }
@@ -251,7 +254,6 @@ class Supervisor(private val paths: Paths, specs: List<Spec>) {
             private const val MIN_BACKOFF_MS = 1_000L
             private const val MAX_BACKOFF_MS = 60_000L
             private const val STABLE_MS = 60_000L
-            private const val GRACE_MS = 3_000L
             private const val MAX_LOG_BYTES = 512 * 1024L
             private const val JITTER_MS = 1_000L
             private const val HEALTH_POLL_MS = 1_000L
