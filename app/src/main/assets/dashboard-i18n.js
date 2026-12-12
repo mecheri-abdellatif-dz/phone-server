@@ -279,7 +279,8 @@
       'signin.title': 'Sign in', 'signin.none': 'This module has no login: it is meant to be reached only from your own network.',
       'signin.web': 'This module creates no default account. Open its page and create the first account, which becomes the administrator.',
       'signin.gonic': 'Sign in with admin / admin, then change the password in its page.',
-      'mod.group.updates': 'Updates', 'mod.group.running': 'Running', 'mod.group.stopped': 'Stopped', 'mod.group.attention': 'Needs attention',
+      'mod.group.updates': 'Updates', 'mod.group.running': 'Running', 'mod.group.stopped': 'Stopped', 'mod.group.attention': 'Needs attention', 'mod.group.available': 'Not installed',
+      'maint.title': 'Maintenance & cleanup', 'maint.hint': 'Scans only Phone Server2019s own leftovers — stopped daemons, rotated and oversized logs, temp files and Alpine leftovers. Your files, projects and module data are never touched.', 'maint.scan': 'Scan for leftovers', 'maint.clean': 'Clean up', 'maint.scanning': 'Scanning…', 'maint.empty': 'Nothing to reclaim — no leftover processes, logs or temp files.', 'maint.reclaimable': 'reclaimable', 'maint.reclaimed': 'Reclaimed {size} in {n} item(s)', 'maint.confirmTitle': 'Clean up now?', 'maint.confirmText': '{n} leftover item(s), {size} to reclaim. Only the scanned Phone Server leftovers are removed; your files are untouched.', 'maint.restart': 'restart', 'maint.cat.processes': 'Leftover processes', 'maint.cat.logs': 'Old logs', 'maint.cat.temp': 'Temp files', 'maint.cat.alpineTmp': 'Alpine leftovers',
       'mod.sortLabel': 'Sort modules', 'mod.sortState': 'Status (running first)', 'mod.sortName': 'Name', 'mod.sortCategory': 'Category',
       'modules.start': 'Start', 'modules.restart': 'Restart',
       // Connection details (revealed explicitly, never in polled status)
@@ -790,7 +791,8 @@
       'signin.title': 'تسجيل الدخول', 'signin.none': 'لا يملك هذا التطبيق شاشة دخول: المقصود الوصول إليه من شبكتك فقط.',
       'signin.web': 'هذا التطبيق لا ينشئ حساباً افتراضياً. افتح صفحته وأنشئ أول حساب، وسيصبح هو المدير.',
       'signin.gonic': 'سجّل الدخول بـ admin / admin، ثم غيّر كلمة المرور في صفحته.',
-      'mod.group.updates': 'تحديثات', 'mod.group.running': 'قيد التشغيل', 'mod.group.stopped': 'متوقفة', 'mod.group.attention': 'تحتاج انتباهاً',
+      'mod.group.updates': 'تحديثات', 'mod.group.running': 'قيد التشغيل', 'mod.group.stopped': 'متوقفة', 'mod.group.attention': 'تحتاج انتباهاً', 'mod.group.available': 'غير مُثبَّت',
+      'maint.title': 'الصيانة والتنظيف', 'maint.hint': 'يفحص فقط مخلفات Phone Server نفسها — العمليات المتوقفة والسجلات القديمة والملفات المؤقتة ومخلفات Alpine. ملفاتك ومشاريعك وبيانات التطبيقات لا تُمس أبداً.', 'maint.scan': 'افحص المخلفات', 'maint.clean': 'نظّف', 'maint.scanning': 'جارٍ الفحص…', 'maint.empty': 'لا شيء للاسترداد — لا توجد عمليات أو سجلات أو ملفات مؤقتة متبقية.', 'maint.reclaimable': 'قابل للاسترداد', 'maint.reclaimed': 'تم استرداد {size} في {n} عنصراً', 'maint.confirmTitle': 'التنظيف الآن؟', 'maint.confirmText': '{n} عنصراً متبقياً، {size} للاسترداد. تُحذف فقط مخلفات Phone Server الممسوحة؛ ملفاتك لا تُمس.', 'maint.restart': 'إعادة تشغيل', 'maint.cat.processes': 'عمليات متبقية', 'maint.cat.logs': 'سجلات قديمة', 'maint.cat.temp': 'ملفات مؤقتة', 'maint.cat.alpineTmp': 'مخلفات Alpine',
       'mod.sortLabel': 'ترتيب الوحدات', 'mod.sortState': 'الحالة (المشغّل أولاً)', 'mod.sortName': 'الاسم', 'mod.sortCategory': 'الفئة',
       'modules.start': 'تشغيل', 'modules.restart': 'إعادة تشغيل',
       // Connection details (revealed explicitly, never in polled status)
@@ -1300,7 +1302,8 @@
       'signin.title': 'Entrar', 'signin.none': 'Este módulo não tem login: destina-se a ser acessado apenas pela sua própria rede.',
       'signin.web': 'Este módulo não cria conta padrão. Abra a página dele e crie a primeira conta, que vira administradora.',
       'signin.gonic': 'Entre com admin / admin e depois mude a senha na página dele.',
-      'mod.group.updates': 'Atualizações', 'mod.group.running': 'Rodando', 'mod.group.stopped': 'Parados', 'mod.group.attention': 'Precisa de atenção',
+      'mod.group.updates': 'Atualizações', 'mod.group.running': 'Rodando', 'mod.group.stopped': 'Parados', 'mod.group.attention': 'Precisa de atenção', 'mod.group.available': 'Não instalado',
+      'maint.title': 'Manutenção e limpeza', 'maint.hint': 'Verifica apenas os restos do próprio Phone Server — processos parados, logs antigos e temporários e restos do Alpine. Seus arquivos, projetos e dados de módulos nunca são tocados.', 'maint.scan': 'Procurar restos', 'maint.clean': 'Limpar', 'maint.scanning': 'Verificando…', 'maint.empty': 'Nada para recuperar — sem processos, logs ou arquivos temporários restantes.', 'maint.reclaimable': 'recuperável', 'maint.reclaimed': 'Recuperou {size} em {n} item(ns)', 'maint.confirmTitle': 'Limpar agora?', 'maint.confirmText': '{n} item(ns) restante(s), {size} para recuperar. Apenas os restos verificados do Phone Server são removidos; seus arquivos não são tocados.', 'maint.restart': 'reiniciar', 'maint.cat.processes': 'Processos restantes', 'maint.cat.logs': 'Logs antigos', 'maint.cat.temp': 'Arquivos temporários', 'maint.cat.alpineTmp': 'Restos do Alpine',
       'mod.sortLabel': 'Ordenar módulos', 'mod.sortState': 'Estado (rodando primeiro)', 'mod.sortName': 'Nome', 'mod.sortCategory': 'Categoria',
       'modules.start': 'Iniciar', 'modules.restart': 'Reiniciar',
       // Connection details (revealed explicitly, never in polled status)

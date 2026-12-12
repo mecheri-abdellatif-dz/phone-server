@@ -775,6 +775,18 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 }
                 else -> Response.error(404, "unknown watchdog action")
             }
+            // Smart cleanup: scan Phone Server's own leftovers (dead daemons, rotated/oversized
+            // logs, temp files, Alpine /tmp); apply reclaims exactly the scanned ids.
+            seg.firstOrNull() == "maintenance" && seg.getOrNull(1) == "cleanup" -> when {
+                r.method == "GET" -> Response.json(Cleanup.scan(paths))
+                r.method == "POST" -> {
+                    val a = r.json().optJSONArray("apply")
+                    val ids = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }
+                    if (ids.isEmpty()) Response.error(400, "no items selected")
+                    else Response.json(Cleanup.apply(paths, ids))
+                }
+                else -> Response.error(404, "unknown cleanup action")
+            }
             else -> Response.error(404, "no such endpoint")
         }
     }

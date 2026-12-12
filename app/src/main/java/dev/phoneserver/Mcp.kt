@@ -419,6 +419,15 @@ class Mcp(
             }
             else -> throw McpCore.ToolError("Unknown action $action")
         }
+        "cleanup" -> when (val action = a.getString("action")) {
+            "scan" -> call("GET", "/api/maintenance/cleanup")
+            "apply" -> {
+                val ids = a.optJSONArray("ids") ?: throw McpCore.ToolError("apply needs the item ids from a scan")
+                val body = JSONObject().put("apply", ids)
+                call("POST", "/api/maintenance/cleanup", body = body)
+            }
+            else -> throw McpCore.ToolError("Unknown action $action")
+        }
         "set_settings" -> {
             val body = JSONObject()
             for (k in listOf("autostart", "sshPort", "appsDns")) if (a.has(k)) body.put(k, a.get(k))

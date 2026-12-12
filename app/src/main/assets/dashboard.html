@@ -244,6 +244,12 @@ pre { margin: 0; background: var(--code); border-radius: var(--r-sm); padding: 1
 .mod-cat-head { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; margin: 8px 0 -6px; }
 .mod-cat-head b { font-size: calc(13px * var(--fs)); font-weight: 650; }
 .mod-cat-head .hint { font-size: calc(11.5px * var(--fs)); }
+.mod-cat-head.sub { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
+.mod-cat-head.warn b { color: var(--warn); }
+.mod-cat-head .pill { font-size: calc(11px * var(--fs)); padding: 1px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
+.maint-result .maint-cat { margin-top: 8px; font-size: calc(13px * var(--fs)); }
+.maint-result .maint-cat ul { margin: 4px 0 0; padding-left: 18px; }
+.maint-result .maint-cat li { margin: 2px 0; font-size: calc(12px * var(--fs)); }
 .mod-head { display: flex; align-items: center; gap: 12px; }
 .avatar { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: calc(15px * var(--fs)); color: #fff; flex: none; }
 .module-avatar { background: var(--accent-soft); color: var(--accent); }
@@ -2037,6 +2043,13 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
 
     <section data-view="files" class="hidden">
       <div class="page-head"><div><h1>Files</h1><div class="sub">Move files between this device and the phone.</div></div></div>
+      <div class="card pad" id="maintCard" style="margin-bottom:14px">
+        <div class="job-head" style="flex-wrap:wrap"><h2 class="grow" style="margin:0" data-i18n="maint.title">Maintenance &amp; cleanup</h2>
+          <button class="btn sm" type="button" data-act="maintScan" data-i18n="maint.scan">Scan for leftovers</button>
+          <button class="btn primary sm" type="button" data-act="maintClean" id="maintClean" disabled data-i18n="maint.clean">Clean up</button></div>
+        <div class="hint" data-i18n="maint.hint">Scans only Phone Server's own leftovers — stopped daemons, rotated and oversized logs, temp files and Alpine leftovers. Your files, projects and module data are never touched.</div>
+        <div id="maintResult" class="maint-result"></div>
+      </div>
       <div class="toolbar">
         <select id="fRoot" aria-label="Location"></select>
         <span class="hint" id="fFree"></span>
@@ -3647,27 +3660,38 @@ function drawModuleList() {
       const available = matches.filter(x => !x.installed);
       const parts = [];
       if (installed.length) {
-        // Running modules lead (the user asked for that), then anything needing attention, then
-        // updates and what is stopped. A module appears in exactly one group.
-        const attention = installed.filter(x => x.enabled && (x.state === 'backoff' || x.state === 'error'));
-        const pending = installed.filter(x => !attention.includes(x) && x.update?.status === 'outdated');
-        const running = installed.filter(x => !attention.includes(x) && x.update?.status !== 'outdated' && x.enabled && x.state === 'running');
-        const stopped = installed.filter(x => !attention.includes(x) && x.update?.status !== 'outdated' && !(x.enabled && x.state === 'running'));
-        parts.push(`<div class="mod-cat-head"><b>${esc(tx('modules.installed', 'Installed'))}</b><span class="hint">${installed.length}</span></div>`);
-        for (const [title, list] of [[tx('mod.group.running', 'Running'), running], [tx('mod.group.attention', 'Needs attention'), attention], [tx('mod.group.updates', 'Updates'), pending], [tx('mod.group.stopped', 'Stopped'), stopped]]) {
+        // Priority order, top to bottom: what is broken or needs attention first (so it cannot
+        // hide below a healthy list), then what runs, then available updates, then what is
+        // stopped or switched off. A module appears in exactly one group.
+        const attention = installed.filter(x => x.enabled && ['backoff', 'error', 'failed', 'degraded'].includes(x.state));
+        const rest = installed.filter(x => !attention.includes(x));
+        const pending = rest.filter(x => x.update?.status === 'outdated');
+        const running = rest.filter(x => !pending.includes(x) && x.enabled && x.state === 'running');
+        const stopped = rest.filter(x => !pending.includes(x) && !running.includes(x));
+        for (const [title, list, tone] of [
+          [tx('mod.group.attention', 'Needs attention'), attention, 'warn'],
+          [tx('mod.group.running', 'Running'), running, ''],
+          [tx('mod.group.updates', 'Updates available'), pending, ''],
+          [tx('mod.group.stopped', 'Stopped & off'), stopped, ''],
+        ]) {
           if (!list.length) continue;
-          parts.push(`<div class="mod-cat-head sub"><b>${esc(title)}</b><span class="hint">${list.length}</span></div>`);
+          parts.push(`<div class="mod-cat-head sub${tone ? ' ' + tone : ''}"><b>${esc(title)}</b><span class="pill">${list.length}</span></div>`);
           parts.push(list.map(modCard).join(''));
         }
       }
-      let last = '';
-      for (const x of available) {
-        const c = modCategory(x);
-        if (c !== last) {
-          parts.push(`<div class="mod-cat-head"><b>${esc(modCategoryTitle(c))}</b><span class="hint">${available.filter(y => modCategory(y) === c).length}</span></div>`);
-          last = c;
+      if (available.length) {
+        // Everything not installed, last, grouped by category so a new catalog entry lands under
+        // its own heading instead of disappearing into one flat list.
+        parts.push(`<div class="mod-cat-head"><b>${esc(tx('mod.group.available', 'Not installed'))}</b><span class="pill">${available.length}</span></div>`);
+        let last = '';
+        for (const x of available.sort((a, b) => (CATEGORY_RANK[modCategory(a)] ?? 99) - (CATEGORY_RANK[modCategory(b)] ?? 99) || modText(a, 'name').localeCompare(modText(b, 'name')))) {
+          const c = modCategory(x);
+          if (c !== last) {
+            parts.push(`<div class="mod-cat-head sub"><b>${esc(modCategoryTitle(c))}</b><span class="pill">${available.filter(y => modCategory(y) === c).length}</span></div>`);
+            last = c;
+          }
+          parts.push(modCard(x));
         }
-        parts.push(modCard(x));
       }
       html = parts.join('');
     } else {
@@ -8546,6 +8570,23 @@ async function loadDevRoots() {
     if (at) at.textContent = `${(r.roots || []).length}/${r.max} ${tx('dev.roots.count', 'folders exposed')}`;
   } catch {}
 }
+let maintScanData = null;
+const MAINT_CAT_KEYS = {processes: 'maint.cat.processes', logs: 'maint.cat.logs', temp: 'maint.cat.temp', alpineTmp: 'maint.cat.alpineTmp'};
+/** Renders a cleanup scan into the maintenance card: grouped items with sizes, and a Clean button. */
+function drawMaint(scan) {
+  const out = $('#maintResult'); if (!out) return;
+  const btn = $('#maintClean');
+  const cats = scan?.categories || [];
+  const items = cats.flatMap(c => c.items);
+  if (btn) btn.disabled = !items.length;
+  if (!items.length) {
+    out.innerHTML = `<div class="hint" style="margin-top:8px">${esc(tx('maint.empty', 'Nothing to reclaim — no leftover processes, logs or temp files.'))}</div>`;
+    return;
+  }
+  const rows = cats.map(c => `<div class="maint-cat"><b>${esc(tx(MAINT_CAT_KEYS[c.id] || c.id, c.id))}</b> <span class="hint">${c.items.length} · ${bytes(c.reclaimable || 0)}</span>
+    <ul>${c.items.map(i => `<li class="mono">${esc(i.label)}${i.kind === 'daemon' ? ` (${esc(tx('maint.restart', 'restart'))})` : ''} <span class="hint">${i.size ? bytes(i.size) : ''}</span></li>`).join('')}</ul></div>`).join('');
+  out.innerHTML = `<div style="margin-top:8px">${rows}<div class="hint"><b>${bytes(scan.totalReclaimable || 0)}</b> ${esc(tx('maint.reclaimable', 'reclaimable'))}</div></div>`;
+}
 const mcpUrls = () => [...(mcpx.s?.urls || []), ...(mcpx.s?.tailscaleUrl ? [mcpx.s.tailscaleUrl] : [])];
 function drawMcpSettings() {
   const s = mcpx.s;
@@ -8800,6 +8841,25 @@ Object.assign(ACT, {
       if ($('#devRootsMsg')) $('#devRootsMsg').textContent = tx('dev.roots.saved', 'Saved. Restart the server to mount the folders.');
       toast(tx('common.saved', 'Saved'));
       loadDevRoots();
+    } catch (e) { toast(e.message, true); }
+  },
+  maintScan: async () => {
+    const out = $('#maintResult'); if (out) out.innerHTML = `<span class="spinner"></span> ${esc(tx('maint.scanning', 'Scanning…'))}`;
+    try {
+      maintScanData = await api('maintenance/cleanup');
+      drawMaint(maintScanData);
+    } catch (e) { toast(e.message, true); if (out) out.textContent = ''; }
+  },
+  maintClean: async () => {
+    const ids = (maintScanData?.categories || []).flatMap(c => c.items.map(i => i.id));
+    if (!ids.length) return;
+    const ok = await ask({title: tx('maint.confirmTitle', 'Clean up now?'), text: tx('maint.confirmText', '{n} leftover item(s), {size} to reclaim. Only the scanned Phone Server leftovers are removed; your files are untouched.').replace('{n}', String(ids.length)).replace('{size}', bytes(maintScanData.totalReclaimable || 0)), confirm: tx('maint.clean', 'Clean up'), danger: true});
+    if (!ok) return;
+    try {
+      const r = await api('maintenance/cleanup', {method: 'POST', body: {apply: ids}});
+      toast(tx('maint.reclaimed', 'Reclaimed {size} in {n} item(s)').replace('{size}', bytes(r.bytes || 0)).replace('{n}', String(r.count || 0)));
+      maintScanData = await api('maintenance/cleanup');
+      drawMaint(maintScanData);
     } catch (e) { toast(e.message, true); }
   },
   async mcpApprove(b) {

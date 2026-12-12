@@ -159,6 +159,10 @@ object McpCore {
             "action" to string("status or repair", "^(status|repair)$", 16),
             "force" to bool("Repair even inside the cooldown window", false),
             required = listOf("action")), write = true),
+        Tool("cleanup", "Smart cleanup", "Scans Phone Server's own leftovers — dead daemons, rotated and oversized logs, temp files, Alpine /tmp — grouped with sizes, and reclaims exactly the selected item ids. User data (projects, phone storage, module data) is never scanned or deleted. action=scan lists, action=apply reclaims the ids given.", schema(
+            "action" to string("scan or apply", "^(scan|apply)$", 16),
+            "ids" to JSONObject().put("type", "array").put("items", JSONObject().put("type", "string").put("maxLength", 128)).put("description", "Item ids from a scan, for action=apply"),
+            required = listOf("action")), write = true),
         Tool("set_settings", "Change settings", "Updates dashboard settings: start on boot, the SSH port or the app DNS servers. Omitted fields are left unchanged.", schema(
             "autostart" to bool("Start the server when the phone boots", false),
             "sshPort" to integer("SSH port (1024-65535)", 1024, 65535, 8022),

@@ -1,12 +1,12 @@
 {
   "version": "1.0.37",
   "branch": "my-main",
-  "generatedAt": "2026-12-12T13:02:01.233Z",
+  "generatedAt": "2026-12-12T18:24:57.680Z",
   "resume": "Read docs/HANDOFF.md for the narrative, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
-    "roadmapOpen": 56,
-    "roadmapPartial": 55,
-    "notesNeedingCheck": 50
+    "roadmapOpen": 58,
+    "roadmapPartial": 56,
+    "notesNeedingCheck": 52
   },
   "roadmap": [
     {
@@ -550,6 +550,21 @@
       "text": "Arabic for every in-dashboard guide and the public guide pages, with RTL/phone-fit; the Android app is translated, 1.0.21 adds the Arabic website index and FAQ (RTL), and the guide bodies remain English (requested 6 December 2026)."
     },
     {
+      "section": "Rebuilds (requested 12 December 2026)",
+      "state": "partial",
+      "text": "**Radical `homedroid` → `phoneserver` rename for the next release** (requested 12 December 2026; must not touch draft v1.1.0): done on the release branch — `/mnt/homedroid` → `/mnt/phoneserver`, `/var/lib/homedroid-*` → `/var/lib/phoneserver-*`, `/usr/local/{l"
+    },
+    {
+      "section": "Rebuilds (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Account & notifications report** («هناك خلل حصل على الحساب و التنبيهات», 12 December 2026): probed on the phone — `GET /api/settings` (account/password form) and `GET /api/notify` both answer 200 with sane data, Telegram channel delivers (history shows `sent"
+    },
+    {
+      "section": "Rebuilds (requested 12 December 2026)",
+      "state": "open",
+      "text": "PostgreSQL `shmget ENOSYS` remains planning only; no shim yet (see Hard Android limits)."
+    },
+    {
       "section": "Rebuilds (requested 11 December 2026)",
       "state": "open",
       "text": "Full modular dashboard rebuild: extract the styles and the 721 KB inline script into deferred \u0007pp.css + js/* modules, render a page on first visit, add a design system and perf-budget gates. Plan: docs/DASHBOARD-REBUILD.md."
@@ -566,6 +581,16 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.37 — 12 December 2026",
+      "title": "Modules page, system folders for OpenCode, smart cleanup, and the homedroid rename",
+      "status": "Fixed — needs device check: module data surviving the rename (start the server, confirm a module's data dir moved and the app runs), and the watchdog repair after an AdGuard update on a real phone."
+    },
+    {
+      "release": "1.0.37 — 12 December 2026",
+      "title": "Report: «هناك خلل حصل على الحساب و التنبيهات»",
+      "status": "Open — reproduce with the reporter, then fix and verify on the phone."
+    },
     {
       "release": "1.0.37 — 12 December 2026",
       "title": "OpenCode must move to V2 and keep receiving updates",
