@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.36 — 11 December 2026
 
+### PostgreSQL install fails: shmget returns ENOSYS on non-root Android
+- **Report:** «error install postgresql» — PostgreSQL cannot be installed; `initdb` aborts with `FATAL: could not create shared memory segment: Function not implemented` and the log shows `Failed system call was shmget(key=1385662, size=56, 03600)`.
+- **Cause:** The OnePlus CPH2585 kernel (Android 14) lacks `CONFIG_SYSVIPC`, so `shmget()` returns `ENOSYS` ("Function not implemented"). `initdb` and `postgres` need System V IPC shared memory, which is unavailable without root or a shim. Not a root or resource issue.
+- **Fix:** Planned — bundle `libandroid-shmem`, preload it via `LD_PRELOAD` on the install/run command, and add `mmap`/`shared_memory_type` options so PostgreSQL uses anonymous mmap instead of System V IPC shared memory. Device check: install PostgreSQL and confirm `initdb` finishes and the server listens on `5432`. Tracked in `docs/ROADMAP.md`.
+- **Status:** Open — needs the phone.
+
 ### Running services and modules were not at the top
 - **Report:** «اريد اضافة ترتيب حسب الحالة حتى يظهر services أو المودل المشغل في الاعلى».
 - **Cause:** `GET /api/services` returned daemons in definition order, the Overview services list rendered that order as-is, and the Modules page only grouped installed apps when nothing was filtered — core modules and filtered lists stayed alphabetical.
