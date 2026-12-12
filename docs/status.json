@@ -1,10 +1,10 @@
 {
   "version": "1.0.37",
   "branch": "my-main",
-  "generatedAt": "2026-12-12T12:03:42.422Z",
+  "generatedAt": "2026-12-12T13:02:01.233Z",
   "resume": "Read docs/HANDOFF.md for the narrative, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
-    "roadmapOpen": 45,
+    "roadmapOpen": 56,
     "roadmapPartial": 55,
     "notesNeedingCheck": 50
   },
@@ -398,6 +398,61 @@
       "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
       "state": "open",
       "text": "**Acceptance (0.5 day):** on a non-rooted device over LAN and Tailscale, verify the chosen Opus bitrate, path selection, latency below 50 ms at 32k, and clean stop from both dashboard and MCP."
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Stealth/background mode: run the server completely hidden with zero visible footprint (Medium; estimate 2–3 engineering days):** a single button that stops the foreground service, removes the persistent notification, hides the app icon from launcher/recent a"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Foreground-to-background transition (1 day):** implement a `StealthModeManager` that stops the current foreground service, starts a minimal `Service` with `START_STICKY`, and uses a `NotificationChannel` with `IMPORTANCE_MIN` and no visuals; handle the Andro"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Launcher icon toggle (0.5 day):** add a `PackageManager.setComponentEnabledSetting` call to hide/show the main Activity alias; keep a secret dialer code or long-press gesture to restore the UI when the icon is hidden."
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**One-button dashboard control (0.5 day):** a \"Go stealth\" / \"Show UI\" toggle in System settings that performs the transition, persists the choice, and survives reboots."
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Acceptance (0.5 day):** on Android 12–15, verify the server stays alive for 24 h with screen off, no notification visible, launcher icon hidden, dashboard reachable, and restore works via the secret gesture."
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Notification appearance overhaul (Medium; estimate 2–3 engineering days):** replace the current plain notification layout with a Material 3–style card that supports grouped channels, inline actions, image previews (camera captures, QR), progress bars with th"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Notification template library (1 day):** define XML templates for each channel type (server, job, module, backup, camera, network, AI, cluster) with consistent header/icon/title/subtitle/action layout; use `NotificationCompat.DecoratedCustomViewStyle` or `Me"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Channel groups and priorities (0.5 day):** group related channels (e.g., \"Server operations\", \"Module events\", \"AI & MCP\", \"Cluster\"), set importance per group, and let the user collapse/expand groups in system settings."
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Inline actions and media (0.5 day):** add \"View log\", \"Open dashboard\", \"Retry\", \"Dismiss\" buttons inline; support `BigPictureStyle` for camera QR/captures and `ProgressStyle` for install/update/backup jobs with live throughput."
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Theming and localisation (0.5 day):** respect the dashboard theme (Light/Dark/OLED), apply the same accent colours, and translate all notification copy to EN/AR/PT-BR."
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Acceptance (0.5 day):** on a physical device, verify grouped channels appear correctly, actions fire the right intents, progress updates animate smoothly, and RTL layout works in Arabic."
     },
     {
       "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
