@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.36 — 11 December 2026
 
+### Dashboard performance: deep analysis of the slow control panel
+- **Report:** «اريد ان تراجع و تحلل سبب بطء واجهة control panel و اقتراح تحسينها حتى يتم تسريع عملها» — the 1.0.21 entry already found the first open is slow; this is the deeper pass.
+- **Cause:** (1) `dashboard.html` is ~970 KB with one inline script of ~759 KB / 9,102 lines parsed+compiled by the phone WebView before first paint (transfer is fine: server gzips to ~251 KB); (2) `drawModuleList()` rebuilds all module cards via `innerHTML` on every 5 s poll; (3) ~10 overlapping pollers (POLL: overview/modules/phone 5 s, cluster 4 s, camera 3 s, logs 2.5 s…) with no AbortController, so requests pile up on a weak CPU; (4) no build-time minify/precompress of the inline script.
+- **Fix:** Planned: externalize+defer+lazy-chunk+minify the script, keyed diff rendering, single poll scheduler with abort/hidden-pause/adaptive intervals, CI perf budgets + on-device parse-time report. Tracked in `docs/ROADMAP.md` under "Dashboard performance".
+- **Status:** Open.
+
 ### Cross-cutting hardening backlog from the full code analysis
 - **Report:** «اريد تحليل معمق لجميع الاقسام و التطبيق ثم اقتراح و ادراج في roadmap» — a full read of the repo (168 Kotlin classes, 45 MCP tools, ~60 /api routes, 29 modules, native .so builds) found: 48 notes still "needs device check", no generated API reference, module installs run shell scripts with no dry-run, MCP write tools have no preview, listener bind addresses are inconsistent, and shipped native libraries have no manifest.
 - **Cause:** each subsystem grew its own conventions; verification, API docs and preflight checks were never centralized.
