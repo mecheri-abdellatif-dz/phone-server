@@ -3,6 +3,15 @@
 What changed in each Phone Server release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/mecheri-abdellatif-dz/phone-server/releases).
 
+## 1.0.37
+
+- **OpenCode V2**: the module installs and checks updates for `@opencode/cli` (including the musl
+  arm64/x64 packages), uses `OPENCODE_PASSWORD`, and keeps the existing connection credentials.
+- **OmniRoute routing mode**: choose Manual Chain, OmniRoute Only or OmniRoute First; Only hides the
+  manual chain/fallback controls, while First tries OmniRoute before the manual route.
+- **Platform roadmap**: the integrated P0–P3 home-infrastructure proposals are tracked in the
+  roadmap without discarding the existing items.
+
 ## 1.0.36
 
 - **Status order**: running → starting → failing → stopped → not installed for services and modules

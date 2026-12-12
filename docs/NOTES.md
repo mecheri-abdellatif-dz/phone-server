@@ -17,6 +17,20 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.37 — 12 December 2026
+
+### OpenCode must move to V2 and keep receiving updates
+- **Report:** «إكمال المهمة الأساسية أولاً (OpenCode V2 → push → release)».
+- **Cause:** the module still installed and checked the legacy `opencode-ai` V1 package and started the server with the V1 password variable.
+- **Fix:** the catalogue now installs `@opencode/cli` and its architecture-specific musl packages, runs with `OPENCODE_PASSWORD`, preserves `/var/lib/opencode/password` and `/opt/opencode/version`, and checks `@opencode/cli` for future updates. `AppsTest` and `AppUpdatesCoreTest` guard the package and update path.
+- **Status:** Fixed — needs device check: install or update OpenCode on the phone, sign in with the existing Connection details password, and run a later npm update check.
+
+### OmniRoute needs an explicit routing mode
+- **Report:** «كلا الخيارين: Toggle في الإعدادات» — provide the routing-mode toggle in Settings.
+- **Cause:** OmniRoute was only another provider in the manual chain; there was no way to make it replace the chain or run before it.
+- **Fix:** added MANUAL, OMNIROUTE_ONLY and OMNIROUTE_FIRST to the AI backend and dashboard, including EN/AR/PT-BR copy. Only hides the manual controls and never silently falls back to them; First puts OmniRoute before the requested model and chain. Provider prefixes are preserved correctly, and the saved radio state is restored. `AiUsageCoreTest` and `tests/omniroute-routing.test.cjs` guard the behaviour.
+- **Status:** Fixed — needs device check: exercise all three modes on the phone with a connected OmniRoute provider.
+
 ## 1.0.36 — 11 December 2026
 
 ### Running services and modules were not at the top

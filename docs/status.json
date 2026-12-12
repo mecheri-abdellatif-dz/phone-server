@@ -1,12 +1,12 @@
 {
-  "version": "1.0.36",
+  "version": "1.0.37",
   "branch": "my-main",
-  "generatedAt": "2026-12-11T21:33:27.741Z",
+  "generatedAt": "2026-12-12T12:03:42.422Z",
   "resume": "Read docs/HANDOFF.md for the narrative, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
-    "roadmapOpen": 7,
-    "roadmapPartial": 30,
-    "notesNeedingCheck": 48
+    "roadmapOpen": 45,
+    "roadmapPartial": 55,
+    "notesNeedingCheck": 50
   },
   "roadmap": [
     {
@@ -115,6 +115,321 @@
       "text": "AdGuard Home DHCP guidance and control: show the DHCP settings (range, gateway, DNS handed to clients), let the user enable it from the dashboard, and say plainly when the phone cannot bind the privileged port 67 without root, with the working alternative of k"
     },
     {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**PostgreSQL on Android kernels without System V IPC (High; estimate 3–5 engineering days plus the device matrix):** OnePlus CPH2585 / Android 14 / Phone Server 1.0.36 fails in `initdb` with `shmget … Function not implemented` (`ENOSYS`), because Android kerne"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Capture and classify the failure (0.5 day):** preserve the exact OnePlus log, record Android/kernel/Alpine/PostgreSQL/ABI versions, detect `ENOSYS` distinctly, show a translated unsupported-on-this-kernel message, recommend MariaDB and prevent silent repeate"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Build a reproducible shim package (1–2 days):** compile `libandroid-shmem` for `arm64-v8a`, document the source revision/build flags, verify the artifact checksum and licence, and package it without changing global process environment."
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Scope the PostgreSQL workaround (1 day):** load the shim through `LD_PRELOAD` only for `initdb` and `postgres`, pass `shared_memory_type=mmap` and `dynamic_shared_memory_type=mmap` as supplementary settings, and create the Unix-socket and `pg_dynshmem` direc"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Run the acceptance matrix (1–1.5 days):** on non-rooted Android 12–15 prove successful `initdb`, a running `postgres`, a real connection on port 5432, restart/reinstall behaviour and a useful failure log; keep the safe unsupported message on kernels where th"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Official architecture map and layer boundaries:** create `docs/architecture/` with C4 component diagrams, data-flow diagrams, trust boundaries and dependency maps covering Android, Alpine/proot, `Supervisor`, the HTTP API, MCP and the Rust desktop companion."
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**One state and API contract:** unify service/job state across Android, the dashboard and MCP; define versioned JSON schemas, compatibility checks and stable error codes shared by Kotlin, JavaScript and Rust. Add API contract tests that reject accidental respo"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Safe upgrades and long-running jobs:** add settings/data migrations, idempotency keys for install/restore/deploy operations, and persistent, queryable jobs that can resume where the platform allows. A server restart must not silently lose the operation state"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "partial",
+      "text": "**Real service health and dependency orchestration:** extend `Supervisor.kt` beyond process liveness with HTTP/TCP/command health checks and the states `starting`, `ready`, `degraded`, `failed` and `stopped by user`. Add a service dependency graph, dependency-"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "partial",
+      "text": "**Service evidence and recovery:** add bounded log rotation/retention, last crash reason/time/attempt count, crash-loop detection, a recovery plan with likely cause and safe next action, and an independent server watchdog. Keep user-requested stops distinct fr"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "partial",
+      "text": "**Fine-grained MCP and client authorization:** evolve the global write gate and project tokens into per-tool scopes and the roles Read Only, Diagnostics, Service Operator, Project Developer and Administrator. Add per-token expiry/rate limits/immediate revocati"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Connection and web security hardening:** provide a manageable local HTTPS mode, require explicit approval for Tailscale/reverse-proxy exposure, and audit every management endpoint for DNS rebinding, CSRF, CORS, WebSocket, CSP and WebView risks. Add secret re"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "partial",
+      "text": "**Backup confidentiality and restore trust:** review `Backup.kt` because archives can contain authentication settings, TLS certificates, SSH keys and Tailscale identity. Add authenticated encryption with an independent key or passphrase, never store the decryp"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Truthful cluster telemetry:** remove the synthetic connected-member `rttMs = 50` fallback in `Ha.kt`; store and display measured round-trip time or `unknown`. Audit other monitoring fields for placeholder values and add a regression test that prevents fabric"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "partial",
+      "text": "**Release and documentation truth:** establish one version source for Android, desktop, README, site/SEO, release docs, `HANDOFF.md` and `status.json`; generate version references where practical and decide explicitly whether the desktop companion has an indep"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "partial",
+      "text": "**P0 verification gate:** add integration/E2E coverage for authentication, sensitive API operations, backup/restore and service health; run the open Adreno 740 GPU failure and other platform-sensitive checks on real hardware. A successful build is not proof of"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Phone Server Diagnostics Center:** monitor phone CPU, RAM, storage, network, thermal and battery state; attribute CPU/RAM use to individual services where the OS permits; retain resource history and measure startup time, latency, crash loops, storage growth "
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Diagnostic snapshots and reviewable recommendations:** collect service state, relevant logs, dependency failures and system information into one report; generate a redacted Support Bundle and explain likely causes plus safe remediation steps. Keep diagnostic"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Diagnostics through MCP:** add structured, permission-checked `get_diagnostics`, `get_service_logs`, `get_bottlenecks`, `get_dependency_graph`, `analyze_crash`, `get_resource_history` and `recommend_recovery` tools. Return typed evidence and timestamps rathe"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "partial",
+      "text": "**Honest module catalogue and compatibility:** classify entries in `apps.json` as stable/experimental, heavy/lightweight, database/network/media; record Android/Alpine/ABI compatibility, RAM/CPU/storage needs, download/final size, ports, dependencies, proot/ro"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Validated, recoverable module lifecycle:** check free space and compatibility before download, resolve dependencies, run pre-install validation and post-install health checks, make install/update atomic where possible, retain the previous version on failure,"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Availability groups that explain why a module cannot run (Medium; estimate 2–4 engineering days):** replace the ambiguous unavailable/disabled presentation with Ready to install, Needs root/Shizuku/Device Admin, Needs a system permission, and Unsupported on "
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Availability decision core (0.5–1 day):** combine real root/Shizuku/Device Admin/system-permission state with declarative module requirements and kernel/Android/ABI compatibility; return a stable reason code and remediation action instead of inferring suppor"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Grouped dashboard and native UI (1 day):** render the four availability groups with a Request permission/Open settings action where applicable, and an Unsupported explanation with alternatives and fix status where no permission can help."
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**PostgreSQL guidance (0.5 day):** classify `CONFIG_SYSVIPC`/`ENOSYS` as a kernel limitation, link MariaDB as the alternative, and point to the P0 shim work rather than offering root."
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Localisation and regression coverage (0.5–1 day):** translate all reason/action copy in English and Arabic (and PT-BR with the rest of the catalogue), and test automatic permission detection, group assignment and the rule that kernel failures never produce a"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "partial",
+      "text": "**Network topology and diagnostics:** map the phone, router, discovered LAN devices and services; persist user-assigned device names; monitor reachability; and provide ping, traceroute, DNS lookup, port checks, throughput, latency and packet-loss measurements "
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "partial",
+      "text": "**One network centre and explicit exposure:** unify DDNS, DNS, domains, Tailscale, internal/external addresses and Cloudflare Tunnel status. Explain local vs tailnet vs tunnel access, publish external access per service only after user approval, and produce a "
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "partial",
+      "text": "**Network Policy Matrix:** show each service's bind address, port, access scope, authentication and encryption; extend the firewall simulator so proposed rules and exposure changes can be reviewed before application. Add tests for unsafe publication, rule conf"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "partial",
+      "text": "**Incremental, selectable recovery:** support per-app/category incremental backups, deduplication, configurable compression, per-file hashes and retention based on available space. Add Restore Preview, selective app/settings-only restore, database-compatible d"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "partial",
+      "text": "**Reliable database workflows:** finish Smart Database Presets with connection testing before save and optional database/user/grant provisioning. Keep PostgreSQL/MariaDB support tied to real proot device tests and SQLite for apps that do not need a server; add"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "partial",
+      "text": "**Resource budgets and pressure response:** define per-module CPU/RAM/storage budgets, detect memory/storage pressure, add Low Memory and Low Storage modes, limit concurrent installs/updates, and apply temperature-aware throttling. Measure idle/load battery us"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "partial",
+      "text": "**Measured dashboard performance:** complete `docs/DASHBOARD-REBUILD.md`: split/defer JavaScript and render pages on first visit, virtualize long lists, cache stable data, coalesce polling and prefer event-driven updates. Enforce measured First Paint, view-swi"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "partial",
+      "text": "**Power and continuity centre:** improve OEM restriction detection, battery-health guidance, thermal-state reporting, Doze explanations and Balanced/Saver/Ultimate behaviour; avoid unnecessary wake locks, handle notification-permission loss, verify reboot reco"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "partial",
+      "text": "**Guided daily workflow:** add first-run setup and Quick Start, a Unified Activity Center for running/finished/failed jobs, global search, favourites/pinned services, consistent per-service setup pages, and actionable errors containing cause and next step. Kee"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "partial",
+      "text": "**Accessible, consistent interface:** finish the design system and navigation plan, command palette, full accessibility/RTL pass, unified alerts and localisation in English, Arabic and PT-BR. Do not expose controls that cannot work without showing the missing "
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "partial",
+      "text": "**Unified documentation portal:** synchronize release docs; complete Arabic service/dashboard guides; publish architecture diagrams, error-based troubleshooting, version migration guides, proot/Android limits, per-client MCP setup, an API reference and a Modul"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "partial",
+      "text": "**Full-path regression coverage:** add API integration and sensitive-workflow E2E tests; module install/update/uninstall tests by category; real backup/restore and multi-node failover tests; security regressions; JSON/archive/input fuzzing; dashboard/API contr"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Release provenance and dependency safety:** generate an SBOM, check third-party licences, run secret/dependency-vulnerability scanning, sign release artifacts, and publish checksums and provenance. Make branch protection require the appropriate test matrix w"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "partial",
+      "text": "**Agent Operations Platform:** organise MCP tools by domain; provide permission-aware discovery, a permission matrix, pre-connection tool tests, validated JSON Schemas, trace IDs, explicit execution timeouts, cancellation, structured results, diagnostic resour"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "partial",
+      "text": "**Purpose-built OpenCode integration:** show agent connection state, authorised project and scopes; offer read/diagnostics sessions and temporary write grants; display executed operations; support immediate session/token revocation; isolate workspaces; and exp"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "partial",
+      "text": "**Resource-aware local and routed AI:** verify model downloads with SHA-256, classify models by memory need, record per-device/backend benchmarks, select models by task, support local fallback, enforce RAM/CPU/thermal limits, and keep a safe CPU fallback. Add "
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "partial",
+      "text": "**Verified automatic HA:** complete `docs/CLUSTER-REBUILD.md` with a unified heartbeat, measured RTT, per-app sync cursors, automatic follower pull/owner push, integrity verification before promotion, per-app replication policies, node maintenance mode, manual"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Cluster recovery and consistency:** add a Cluster Recovery Wizard, configuration-drift detection, verified member recovery and clear split-brain/majority-loss guidance. Never advertise reliable automatic failover until data arrival/integrity and the replacem"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "partial",
+      "text": "**Desktop operations companion:** retain the lightweight Rust app for Windows x86_64, Linux x86_64 and Linux aarch64; add multiple paired phones, a complete connection view, camera stream/latency diagnostics, reconnect improvements, per-device settings and cam"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "partial",
+      "text": "**Dock 2.0 completion:** finish Clock/Dashboard/Media/Photo boards, drag-and-drop tiles, live preview, 1×1/2×2/3×3 sizes, OLED burn-in protection, sleep schedule, service quick actions, cluster/thermal tiles and full localisation. Preserve the no-periodic-netw"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**MirrorCast: screen mirroring with optional audio capture to the dashboard and clients (Medium; estimate 3–5 engineering days):** stream the phone screen (and optionally its microphone) over the local network/Tailscale to a browser page or native viewer with "
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Protocol and transport selection (1 day):** use WebRTC data channels for minimum latency and adaptive bitrate over UDP when available; fall back to HLS/DASH over HTTP for broad client compatibility; let the user pick quality tiers (e.g., 480p/30fps, 720p/30f"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Shortest-path routing (0.5 day):** prefer LAN direct, then Tailscale mesh, then the configured tunnel; detect and expose the chosen path and its measured RTT/bandwidth in the MirrorCast card."
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Permissions and privacy (0.5 day):** require the MediaProjection grant (user consent each session), the microphone grant for audio, and a per-session token scoped to the MirrorCast tool; show a persistent indicator while streaming and a one-tap stop."
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Receiver implementation (1–2 days):** a lightweight dashboard page that negotiates the WebRTC peer connection, renders the video canvas, plays audio, and exposes quality/path controls; optional native desktop companion page."
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Acceptance (0.5 day):** on a non-rooted Android 12+ device over LAN and Tailscale, verify sub-100 ms glass-to-glass latency at 720p/30fps, configurable audio bitrate, path selection visible, and clean session teardown."
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Remote microphone access with quality/bandwidth/path control (Medium; estimate 2–3 engineering days):** expose the phone microphone as a real-time audio source to authorised clients (web, desktop, MCP agents) with the same transport and quality controls as M"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Audio-only WebRTC track with Opus bitrate selection (1 day):** add an MCP tool `mirrorcast_audio_start` that returns an SDP/ICE offer or a WebSocket endpoint; let the caller request bitrate (16k–128k), sample rate (16k/48k), and the preferred path (LAN/Tails"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Session management and privacy (0.5 day):** per-session token, microphone grant enforcement, on-device indicator, explicit stop, and optional VAD/voice-activation to reduce upstream data when silent."
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Dashboard card and MCP surface (0.5 day):** a card that shows active sessions, chosen quality/path, real-time bitrate and latency, and a stop button; MCP tools list/start/stop sessions with the same parameters."
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Acceptance (0.5 day):** on a non-rooted device over LAN and Tailscale, verify the chosen Opus bitrate, path selection, latency below 50 ms at 32k, and clean stop from both dashboard and MCP."
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Reusable deployment system:** add a curated Home Server Marketplace, App Profiles (media/developer/home automation), reviewed Configuration Templates and One-Click Deployment that validates dependencies, DNS, connectivity and storage before applying changes."
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Local automation and maintenance:** add a Service Dependency Visualizer, local Event Bus, bounded Automation Rules, Maintenance Center for updates/cleanup/backups/checks, Storage Explorer and Safe Mode. Rules need explicit scopes, rate limits, audit records "
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Secure remote recovery:** provide opt-in remote diagnostics/recovery using existing authenticated channels, redacted Support Bundles and least-privilege temporary access. Recovery must not bypass MCP scopes, expose secrets or require an external telemetry se"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Multi-phone management:** operate several phones from a central view with per-phone identity, capabilities, health, update state and authorised remote actions; keep failure domains isolated so one unavailable phone does not block local management of the othe"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Broader validated hardware and cluster management:** expand the device/ABI matrix only with reproducible compatibility reports; add advanced cluster placement/maintenance policies, long-term availability/resource reporting and cross-node configuration consis"
+    },
+    {
+      "section": "Platform evolution — integrated home-infrastructure roadmap (requested 12 December 2026)",
+      "state": "open",
+      "text": "**Mature recovery operations and integrations:** schedule cross-device backup recovery verification, add carefully scoped external integrations, and retain offline administration and exportable evidence. Each integration must document its trust boundary, data "
+    },
+    {
       "section": "Next major release — radical identity and editions (requested 10 December 2026)",
       "state": "partial",
       "text": "Explain the editions on the site, README and release page: the README download table, the site's Android paragraph and the release page name the ABIs and the desktop targets, and the `SHA256SUMS` file lets a download be checked. 1.0.18 adds a Lite/Full compari"
@@ -196,6 +511,16 @@
     }
   ],
   "notesNeedingCheck": [
+    {
+      "release": "1.0.37 — 12 December 2026",
+      "title": "OpenCode must move to V2 and keep receiving updates",
+      "status": "Fixed — needs device check: install or update OpenCode on the phone, sign in with the existing Connection details password, and run a later npm update check."
+    },
+    {
+      "release": "1.0.36 — 11 December 2026",
+      "title": "OmniRoute needs an explicit routing mode",
+      "status": "Fixed — needs device check: exercise all three modes on the phone with a connected OmniRoute provider."
+    },
     {
       "release": "1.0.35 — 11 December 2026",
       "title": "Running services and modules were not at the top",
@@ -437,5 +762,5 @@
       "status": "Fixed — needs device check: the policy and the JVM tests pass, but the 24-hour"
     }
   ],
-  "latestRelease": "v1.0.36.md"
+  "latestRelease": "v1.0.37.md"
 }

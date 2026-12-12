@@ -169,6 +169,10 @@ h2 { font-size: calc(12px * var(--fs)); font-weight: 650; color: var(--muted); t
 .badge.starting::before, .badge.building::before { animation: pulse 1.2s ease-in-out infinite; }
 .badge.backoff, .badge.failed { background: var(--bad-soft); color: var(--bad); }
 @keyframes pulse { 50% { opacity: .25; } }
+.omniroute-card { background: var(--accent-soft); transition: background 0.3s ease; }
+.omniroute-card:hover { background: var(--accent-soft); filter: brightness(0.98); }
+@keyframes omniPulse { 0%, 100% { box-shadow: 0 0 0 0 var(--accent); } 50% { box-shadow: 0 0 0 8px transparent; } }
+.omniroute-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); animation: omniPulse 2s ease-in-out infinite; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
 .dot.running { background: var(--ok); } .dot.starting { background: var(--warn); } .dot.backoff { background: var(--bad); }
 
@@ -1727,6 +1731,27 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         </form>
         <div class="pad" style="border-top:1px solid var(--line)">
           <label class="field">When the model on this phone can't answer (not running, or the phone is too hot)<select id="aiFallback"></select></label>
+        </div>
+        <div class="pad" style="border-top:1px solid var(--line)">
+          <h3 style="margin:0 0 8px;font-size:var(--text-base);color:var(--text-2)" data-i18n="ai.routing.mode">Routing Mode</h3>
+          <div class="ai-row" style="gap:12px;flex-wrap:wrap">
+            <label class="check" style="flex:1;min-width:180px">
+              <input type="radio" name="routingMode" value="MANUAL" id="rmManual">
+              <span><b data-i18n="ai.routing.manual">Manual Chain</b><br><span class="hint" data-i18n="ai.routing.manual.desc">Use the routing chain below. OmniRoute is just another provider.</span></span>
+            </label>
+            <label class="check" style="flex:1;min-width:180px">
+              <input type="radio" name="routingMode" value="OMNIROUTE_ONLY" id="rmOmniOnly">
+              <span><b data-i18n="ai.routing.omniOnly">OmniRoute Only</b><br><span class="hint" data-i18n="ai.routing.omniOnly.desc">OmniRoute replaces the chain. It decides which upstream provider to use.</span></span>
+            </label>
+            <label class="check" style="flex:1;min-width:180px">
+              <input type="radio" name="routingMode" value="OMNIROUTE_FIRST" id="rmOmniFirst">
+              <span><b data-i18n="ai.routing.omniFirst">OmniRoute First</b><br><span class="hint" data-i18n="ai.routing.omniFirst.desc">Try OmniRoute first, then fall back to the manual chain.</span></span>
+            </label>
+          </div>
+          <div class="hint" style="margin-top:8px" data-i18n="ai.omniroute.desc">
+            <b>OmniRoute</b> is a self-hosted router that automatically falls back across multiple providers (OpenRouter, Groq, Together, etc.).
+            <a href="https://github.com/cheaper-inference/OmniRoute" target="_blank" rel="noopener">Learn more</a>.
+          </div>
         </div>
         <div class="pad" style="border-top:1px solid var(--line)">
           <div class="row" style="flex-wrap:wrap">
@@ -5545,8 +5570,12 @@ function aiChainMove(i, by) {
 function renderAiCloud(s) {
   setHTML($('#aiProviders'), s.providers.map(p => {
     const hidden = p.hidden || [], visible = p.models.filter(m => !hidden.includes(m)).length;
-    return `<div class="item"><span class="ficon">${icon('sparkle')}</span>
-      <div class="grow"><div class="name">${esc(p.name)}</div><div class="hint ellipsis">${visible} / ${p.models.length} ${tx('ai.shown', 'shown')} · <span class="mono">${esc(p.baseUrl)}</span></div></div>
+    const isOmniRoute = p.id === 'omniroute' || p.id.includes('omniroute');
+    const cardClass = isOmniRoute ? 'item omniroute-card' : 'item';
+    const routerBadge = isOmniRoute ? '<span class="badge" style="background:var(--accent-soft);color:var(--accent);margin-right:8px">Router</span>' : '';
+    const borderStyle = isOmniRoute ? 'border-left:3px solid var(--accent);' : '';
+    return `<div class="${cardClass}" style="${borderStyle}"><span class="ficon">${icon('sparkle')}</span>
+      <div class="grow"><div class="name">${routerBadge}${esc(p.name)}</div><div class="hint ellipsis">${visible} / ${p.models.length} ${tx('ai.shown', 'shown')} · <span class="mono">${esc(p.baseUrl)}</span></div></div>
       <div class="acts"><button class="btn ghost sm" data-act="aiProviderModels" data-id="${esc(p.id)}">${icon('edit')}${tx('ai.models', 'Models')}</button>
       <button class="btn ghost sm" data-act="aiRefresh" data-id="${esc(p.id)}">${icon('sync')}${tx('common.refresh', 'Refresh')}</button>
       <button class="btn ghost sm" data-act="aiHealth" data-id="${esc(p.id)}">${icon('info')}${tx('ai.health', 'Check')}</button>
@@ -5570,6 +5599,7 @@ function renderAiCloud(s) {
     <pre>curl ${esc(base)}/chat/completions \\
   -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \\
   -d '{"model": "${esc(s.models[0]?.id || 'local/…')}", "messages": [{"role": "user", "content": "Hello"}]}'</pre>`);
+  initRoutingMode(s);
 }
 $('#aiRunForm').onchange = () => { $('#aiRunForm').dataset.dirty = '1'; };
 $('#aiRunForm').onsubmit = async e => {
@@ -5692,6 +5722,37 @@ $('#aiRuntimePick').onchange = async e => {
   refresh();
 };
 $('#aiFallback').onchange = e => run(api('ai/settings', {method: 'POST', body: {fallback: e.target.value}}), 'Saved');
+
+function toggleChainEditor(mode) {
+  const chainEditor = $('#aiChainList')?.closest('.pad');
+  const fallbackLabel = $('#aiFallback')?.closest('label');
+  const manualRouting = mode === 'MANUAL' || mode === 'OMNIROUTE_FIRST';
+  if (chainEditor) chainEditor.style.display = manualRouting ? '' : 'none';
+  if (fallbackLabel) fallbackLabel.style.display = manualRouting ? '' : 'none';
+}
+
+function saveRoutingMode(mode) {
+  return run(api('ai/settings', {method: 'POST', body: {routingMode: mode}}), 'Saved');
+}
+
+document.querySelectorAll('input[name="routingMode"]').forEach(radio => {
+  radio.onchange = async e => {
+    const mode = e.target.value;
+    toggleChainEditor(mode);
+    await saveRoutingMode(mode);
+    refresh();
+  };
+});
+
+// Initialize routing mode from server state
+function initRoutingMode(s) {
+  const mode = s.routingMode || 'MANUAL';
+  const ids = {MANUAL: 'rmManual', OMNIROUTE_ONLY: 'rmOmniOnly', OMNIROUTE_FIRST: 'rmOmniFirst'};
+  const radio = document.getElementById(ids[mode] || ids.MANUAL);
+  if (radio) radio.checked = true;
+  toggleChainEditor(mode);
+}
+
 $('[data-act="aiUsageReset"]').onclick = async () => {
   if (!confirm('Reset all AI usage counters? This cannot be undone.')) return;
   await run(api('ai/usage/reset', {method: 'POST'}), 'Counters reset');
