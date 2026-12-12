@@ -1,7 +1,9 @@
 ﻿package dev.phoneserver
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AdGuardClientsCoreTest {
@@ -44,6 +46,14 @@ class AdGuardClientsCoreTest {
         assertNull(AdGuardClientsCore.domain("   "))
         assertNull(AdGuardClientsCore.domain("🤖"))
         assertNull(AdGuardClientsCore.domain("---"))
+    }
+
+    /** AdGuard's add-client default exempts a device from filtering; every client must use globals. */
+    @Test fun clientsNeedGlobalSettingsUnlessBothFlagsAreOn() {
+        assertTrue(AdGuardClientsCore.needsGlobalSettings(false, false))
+        assertTrue(AdGuardClientsCore.needsGlobalSettings(true, false))
+        assertTrue(AdGuardClientsCore.needsGlobalSettings(false, true))
+        assertFalse(AdGuardClientsCore.needsGlobalSettings(true, true))
     }
 }
 

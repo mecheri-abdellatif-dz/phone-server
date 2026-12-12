@@ -82,7 +82,7 @@ class ClusterIdentity private constructor(val key: PrivateKey, val cert: X509Cer
         /** A minimal X.509 v1 certificate, valid 2020–2099, signed by its own key. */
         internal fun selfSigned(publicKey: ByteArray, key: PrivateKey): ByteArray {
             val algorithm = Der.seq(Der.oid(1, 2, 840, 10045, 4, 3, 2)) // ecdsa-with-SHA256
-            val name = Der.seq(Der.set(Der.seq(Der.oid(2, 5, 4, 3), Der.utf8("Homedroid cluster node"))))
+            val name = Der.seq(Der.set(Der.seq(Der.oid(2, 5, 4, 3), Der.utf8("Phone Server cluster node"))))
             val serial = BigInteger(1, ByteArray(16).also(SecureRandom()::nextBytes))
             val tbs = Der.seq(
                 Der.tlv(0x02, serial.toByteArray()),
@@ -524,9 +524,16 @@ class ClusterState(
         private const val RATE_WINDOW = 10 * 60_000L
 
         /** The 6-digit code both phones show, from both certificate fingerprints. */
-        fun code(a: String, b: String): String {
+        fun code(a: String, b: String): String = codeWith(PAIR_SALT, a, b)
+
+        /** The code a phone on a build before the rename shows; accepted until both phones update. */
+        fun legacyCode(a: String, b: String): String = codeWith("homedroid-pair-v1", a, b)
+
+        private const val PAIR_SALT = "phoneserver-pair-v1"
+
+        private fun codeWith(salt: String, a: String, b: String): String {
             val (x, y) = listOf(a, b).sorted()
-            val h = MessageDigest.getInstance("SHA-256").digest("homedroid-pair-v1|$x|$y".toByteArray())
+            val h = MessageDigest.getInstance("SHA-256").digest("$salt|$x|$y".toByteArray())
             val n = ((h[0].toLong() and 0xff) shl 24) or ((h[1].toLong() and 0xff) shl 16) or ((h[2].toLong() and 0xff) shl 8) or (h[3].toLong() and 0xff)
             return "%06d".format(n % 1_000_000)
         }

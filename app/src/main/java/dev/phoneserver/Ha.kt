@@ -114,11 +114,9 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
             .put("online", true).put("lastSeen", selfLastSeen).put("rttMs", 0))
         // Peers
         for (p in c?.state?.peers().orEmpty()) {
-            val age = if (p.lastSeen > 0) now - p.lastSeen else -1L
-            // RTT is not stored on Peer; estimate from lastSeen age or use a small placeholder for online peers
-            val rtt = if (p.lastSeen > 0 && now - p.lastSeen <= failAfterMs) 50 else 0
+            // RTT is not measured on this peer; report unknown rather than a fabricated placeholder.
             memberHealth.put(JSONObject().put("id", p.id).put("name", p.name).put("online", p.lastSeen > 0 && now - p.lastSeen <= failAfterMs)
-                .put("lastSeen", p.lastSeen).put("rttMs", rtt))
+                .put("lastSeen", p.lastSeen).put("rttMs", JSONObject.NULL))
         }
         return JSONObject()
             .put("inCluster", !single)
@@ -311,8 +309,8 @@ class Ha(private val ctx: Context, private val cfg: Config, private val apps: Ap
                         .put("id", member.id)
                         .put("name", app?.name ?: member.id)
                         .put("healthy", member.healthy)
-                        .put("lastSeen", 0L)
-                        .put("rttMs", if (member.healthy) 50 else 0)
+                        .put("lastSeen", JSONObject.NULL)
+                        .put("rttMs", JSONObject.NULL)
                     put(obj)
                 }
             })

@@ -21,8 +21,9 @@ test('the app passes TS_LOCAL_PORT_MAP and uses AdGuard on 1053', () => {
   const tailscale = read('app/src/main/java/dev/phoneserver/Tailscale.kt');
   assert.match(tailscale, /const val DNS_PORT = 1053/);
   assert.match(tailscale, /"TS_LOCAL_PORT_MAP" to "53=\$dnsProxyPort"/);
-  // The supervisor has to hand the env to the process.
-  assert.match(read('app/src/main/java/dev/phoneserver/Services.kt'), /val env: Map<String, String>/);
+  // The supervisor has to hand the env to the process (Spec lives in Supervisor.kt).
+  assert.match(read('app/src/main/java/dev/phoneserver/Supervisor.kt'), /val env: Map<String, String>/);
+  assert.match(read('app/src/main/java/dev/phoneserver/Services.kt'), /Spec\(/);
 });
 
 test('the shipped tailscaled binary carries the patch marker', (t) => {

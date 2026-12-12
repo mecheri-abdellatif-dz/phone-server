@@ -2291,6 +2291,13 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         <div class="row" style="flex-wrap:wrap"><button class="btn primary" type="button" data-act="devFolderSave" data-i18n="common.save">Save</button><button class="btn" type="button" data-act="devFolderPrepare" data-i18n="dev.folder.create">Create the folder</button><button class="btn" type="button" data-act="devFolderAccess" data-i18n="dev.folder.access">Grant file access</button><span class="hint grow" id="devFolderMsg"></span></div>
         <div class="hint" id="devFolderStatus"></div>
       </div>
+      <h2 style="margin-top:28px" data-i18n="dev.roots.title">System folders for the agent</h2>
+      <div class="card pad ipcam-stack">
+        <div class="hint" data-i18n="dev.roots.hint">One absolute path per line. Each folder is mounted at the same path inside Alpine and appears as its own location in the file browser and MCP, so OpenCode can create projects there. Virtual and read-only system partitions (/proc, /sys, /system, …) are refused.</div>
+        <label class="field"><span data-i18n="dev.roots.paths">Exposed folders</span><textarea id="devRoots" rows="4" spellcheck="false" autocomplete="off" placeholder="/storage/emulated/0/Android/data"></textarea></label>
+        <div class="row" style="flex-wrap:wrap"><button class="btn primary" type="button" data-act="devRootsSave" data-i18n="common.save">Save</button><span class="hint grow" id="devRootsMsg"></span></div>
+        <div class="hint" id="devRootsStatus"></div>
+      </div>
     </section>
 
     <section data-view="desktop" class="hidden">
@@ -3969,7 +3976,7 @@ const GUIDES = {
       <p>${tx('guide.opencode.step2.text', 'Press Open on the OpenCode card, or browse to port 4096 on the phone address. The username is opencode; the password was generated on the phone. Press Connection details on the card to read it.')}</p>
       <p class="hint">${tx('guide.opencode.step2.hint', 'Treat this password like an SSH key: anyone with it can edit your projects and run commands on the phone.')}</p>`},
     {get title() { return typeof tx === 'function' ? tx('guide.opencode.step3.title', 'Pick a project') : 'Pick a project'; }, html: () => `
-      <p>${tx('guide.opencode.step3.text', 'OpenCode starts in /mnt/homedroid/projects, the same workspace as SSH and MCP. Create a project in the dashboard, or point Settings → Developer workspace at a shared folder so the agent sees the files you already edit.')}</p>`},
+      <p>${tx('guide.opencode.step3.text', 'OpenCode starts in /mnt/phoneserver/projects, the same workspace as SSH and MCP. Create a project in the dashboard, or point Settings → Developer workspace at a shared folder so the agent sees the files you already edit.')}</p>`},
     {get title() { return typeof tx === 'function' ? tx('guide.opencode.step4.title', 'Connect a model') : 'Connect a model'; }, html: () => `
       <p>${tx('guide.opencode.step4.text', 'In OpenCode settings add a provider key (OpenAI, Anthropic, OpenRouter and others), or use the local llama.cpp server with base URL http://127.0.0.1:8090/v1 and no key. Pick a model that supports tool calls, or the agent cannot edit files or run commands.')}</p>`},
     {get title() { return typeof tx === 'function' ? tx('guide.opencode.step5.title', 'Keep it private and updated') : 'Keep it private and updated'; }, html: () => `
@@ -4100,7 +4107,7 @@ const GUIDES = {
     {title: 'Create the admin account', html: () => `<p>Click <b>Open</b> on the Gitea card. The first account you register becomes the administrator, so pick a strong password.</p>`},
     {title: 'Push your first repository', html: () => `<p>Create a repository in the web page, then from a computer on the same network:</p><pre class="mono">git remote add origin http://${esc(lanIp())}:13000/phone-server/REPO.git
 git push -u origin main</pre>`},
-    {title: 'Keep it updated', html: () => `<p>Gitea comes from Alpine, so it updates with Phone Server and from <b>Modules</b> like every other app. Its data stays in <span class="mono">/var/lib/homedroid-gitea</span>.</p>`}
+    {title: 'Keep it updated', html: () => `<p>Gitea comes from Alpine, so it updates with Phone Server and from <b>Modules</b> like every other app. Its data stays in <span class="mono">/var/lib/phoneserver-gitea</span>.</p>`}
   ]},
   adguard: {title: 'Block ads with AdGuard Home', steps: [
     {title: 'How it works', html: () => `
@@ -5002,7 +5009,7 @@ async function renderCluster() {
   // endpoint alone does not, so ask once here instead of blocking the polled /api/cluster.
   let ha = null;
   try { ha = await api('ha'); } catch (e) {}
-  const memberHealth = ha?.memberHealth || c.memberHealth || c.members.map(m => ({id: m.id, name: m.name, online: m.online !== false, lastSeen: m.online ? Date.now() : 0, rttMs: m.online ? 50 : 0}));
+  const memberHealth = ha?.memberHealth || c.memberHealth || c.members.map(m => ({id: m.id, name: m.name, online: m.online !== false, lastSeen: null, rttMs: null}));
   const healthById = new Map(memberHealth.map(h => [h.id, h]));
   setHTML($('#clusterHealth'), clusterHealthBanner(c, ha || {}));
   setHTML($('#clConsensus'), consensusPanel(c, ha));
@@ -8514,6 +8521,7 @@ async function renderMcp() {
   const all = mcpUrls(); if (!all.includes(mcpx.url)) mcpx.url = all[0] || '';
   drawMcpSettings(); drawMcpEndpoints(); drawMcpProjectTokens(); drawMcpClients(); drawMcpTools(); drawMcpAudit(); drawMcpPending();
   loadDevFolder();
+  loadDevRoots();
   if (!mcpx.drawn) { drawMcpChat(); mcpx.drawn = true; } else drawMcpModels();
 }
 /** Fills the "Phone folder for the agent" field with the saved shared folder. */
@@ -8527,6 +8535,15 @@ async function loadDevFolder() {
       : r.exists
         ? `${tx('dev.folder.ready', 'Ready')}: ${r.resolved} → ${r.guest}`
         : `${tx('dev.folder.missing', 'The folder does not exist yet')}${r.default ? ': ' + r.default : ''}`;
+  } catch {}
+}
+/** Loads the explicitly exposed system folders for OpenCode and the MCP file browser. */
+async function loadDevRoots() {
+  try {
+    const r = await api('developer/roots');
+    const f = $('#devRoots'); if (f) f.value = (r.roots || []).map(x => x.path).join('\n');
+    const at = $('#devRootsStatus');
+    if (at) at.textContent = `${(r.roots || []).length}/${r.max} ${tx('dev.roots.count', 'folders exposed')}`;
   } catch {}
 }
 const mcpUrls = () => [...(mcpx.s?.urls || []), ...(mcpx.s?.tailscaleUrl ? [mcpx.s.tailscaleUrl] : [])];
@@ -8774,6 +8791,15 @@ Object.assign(ACT, {
       if ($('#devFolderMsg')) $('#devFolderMsg').textContent = r.access
         ? tx('dev.folder.accessOn', 'File access granted.')
         : tx('dev.folder.accessHint', 'Allow all files in the screen that opened, then press it again.');
+    } catch (e) { toast(e.message, true); }
+  },
+  devRootsSave: async () => {
+    const roots = ($('#devRoots')?.value || '');
+    try {
+      const r = await api('developer/roots', {method: 'POST', body: {roots}});
+      if ($('#devRootsMsg')) $('#devRootsMsg').textContent = tx('dev.roots.saved', 'Saved. Restart the server to mount the folders.');
+      toast(tx('common.saved', 'Saved'));
+      loadDevRoots();
     } catch (e) { toast(e.message, true); }
   },
   async mcpApprove(b) {

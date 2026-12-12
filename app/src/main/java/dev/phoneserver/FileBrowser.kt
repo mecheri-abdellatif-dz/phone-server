@@ -66,6 +66,11 @@ class FileBrowser(private val ctx: Context, private val paths: Paths) {
             add(FileRoot(key.lowercase(), "${app.storageLabel} (${group.joinToString { it.name }})", dir))
         }
         add(FileRoot("home", "Home (SSH, web hosting in www)", paths.home))
+        // Explicitly exposed host folders, browsable and writable by OpenCode at their real path.
+        for (extra in cfg.agentExtraRoots) {
+            val dir = File(extra)
+            if (dir.isDirectory && dir.canRead()) add(FileRoot(AgentRootsCore.rootId(extra), "System: $extra", dir))
+        }
         // Upload a .gguf model from the computer here, then pick it in AI.
         if (AiConfig(ctx).enabled) add(FileRoot("aimodels", "AI models", Ai.dir(ctx).apply { mkdirs() }))
         if (Storage.hasAccess(ctx)) {

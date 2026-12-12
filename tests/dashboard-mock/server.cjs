@@ -73,7 +73,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
     return {self: {id: p.id, name: p.name, model: p.model, version: p.version, fingerprint: p.fingerprint.slice(0, 16), ips: p.ips},
       members: cluster.members.map(m => ({id: m.id, name: m.name, model: m.model, address: m.ips[0], port: 8801, online: m.online, status: m.online ? F.status(m) : null, error: m.online ? null : 'Phone is offline or unreachable'})),
       memberHealth: [p, ...cluster.members].map(m => ({id: m.id, name: m.name, online: m.online !== false,
-        lastSeen: m.lastSeen || (m === p ? now : 0), rttMs: m === p ? 0 : (m.online ? 50 : 0)})),
+        lastSeen: m === p ? now : (m.lastSeen || null), rttMs: m === p ? 0 : null})),
       pending: cluster.pending, outgoing: cluster.outgoing, discovering: cluster.discovering, discovered: cluster.discovered};
   }
   function saveSettings(p, b, req, res) {
@@ -497,6 +497,12 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
     if (method === 'GET') {
       const views = {status: F.status, overview: p => ({status: F.status(p), modules: F.modules(p), deploys: F.deploys(p), services: F.services(p)}), settings: F.settings, modules: F.modules, job: F.job, services: F.services, deploys: F.deploys, update: F.updateJson, 'update/prefs': F.updatePrefsJson, tailscale: F.tailscaleJson};
       if (views[action]) { if (action === 'update' && url.searchParams.has('refresh')) p.update.checkedAt = Math.floor(Date.now() / 1000); return send(res, views[action](p)); }
+      if (action === 'adguard/watchdog') return send(res, cluster.watchdog || {ok: true, available: true, problems: [], actions: [], health: {running: true, protectionEnabled: true, filteringEnabled: true, enabledFilters: 64, rulesTotal: 4871782, nonGlobalClients: 0, dnsPort: 1053, dnsListening: true, tlsWant: true, tlsListening: true}, lastRun: Date.now(), lastRepair: 0});
+    }
+    if (method === 'POST' && action === 'adguard/watchdog') {
+      if ((req.headers['x-phoneserver-request'] || req.headers['x-homedroid-request']) !== '1') fail(403, 'Missing X-PhoneServer-Request header');
+      cluster.watchdog = {ok: true, available: true, problems: [], actions: b && b.force ? ['forced pass'] : [], health: {running: true, protectionEnabled: true, filteringEnabled: true, enabledFilters: 64, rulesTotal: 4871782, nonGlobalClients: 0, dnsPort: 1053, dnsListening: true, tlsWant: true, tlsListening: true}, lastRun: Date.now(), lastRepair: Date.now()};
+      return send(res, cluster.watchdog);
     }
     if (method === 'POST' && action === 'settings') return saveSettings(p, b, req, res);
     if (method === 'POST' && action === 'modules/check-updates') {

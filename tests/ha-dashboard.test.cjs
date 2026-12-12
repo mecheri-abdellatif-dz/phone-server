@@ -22,6 +22,25 @@ test('the HA status includes memberHealth with lastSeen and rtt', async t => {
   assert.ok(typeof self.lastSeen === 'number');
 });
 
+test('the HA member health never fabricates RTT or lastSeen placeholder values', async t => {
+  const server = createMockServer({log: () => {}});
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const base = `http://127.0.0.1:${server.address().port}/api/ha`;
+
+  const get = await fetch(base, {headers: {Authorization: 'Bearer demo'}});
+  assert.equal(get.status, 200);
+  const body = await get.json();
+  // Self reports real RTT (0) and real lastSeen; peers report unknown (null), never a fabricated 50 ms.
+  for (const m of body.memberHealth) {
+    assert.notEqual(m.rttMs, 50, `${m.id} must not report a fabricated 50 ms RTT`);
+    assert.notEqual(m.rttMs, 0 || m.id === body.memberHealth[0].id ? undefined : 0, `${m.id} non-self member must not report 0 ms RTT`);
+    if (m.id !== body.memberHealth[0].id) {
+      assert.equal(m.rttMs, null, `${m.id} peer must report null RTT (unknown)`);
+    }
+  }
+});
+
 test('the HA cluster page wires member health, actions and the health banner', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'app/src/main/assets/dashboard.html'), 'utf8');
   assert.match(html, /clusterHealthBanner/);

@@ -383,6 +383,22 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 }
                 Response.json(JSONObject().put("access", Storage.hasAccess(ctx)))
             }
+            r.method == "GET" && seg == listOf("developer", "roots") -> {
+                val list = JSONArray()
+                for (p in cfg.agentExtraRoots) {
+                    val f = File(p)
+                    list.put(JSONObject().put("path", p).put("exists", f.isDirectory).put("readable", f.canRead()))
+                }
+                Response.json(JSONObject().put("roots", list).put("max", AgentRootsCore.MAX_ROOTS))
+            }
+            r.method == "POST" && seg == listOf("developer", "roots") -> {
+                val cleaned = AgentRootsCore.clean(r.json().optString("roots"))
+                if (cleaned.size > AgentRootsCore.MAX_ROOTS) return Response.error(400, "At most ${AgentRootsCore.MAX_ROOTS} folders")
+                cfg.agentExtraRoots = cleaned
+                val list = JSONArray()
+                for (p in cleaned) list.put(JSONObject().put("path", p).put("exists", File(p).isDirectory))
+                Response.json(JSONObject().put("roots", list).put("saved", cleaned.size).put("restart", true))
+            }
             r.method == "POST" && seg == listOf("phone", "admin") -> {
                 val body = r.json()
                 when (body.optString("action")) {
@@ -737,6 +753,27 @@ private val directShare = DirectShare(lanNetworks = ::shareNetworks)
                 r.method == "POST" && seg.getOrNull(2) == "enable" -> AdGuardTls.enable(ctx)?.let { Response.error(409, it) } ?: Response.ok()
                 r.method == "POST" && seg.getOrNull(2) == "disable" -> AdGuardTls.disable(ctx)?.let { Response.error(409, it) } ?: Response.ok()
                 else -> Response.error(404, "unknown encrypted-DNS action")
+            }
+            // The permanent AdGuard guarantee: GET returns the cached watchdog report (no I/O on a
+            // polled endpoint), POST runs one check+repair pass in the background and returns it.
+            seg.firstOrNull() == "adguard" && seg.getOrNull(1) == "watchdog" -> when {
+                r.method == "GET" -> Response.json(AdGuardWatchdog.lastReport ?: JSONObject()
+                    .put("ok", false).put("error", "watchdog has not run yet"))
+                r.method == "POST" -> {
+                    val force = r.json().optBoolean("force", false)
+                    val out = java.util.concurrent.CompletableFuture<JSONObject>()
+                    Thread({
+                        try {
+                            out.complete(AdGuardWatchdog.checkAndRepair(paths, cfg, force = force) {
+                                ServerService.restartAdguardDaemon()
+                            })
+                        } catch (e: Exception) {
+                            out.complete(JSONObject().put("ok", false).put("error", e.message ?: "watchdog failed"))
+                        }
+                    }, "adguard-watchdog").start()
+                    Response.json(out.get(30, java.util.concurrent.TimeUnit.SECONDS))
+                }
+                else -> Response.error(404, "unknown watchdog action")
             }
             else -> Response.error(404, "no such endpoint")
         }

@@ -28,5 +28,13 @@ object AdGuardClientsCore {
         }.trim('-').replace(Regex("-{2,}"), "-").take(63).trim('-')
         return if (label.isEmpty()) null else "$label.$suffix"
     }
+
+    /**
+     * True when a registered client must be switched to AdGuard's global settings. AdGuard's
+     * client-add API defaults a new client to `use_global_settings: false` and
+     * `filtering_enabled: false`, which would exempt that device from every blocklist.
+     */
+    fun needsGlobalSettings(useGlobalSettings: Boolean, useGlobalBlockedServices: Boolean): Boolean =
+        !useGlobalSettings || !useGlobalBlockedServices
 }
 
