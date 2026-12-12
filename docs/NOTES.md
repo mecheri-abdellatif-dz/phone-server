@@ -19,6 +19,18 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.36 — 11 December 2026
 
+### MCP workspace: git cannot write objects, write_project_file lost a change, run_command caps the command length
+- **Report:** «ماذا تقترح للتطبيق phone server أتصل بmcp» — while updating the roadmap over MCP: `git add` failed with `unable to write file .git/objects/…: No such file or directory`, `write_project_file` answered success with a byte count but the file was unchanged, and `run_command` refused a ~6 KB command with `command is too long`.
+- **Cause:** the `/mnt/homedroid` storage bridge does not support the temp-file+rename/link writes git uses for objects (leftover `.l2s.tmp_obj_*` files), `write_project_file` does not verify the write, and `run_command` has a small inline command limit that the error does not state. Reads (`git cat-file`) and plain shell writes work, so the repo and the app are not the cause.
+- **Fix:** Planned: keep git workspaces on internal storage or fix the bridge, verify writes in `write_project_file`, accept stdin/script input for long commands, and add a `roadmap_suggest` MCP tool. Tracked in `docs/ROADMAP.md`.
+- **Status:** Open.
+
+### Rename `homedroid` to Phone Server in the workspace path
+- **Report:** «اريد ان يتم تغيير homedroid الى phone server» — the developer workspace is still `/mnt/homedroid/projects`.
+- **Cause:** the mount and paths kept the old product name after the rename; `docs/BRANDING.md` tracks the remaining names.
+- **Fix:** Planned: rename the path with a fallback for existing projects, and update the OpenCode module, the MCP tool descriptions and the branding docs.
+- **Status:** Open.
+
 ### PostgreSQL install fails: shmget returns ENOSYS on non-root Android
 - **Report:** «error install postgresql» — PostgreSQL cannot be installed; `initdb` aborts with `FATAL: could not create shared memory segment: Function not implemented` and the log shows `Failed system call was shmget(key=1385662, size=56, 03600)`.
 - **Cause:** The OnePlus CPH2585 kernel (Android 14) lacks `CONFIG_SYSVIPC`, so `shmget()` returns `ENOSYS` ("Function not implemented"). `initdb` and `postgres` need System V IPC shared memory, which is unavailable without root or a shim. Not a root or resource issue.
