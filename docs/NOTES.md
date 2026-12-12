@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.36 — 11 December 2026
 
+### Multi-aspect analysis (speed, security, reliability): hardening backlog
+- **Report:** «انت كل مهمتك هي التخطيط و استكشاف الاعطال و تحسين التطبيق… ثم حلل التطبيق من مختلف الجوانب السرعة الأمان و غيرها ثم أدفع الاقتراحات إلى roadmap».
+- **Cause:** findings from reading the app (168 classes, manifest, Http/Dashboard security headers, AuthSecurity, SecretStore, WebView, backups): `usesCleartextTraffic="true"` app-wide, several exported components, CSP with `unsafe-inline`, Solver cookies `sameSite=None`, secret envelope prefix still `hd1:`, `.psbackup` files unencrypted, no CI secret scan, no request IDs/RED metrics for the server itself, 48 device-check items open.
+- **Fix:** Planned: 12 hardening items listed in `docs/ROADMAP.md` under "Security & reliability hardening". What is already strong and should be kept: PBKDF2 app lock, Keystore AES-GCM secrets, hashed expiring SameSite=Strict sessions, per-peer+account rate limits, MCP ps_ tokens stored as SHA-256 with constant-time compare and audit log, WebView panel without JS bridge, `allowBackup=false`, CSP/XFO/Referrer-Policy present, no telemetry.
+- **Status:** Open.
+
 ### Dashboard performance: deep analysis of the slow control panel
 - **Report:** «اريد ان تراجع و تحلل سبب بطء واجهة control panel و اقتراح تحسينها حتى يتم تسريع عملها» — the 1.0.21 entry already found the first open is slow; this is the deeper pass.
 - **Cause:** (1) `dashboard.html` is ~970 KB with one inline script of ~759 KB / 9,102 lines parsed+compiled by the phone WebView before first paint (transfer is fine: server gzips to ~251 KB); (2) `drawModuleList()` rebuilds all module cards via `innerHTML` on every 5 s poll; (3) ~10 overlapping pollers (POLL: overview/modules/phone 5 s, cluster 4 s, camera 3 s, logs 2.5 s…) with no AbortController, so requests pile up on a weak CPU; (4) no build-time minify/precompress of the inline script.
