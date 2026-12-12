@@ -31,6 +31,20 @@ the reports behind them and for anything that is not a feature.
 - **Fix:** `apps.json` now uses `phoneserver` for the Mosquitto and MinIO users (a repair adds the `phoneserver` Mosquitto account to an existing password file, and MinIO reads its root user from the environment on every start, so existing data keeps working); `MigrationsCore` moves `/var/lib/homedroid-*`, `/usr/local/bin/homedroid-*` and `/usr/local/lib/homedroid`; `Alpine.LEGACY_LINKS` keeps `/mnt/homedroid` and `/usr/local/lib/homedroid` as symlinks for old sessions; the Tailscale patch helper is `phoneServerClientLoopback`; dev scripts use `phoneserver` paths, the `phoneserver` AVD and `ps-dark`/`ps-light`. The complete list of what stays read-compatible is [`docs/BRANDING.md`](../BRANDING.md), and the roadmap has the 1.1 removal item.
 - **Status:** Fixed — needs device check: update over 1.0.37, start the server, confirm module data moved, an old `/mnt/homedroid` command still works, and the Mosquitto connection details show `phoneserver`.
 
+### Alpine 3.24 is the shipped branch; 3.24.4 and 3.25.0 are out
+- **Report:** «هل يعمل بـ Alpine أي نسخة و هل يوجد لها تحديث».
+- **Cause:** `Alpine.kt` pinned `BRANCH = 3.24` and `VERSION = 3.24.2`, so fresh installs unpacked the
+  3.24.2 minirootfs even though 3.24.4 is the newest point release on that branch and Alpine 3.25.0
+  is the current stable. Installed phones never received a rootfs image update; `apk upgrade` only
+  refreshes packages inside their branch.
+- **Fix:** fresh installs now unpack the signed `alpine-minirootfs-3.24.4` (same branch, same
+  repositories, sha256 still verified); existing installs keep their rootfs and get the same package
+  fixes through `apk upgrade`. The 3.25 move is an opt-in, backed-up branch upgrade tracked in
+  `docs/ROADMAP.md` with its acceptance checks, because it rewrites `etc/apk/repositories` and
+  restarts every module and must be tested on a phone first.
+- **Status:** Fixed — needs device check: install on a clean phone and confirm `cat /etc/alpine-release`
+  reports 3.24.4.
+
 ## 1.0.37 — 12 December 2026
 
 ### «nothing is blocked» although AdGuard Home runs — the permanent fix lives in Phone Server

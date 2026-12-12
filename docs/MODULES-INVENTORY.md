@@ -8,7 +8,7 @@ truth for the dashboard headings, the category filter and the Android app librar
 
 ## How to read this
 
-- **Target:** aarch64 Android, Alpine **3.24.2** (`Alpine.kt` pins branch 3.24). Packages were
+- **Target:** aarch64 Android, Alpine **3.24.4** (`Alpine.kt` pins branch 3.24). Packages were
   verified on `pkgs.alpinelinux.org` for **v3.24** (the gate), plus v3.25 (current stable),
   v3.21/v3.20 (both EOL; history only) and edge. Edge is **not** enabled on the phone.
 - **Runtime model:** one foreground `run` process per module, no systemd/OpenRC, no Docker, no
@@ -211,5 +211,5 @@ Alpine packages land on 3.24/3.25, or if the phone rootfs is upgraded and edge i
 - Upstream docs/releases for memos (26.11.3 arm64 asset), homebox (v0.10.3 Linux arm64),
   Radicale (5232/config keys), gonic (4747, admin/admin), vnstat (`--nodaemon`, `--initdb`),
   glances (61208), go2rtc (1984) and File Browser's archive notice.
-- Project context: `app/src/main/assets/apps.json`, `media-stack.sh`, `Alpine.kt` (3.24.2) and
+- Project context: `app/src/main/assets/apps.json`, `media-stack.sh`, `Alpine.kt` (3.24.4) and
   `docs/ROADMAP.md` (vnStat, Ntfy, Forgejo, Gonic).

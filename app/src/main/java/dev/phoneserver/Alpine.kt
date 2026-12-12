@@ -400,7 +400,7 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
 
     companion object {
         private const val BRANCH = "3.24"
-        private const val VERSION = "3.24.2"
+        private const val VERSION = "3.24.4"
 
         /**
          * apk keeps a single database per rootfs, so two apk runs at once fail with

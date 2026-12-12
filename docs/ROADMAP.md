@@ -253,6 +253,12 @@ no earlier request is silently dropped.
 - [x] Rename Homedroid → Phone Server (display, dashboard, site, README, repo `mecheri-abdellatif-dz/phone-server`).
 - [x] Batch-release policy and anti-suspension rules (docs/RELEASES.md).
 - [x] Package id changed to `dev.phoneserver` (1.0.13). In-place upgrades from ≤1.0.12 not supported — users must backup → uninstall → install → restore.
+- [ ] Move the Alpine rootfs from 3.24 to 3.25 (`Alpine.BRANCH`/`VERSION`, currently 3.24.4 for
+  fresh installs) with an opt-in, backed-up in-place branch upgrade: rewrite `etc/apk/repositories`
+  from `v3.24` to `v3.25`, run `apk upgrade --available`, restart every module, and keep the old
+  rootfs until the next start succeeds. Accept when a fresh install and an upgraded 3.24 install both
+  run the same modules, `apk` uses apk-tools 3.0 and the phone can roll back on failure. 3.25.0 is
+  the current stable branch; existing phones stay on 3.24 until this item ships.
 
 ## Data & recovery
 - [x] Restore the maintainer's data (prefs, Tailscale, Home Assistant, Gitea, AdGuard).

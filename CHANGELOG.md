@@ -18,6 +18,8 @@ What changed in each Phone Server release, newest first. Each release also has f
 - **Smart cleanup**: a scan and apply action that only removes Phone Server's own leftovers.
 - **Dashboard**: a watchdog card on AdGuard, faster parallel overview/settings fetches and a mobile
   layout that scrolls as one page.
+- **Alpine 3.24.4**: fresh installs unpack the newest 3.24 point release (still branch 3.24); the
+  move to 3.25 is tracked as an opt-in, backed-up upgrade.
 
 ## 1.0.37
 

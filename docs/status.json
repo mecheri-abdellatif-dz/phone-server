@@ -1,12 +1,12 @@
 {
   "version": "1.0.38",
   "branch": "my-main",
-  "generatedAt": "2026-12-12T19:51:21.208Z",
+  "generatedAt": "2026-12-12T19:58:01.870Z",
   "resume": "Read docs/HANDOFF.md for the narrative, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
-    "roadmapOpen": 64,
+    "roadmapOpen": 65,
     "roadmapPartial": 56,
-    "notesNeedingCheck": 54
+    "notesNeedingCheck": 55
   },
   "roadmap": [
     {
@@ -530,6 +530,11 @@
       "text": "Review every open `[ ]`/`[~]` item in this roadmap before the next release and either ship it, re-scope it with the maintainer, or keep it visibly open — never drop one."
     },
     {
+      "section": "Identity & releases",
+      "state": "open",
+      "text": "Move the Alpine rootfs from 3.24 to 3.25 (`Alpine.BRANCH`/`VERSION`, currently 3.24.4 for"
+    },
+    {
       "section": "Modules: databases, connected presets and full UI localization (requested 11 December 2026)",
       "state": "partial",
       "text": "A database module family: **MariaDB** ships (1.0.26) installed like any other module — `apk add mariadb`, `mariadb-install-db` with a generated root password, `mariadbd --user=root` on `127.0.0.1:3306`, a data folder under `/var/lib/mariadb`, an `apk` update d"
@@ -617,9 +622,14 @@
       "status": "Fixed — needs device check: update the AdGuard module (and one other module) on the phone, then confirm the log shows the pre-update snapshot and the watchdog report is OK with protection on."
     },
     {
-      "release": "1.0.37 — 12 December 2026",
+      "release": "1.0.38 — 12 December 2026",
       "title": "The rename must be radical: no `homedroid` left except documented read-fallbacks",
       "status": "Fixed — needs device check: update over 1.0.37, start the server, confirm module data moved, an old `/mnt/homedroid` command still works, and the Mosquitto connection details show `phoneserver`."
+    },
+    {
+      "release": "1.0.37 — 12 December 2026",
+      "title": "Alpine 3.24 is the shipped branch; 3.24.4 and 3.25.0 are out",
+      "status": "Fixed — needs device check: install on a clean phone and confirm `cat /etc/alpine-release`"
     },
     {
       "release": "1.0.37 — 12 December 2026",

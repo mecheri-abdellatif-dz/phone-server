@@ -25,7 +25,6 @@ private const val GRACE_MS = 3_000L
  * group. Signalling only the direct child isn't enough: proot ignores SIGTERM, and killing it
  * orphans the program it was tracing.
  */
-
 class Supervisor(private val paths: Paths, specs: List<Spec>) {
     enum class State { STARTING, RUNNING, BACKOFF, DEGRADED, FAILED, STOPPED }
 
@@ -244,20 +243,20 @@ class Supervisor(private val paths: Paths, specs: List<Spec>) {
             }
             else -> false
         }
+    }
 
-        companion object {
-            // Android has no Process.pid(); its Process.toString() is "Process[pid=123, ...]".
-            private val PID = Regex("""pid=(\d+)""")
+    companion object {
+        // Android has no Process.pid(); its Process.toString() is "Process[pid=123, ...]".
+        private val PID = Regex("""pid=(\d+)"""")
 
-            private fun pidOf(p: Process) = PID.find(p.toString())?.groupValues?.get(1)?.toInt() ?: 0
+        private fun pidOf(p: Process) = PID.find(p.toString())?.groupValues?.get(1)?.toInt() ?: 0
 
-            private const val MIN_BACKOFF_MS = 1_000L
-            private const val MAX_BACKOFF_MS = 60_000L
-            private const val STABLE_MS = 60_000L
-            private const val MAX_LOG_BYTES = 512 * 1024L
-            private const val JITTER_MS = 1_000L
-            private const val HEALTH_POLL_MS = 1_000L
-        }
+        private const val MIN_BACKOFF_MS = 1_000L
+        private const val MAX_BACKOFF_MS = 60_000L
+        private const val STABLE_MS = 60_000L
+        private const val MAX_LOG_BYTES = 512 * 1024L
+        private const val JITTER_MS = 1_000L
+        private const val HEALTH_POLL_MS = 1_000L
     }
 }
 
