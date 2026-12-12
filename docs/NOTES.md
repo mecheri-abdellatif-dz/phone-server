@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.36 — 11 December 2026
 
+### AdGuard Home must keep working when an update is offered
+- **Report:** «اريد ان يسمح التطبيق بالعمل حتى في حالة تم توفير تحديث [لـ AdGuard] دون ان يتسبب بفشله» — a module update must never take DNS down.
+- **Cause:** `ServerService.runUpdateAllJob` does a full supervisor `shutdown()`, then a GLOBAL `apk update && apk upgrade --no-cache` (every Alpine package changes at once), then relaunches, with no config snapshot, no health check and no rollback; AdGuard serves DNS on 1053 (LAN) and on tailnet port 53 via the patched tailscaled (`TS_LOCAL_PORT_MAP 53=1053`), so any failure of the new adguardhome binary or config schema leaves all tailnet/LAN DNS down. Config survives (`install` only writes the yaml on first install) but a breaking `schema_version` migration exits AdGuard and nothing restores it.
+- **Fix:** Planned: targeted package upgrades, pre-update snapshot of `/var/lib/adguardhome` + post-update health check (DNS dig on 1053, `/control/status`, web port) + automatic rollback to the previous version and snapshot, per-module update hooks in `apps.json`, per-module stop/start instead of full shutdown, hold/pin flag, and post-update `republishNames()` verification. Tracked in `docs/ROADMAP.md` under "AdGuard Home: safe updates & DNS resilience".
+- **Status:** Open.
+
 ### Multi-aspect analysis (speed, security, reliability): hardening backlog
 - **Report:** «انت كل مهمتك هي التخطيط و استكشاف الاعطال و تحسين التطبيق… ثم حلل التطبيق من مختلف الجوانب السرعة الأمان و غيرها ثم أدفع الاقتراحات إلى roadmap».
 - **Cause:** findings from reading the app (168 classes, manifest, Http/Dashboard security headers, AuthSecurity, SecretStore, WebView, backups): `usesCleartextTraffic="true"` app-wide, several exported components, CSP with `unsafe-inline`, Solver cookies `sameSite=None`, secret envelope prefix still `hd1:`, `.psbackup` files unencrypted, no CI secret scan, no request IDs/RED metrics for the server itself, 48 device-check items open.
