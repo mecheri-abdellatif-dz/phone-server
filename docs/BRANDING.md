@@ -40,40 +40,39 @@ phones already running**, which is why a few persisted identifiers wait for a mi
 | Gradle project `homedroid` | `phone-server` | 1.0.34 | build output only |
 | Dev tools message/vars, keystore example alias | Phone Server / `_ps_*` / `phone-server` | 1.0.34 | dev only |
 
+## Renamed in the release branch (12 December 2026, PR #24; each keeps a legacy read-fallback)
+
+| Old | New | How the old is still honoured |
+|---|---|---|
+| Module data folders `/var/lib/homedroid-*` | `/var/lib/phoneserver-*` | `Migrations` renames each persisted dir once at server start (inside the Alpine rootfs) |
+| Binaries `/usr/local/bin/homedroid-*`, lib `/usr/local/lib/homedroid` | `phoneserver-*` | same migration |
+| Guest mount `/mnt/homedroid` | `/mnt/phoneserver` | new bind only; old path gone after migration |
+| `.homedroid-*` markers in module data | `.phoneserver-*` | media-stack log pattern and marker reads accept both prefixes |
+| Keystore aliases `homedroid_secrets`, `homedroid_vault_aes` | `phoneserver_secrets`, `phoneserver_vault_aes` | decrypt tries the new alias, falls back to the legacy one |
+| Pairing salt `homedroid-pair-v1` | `phoneserver-pair-v1` | `legacyCode()` accepted alongside, so existing pairs keep working |
+| `Homedroid/` on shared storage | `PhoneServer/` | one-time rename in `Storage.folderOn` |
+| Direct Share channel `homedroid-direct-share-v1` | `phoneserver-direct-share-v1` | both channel names listened to |
+| Deploy env `HOMEDROID_STEP` | `PHONESERVER_STEP` | both read |
+| androidTest package, dev tools | `dev.phoneserver` | — |
+
 ## Deliberately kept (with the migration each needs)
 
-1. **Module data folders `/var/lib/homedroid-*`** (`apps.json`, 60 references). Renaming moves every
-   installed module's database. Needs a migration that renames the folder while the module is
-   stopped, updates the module's config paths, and keeps the old name as a symlink for one release.
-   Until then every module's own data path is stable.
-2. **Guest mount `/mnt/homedroid`** (`Alpine`, `Projects`, `DatabaseDump`, module scripts, OpenCode's
-   start folder). Inside `proot` this is the workspace path. Safe plan: bind the same folder at
-   `/mnt/phoneserver` **as well**, switch constants and scripts, keep the old bind for one release.
-3. **`.homedroid-*` markers inside module data** (`media-stack.sh`: `.homedroid-linked-*`,
-   `.homedroid-build`, `.homedroid-tagged-indexers`). They record what the installer already did;
-   renaming without reading both would re-link twice.
-4. **Keystore aliases `homedroid_secrets`, `homedroid_vault_aes`** (`SecretStore`, `CredentialVault`).
-   The alias names the encrypted secrets (MCP token, dashboard password, module passwords). Renaming
-   means decrypting with the old alias and re-encrypting with the new one in one step.
-5. **`Homedroid/` on shared storage** (`Storage.folderOn`, e.g. `/storage/emulated/0/Homedroid/Media`).
-   Visible in file managers. Needs the same rename-while-stopped migration as (1), plus updating each
-   module's media paths.
-6. **Cluster pairing salt `homedroid-pair-v1`** (`ClusterCore`). Both phones derive the same secret
-   from it; changing it unpairs an existing cluster. Needs a version-negotiated re-pair.
-7. **Direct Share channel `homedroid-direct-share-v1`** (`direct-share.js`). Two browsers must agree;
-   changing it breaks sharing between an old and a new build.
-8. **Archive magic `HDMOVE1`** (`AppArchive`). A file format identifier: old backups and `.psapp`
+1. **Archive magic `HDMOVE1`** (`AppArchive`). A file format identifier: old backups and `.psapp`
    files would stop opening. Kept permanently (it is not shown anywhere).
-9. **Mosquitto's first user `homedroid`** (`apps.json` default credentials, shown in Connection
-   details). An installed broker already has that account; changing the default would lock the user
-   out. Change it in the module's own settings, or for new installs only after a broker reset.
-10. **Historical release asset names** in `tests/release-docs.test.cjs` and `UpdaterTest.kt`
-    (`homedroid-0.9.x.apk`). They test the updater against the real old releases on GitHub — not
-    branding to remove.
-11. **Native patch internals** (`native/patches/*.patch`: `homedroidClientLoopback`, comments) and
-    `native/sshd/main.go`'s comment. Build-time only; rename when the patch is next rebased.
-12. **Marketing/dev scripts** (`tools/marketing/*`: `HD_PASSWORD`, `/tmp/homedroid-*`). Developer
-    machines only; harmless.
+2. **Mosquitto's first user `homedroid` and MinIO's `homedroid`** (`apps.json` default credentials,
+   shown in Connection details, recorded in `usernameNote`). An installed broker/bucket already has
+   that account in its own auth store; renaming the default would lock the user out. Change it in
+   the module's own settings, or for new installs only after a reset.
+3. **Legacy wire names as read-fallbacks**: headers `x-homedroid-request`/`x-homedroid-*`, cookie
+   `homedroid_session`, mDNS `_homedroid._tcp`, theme ids, `HD-…` API keys. Old builds keep working
+   against a new one; new work never emits them. Removed only in a later release.
+4. **Historical release asset names** in `tests/release-docs.test.cjs` and `UpdaterTest.kt`
+   (`homedroid-0.9.x.apk`). They test the updater against the real old releases on GitHub — not
+   branding to remove.
+5. **Native patch internals** (`native/patches/*.patch`: `homedroidClientLoopback`, comments) and
+   `native/sshd/main.go`'s comment. Build-time only; rename when the patch is next rebased.
+6. **Marketing/dev scripts** (`tools/marketing/*`: `HD_PASSWORD`, `/tmp/homedroid-*`). Developer
+   machines only; harmless.
 
 ## Rule for new work
 
