@@ -131,10 +131,10 @@ object McpCore {
         Tool("redeploy", "Redeploy", "Pulls and rebuilds one deployment.", schema(
             "id" to string("Deployment id, from list_deployments", "^[a-z0-9-]{1,64}$", 64), required = listOf("id")), write = true),
         Tool("list_files", "List files", "Lists a folder in one of the file browser's locations. Without root, lists the locations.", schema(
-            "root" to string("Location id, from list_files without arguments", "^[a-z0-9]{1,40}$", 40),
+            "root" to string("Location id, from list_files without arguments", "^[a-z0-9-]{1,40}$", 40),
             "path" to string("Folder inside the location, like \"www\"; empty for its top", maxLength = 1024))),
         Tool("read_text_file", "Read text file", "Reads the start of a text file in one of the file browser's locations.", schema(
-            "root" to string("Location id, from list_files", "^[a-z0-9]{1,40}$", 40),
+            "root" to string("Location id, from list_files", "^[a-z0-9-]{1,40}$", 40),
             "path" to string("File inside the location", maxLength = 1024),
             "maxBytes" to integer("Most bytes to return", 1, 262144, 65536),
             required = listOf("root", "path"))),
@@ -154,6 +154,14 @@ object McpCore {
         Tool("restart_server", "Restart the server", "Restarts the daemon supervisor and every service. The dashboard and this MCP connection stay up.", schema(), write = true),
         Tool("encrypted_dns", "Encrypted DNS (AdGuard)", "AdGuard Home over HTTPS with DNS-over-HTTPS and DNS-over-TLS, using the phone's Tailscale certificate: status, enable or disable.", schema(
             "action" to string("status, enable or disable", "^(status|enable|disable)$", 16),
+            required = listOf("action")), write = true),
+        Tool("adguard_watchdog", "AdGuard watchdog", "Phone Server's permanent AdGuard guarantee: checks protection, blocklists, per-device clients, encrypted DNS and bind hosts, and repairs what an AdGuard update or reset broke. action=status returns the last report, repair runs one pass now.", schema(
+            "action" to string("status or repair", "^(status|repair)$", 16),
+            "force" to bool("Repair even inside the cooldown window", false),
+            required = listOf("action")), write = true),
+        Tool("cleanup", "Smart cleanup", "Scans Phone Server's own leftovers — dead daemons, rotated and oversized logs, temp files, Alpine /tmp — grouped with sizes, and reclaims exactly the selected item ids. User data (projects, phone storage, module data) is never scanned or deleted. action=scan lists, action=apply reclaims the ids given.", schema(
+            "action" to string("scan or apply", "^(scan|apply)$", 16),
+            "ids" to JSONObject().put("type", "array").put("items", JSONObject().put("type", "string").put("maxLength", 128)).put("description", "Item ids from a scan, for action=apply"),
             required = listOf("action")), write = true),
         Tool("set_settings", "Change settings", "Updates dashboard settings: start on boot, the SSH port or the app DNS servers. Omitted fields are left unchanged.", schema(
             "autostart" to bool("Start the server when the phone boots", false),

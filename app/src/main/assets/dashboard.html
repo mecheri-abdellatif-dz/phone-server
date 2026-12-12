@@ -75,7 +75,9 @@ svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none;
 
 /* One navigation sidebar: persistent on desktop, a modal drawer on phones. */
 .shell { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
-.side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 4px; padding: 16px 12px; border-right: 1px solid var(--line); background: var(--surface); }
+.side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 4px; padding: 16px 12px; border-right: 1px solid var(--line); background: var(--surface); }
+/* The sidebar stretches to fill the grid row (default align-items: stretch), so on desktop it
+   covers the full scrolled page height instead of stopping at one viewport (height: 100vh). */
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: calc(16px * var(--fs)); padding: 4px 8px 16px; letter-spacing: -.01em; }
 .brand img { width: 28px; height: 28px; }
 .nav { display: flex; flex-direction: column; gap: 2px; }
@@ -169,6 +171,10 @@ h2 { font-size: calc(12px * var(--fs)); font-weight: 650; color: var(--muted); t
 .badge.starting::before, .badge.building::before { animation: pulse 1.2s ease-in-out infinite; }
 .badge.backoff, .badge.failed { background: var(--bad-soft); color: var(--bad); }
 @keyframes pulse { 50% { opacity: .25; } }
+.omniroute-card { background: var(--accent-soft); transition: background 0.3s ease; }
+.omniroute-card:hover { background: var(--accent-soft); filter: brightness(0.98); }
+@keyframes omniPulse { 0%, 100% { box-shadow: 0 0 0 0 var(--accent); } 50% { box-shadow: 0 0 0 8px transparent; } }
+.omniroute-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); animation: omniPulse 2s ease-in-out infinite; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
 .dot.running { background: var(--ok); } .dot.starting { background: var(--warn); } .dot.backoff { background: var(--bad); }
 
@@ -238,6 +244,12 @@ pre { margin: 0; background: var(--code); border-radius: var(--r-sm); padding: 1
 .mod-cat-head { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; margin: 8px 0 -6px; }
 .mod-cat-head b { font-size: calc(13px * var(--fs)); font-weight: 650; }
 .mod-cat-head .hint { font-size: calc(11.5px * var(--fs)); }
+.mod-cat-head.sub { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); }
+.mod-cat-head.warn b { color: var(--warn); }
+.mod-cat-head .pill { font-size: calc(11px * var(--fs)); padding: 1px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
+.maint-result .maint-cat { margin-top: 8px; font-size: calc(13px * var(--fs)); }
+.maint-result .maint-cat ul { margin: 4px 0 0; padding-left: 18px; }
+.maint-result .maint-cat li { margin: 2px 0; font-size: calc(12px * var(--fs)); }
 .mod-head { display: flex; align-items: center; gap: 12px; }
 .avatar { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: calc(15px * var(--fs)); color: #fff; flex: none; }
 .module-avatar { background: var(--accent-soft); color: var(--accent); }
@@ -1729,6 +1741,27 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
           <label class="field">When the model on this phone can't answer (not running, or the phone is too hot)<select id="aiFallback"></select></label>
         </div>
         <div class="pad" style="border-top:1px solid var(--line)">
+          <h3 style="margin:0 0 8px;font-size:var(--text-base);color:var(--text-2)" data-i18n="ai.routing.mode">Routing Mode</h3>
+          <div class="ai-row" style="gap:12px;flex-wrap:wrap">
+            <label class="check" style="flex:1;min-width:180px">
+              <input type="radio" name="routingMode" value="MANUAL" id="rmManual">
+              <span><b data-i18n="ai.routing.manual">Manual Chain</b><br><span class="hint" data-i18n="ai.routing.manual.desc">Use the routing chain below. OmniRoute is just another provider.</span></span>
+            </label>
+            <label class="check" style="flex:1;min-width:180px">
+              <input type="radio" name="routingMode" value="OMNIROUTE_ONLY" id="rmOmniOnly">
+              <span><b data-i18n="ai.routing.omniOnly">OmniRoute Only</b><br><span class="hint" data-i18n="ai.routing.omniOnly.desc">OmniRoute replaces the chain. It decides which upstream provider to use.</span></span>
+            </label>
+            <label class="check" style="flex:1;min-width:180px">
+              <input type="radio" name="routingMode" value="OMNIROUTE_FIRST" id="rmOmniFirst">
+              <span><b data-i18n="ai.routing.omniFirst">OmniRoute First</b><br><span class="hint" data-i18n="ai.routing.omniFirst.desc">Try OmniRoute first, then fall back to the manual chain.</span></span>
+            </label>
+          </div>
+          <div class="hint" style="margin-top:8px" data-i18n="ai.omniroute.desc">
+            <b>OmniRoute</b> is a self-hosted router that automatically falls back across multiple providers (OpenRouter, Groq, Together, etc.).
+            <a href="https://github.com/cheaper-inference/OmniRoute" target="_blank" rel="noopener">Learn more</a>.
+          </div>
+        </div>
+        <div class="pad" style="border-top:1px solid var(--line)">
           <div class="row" style="flex-wrap:wrap">
             <div class="grow"><b data-i18n="ai.chain.title">Routing chain</b>
               <div class="hint" data-i18n="ai.chain.text">When the model you picked cannot answer, these models are tried in order. Chat uses this chain; the OpenAI API uses it when the caller sends an X-PhoneServer-Task header.</div></div>
@@ -2010,6 +2043,13 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
 
     <section data-view="files" class="hidden">
       <div class="page-head"><div><h1>Files</h1><div class="sub">Move files between this device and the phone.</div></div></div>
+      <div class="card pad" id="maintCard" style="margin-bottom:14px">
+        <div class="job-head" style="flex-wrap:wrap"><h2 class="grow" style="margin:0" data-i18n="maint.title">Maintenance &amp; cleanup</h2>
+          <button class="btn sm" type="button" data-act="maintScan" data-i18n="maint.scan">Scan for leftovers</button>
+          <button class="btn primary sm" type="button" data-act="maintClean" id="maintClean" disabled data-i18n="maint.clean">Clean up</button></div>
+        <div class="hint" data-i18n="maint.hint">Scans only Phone Server's own leftovers — stopped daemons, rotated and oversized logs, temp files and Alpine leftovers. Your files, projects and module data are never touched.</div>
+        <div id="maintResult" class="maint-result"></div>
+      </div>
       <div class="toolbar">
         <select id="fRoot" aria-label="Location"></select>
         <span class="hint" id="fFree"></span>
@@ -2263,6 +2303,13 @@ textarea.pem { min-height: 130px; resize: vertical; white-space: pre; overflow: 
         <label class="field"><span data-i18n="dev.folder.path">Folder on the phone</span><input id="devFolder" placeholder="/storage/emulated/0/Projects" autocomplete="off" spellcheck="false"></label>
         <div class="row" style="flex-wrap:wrap"><button class="btn primary" type="button" data-act="devFolderSave" data-i18n="common.save">Save</button><button class="btn" type="button" data-act="devFolderPrepare" data-i18n="dev.folder.create">Create the folder</button><button class="btn" type="button" data-act="devFolderAccess" data-i18n="dev.folder.access">Grant file access</button><span class="hint grow" id="devFolderMsg"></span></div>
         <div class="hint" id="devFolderStatus"></div>
+      </div>
+      <h2 style="margin-top:28px" data-i18n="dev.roots.title">System folders for the agent</h2>
+      <div class="card pad ipcam-stack">
+        <div class="hint" data-i18n="dev.roots.hint">One absolute path per line. Each folder is mounted at the same path inside Alpine and appears as its own location in the file browser and MCP, so OpenCode can create projects there. Virtual and read-only system partitions (/proc, /sys, /system, …) are refused.</div>
+        <label class="field"><span data-i18n="dev.roots.paths">Exposed folders</span><textarea id="devRoots" rows="4" spellcheck="false" autocomplete="off" placeholder="/storage/emulated/0/Android/data"></textarea></label>
+        <div class="row" style="flex-wrap:wrap"><button class="btn primary" type="button" data-act="devRootsSave" data-i18n="common.save">Save</button><span class="hint grow" id="devRootsMsg"></span></div>
+        <div class="hint" id="devRootsStatus"></div>
       </div>
     </section>
 
@@ -3111,6 +3158,10 @@ async function refresh() {
     else if (tab === 'cameras') await renderWall();
     else if (tab === 'ai') { await renderAi(); await renderNotify(); }
     else {
+      // settings (nav toggles) and overview (page content) are independent —
+      // fire the overview request early so it travels in parallel with settings,
+      // cutting the overview paint to a single round trip instead of two.
+      const overviewFetch = tab === 'overview' ? api('overview') : null;
       const settings = await api('settings');
       if (my !== seq || !authed) return;
       if (!syncCameraNavigation(settings)) return;
@@ -3119,7 +3170,7 @@ async function refresh() {
       else if (tab === 'wol') await renderWol();
       else if (tab === 'settings') await renderSettings();
       else if (tab === 'updates') await renderUpdate();
-      else if (tab === 'overview') await renderOverview();
+      else if (tab === 'overview') await renderOverview(await overviewFetch);
       else if (tab === 'modules') await renderModules();
       else if (tab === 'deploys') await renderDeploys();
       else if (tab === 'files') await renderFiles();
@@ -3609,27 +3660,38 @@ function drawModuleList() {
       const available = matches.filter(x => !x.installed);
       const parts = [];
       if (installed.length) {
-        // Running modules lead (the user asked for that), then anything needing attention, then
-        // updates and what is stopped. A module appears in exactly one group.
-        const attention = installed.filter(x => x.enabled && (x.state === 'backoff' || x.state === 'error'));
-        const pending = installed.filter(x => !attention.includes(x) && x.update?.status === 'outdated');
-        const running = installed.filter(x => !attention.includes(x) && x.update?.status !== 'outdated' && x.enabled && x.state === 'running');
-        const stopped = installed.filter(x => !attention.includes(x) && x.update?.status !== 'outdated' && !(x.enabled && x.state === 'running'));
-        parts.push(`<div class="mod-cat-head"><b>${esc(tx('modules.installed', 'Installed'))}</b><span class="hint">${installed.length}</span></div>`);
-        for (const [title, list] of [[tx('mod.group.running', 'Running'), running], [tx('mod.group.attention', 'Needs attention'), attention], [tx('mod.group.updates', 'Updates'), pending], [tx('mod.group.stopped', 'Stopped'), stopped]]) {
+        // Priority order, top to bottom: what is broken or needs attention first (so it cannot
+        // hide below a healthy list), then what runs, then available updates, then what is
+        // stopped or switched off. A module appears in exactly one group.
+        const attention = installed.filter(x => x.enabled && ['backoff', 'error', 'failed', 'degraded'].includes(x.state));
+        const rest = installed.filter(x => !attention.includes(x));
+        const pending = rest.filter(x => x.update?.status === 'outdated');
+        const running = rest.filter(x => !pending.includes(x) && x.enabled && x.state === 'running');
+        const stopped = rest.filter(x => !pending.includes(x) && !running.includes(x));
+        for (const [title, list, tone] of [
+          [tx('mod.group.attention', 'Needs attention'), attention, 'warn'],
+          [tx('mod.group.running', 'Running'), running, ''],
+          [tx('mod.group.updates', 'Updates available'), pending, ''],
+          [tx('mod.group.stopped', 'Stopped & off'), stopped, ''],
+        ]) {
           if (!list.length) continue;
-          parts.push(`<div class="mod-cat-head sub"><b>${esc(title)}</b><span class="hint">${list.length}</span></div>`);
+          parts.push(`<div class="mod-cat-head sub${tone ? ' ' + tone : ''}"><b>${esc(title)}</b><span class="pill">${list.length}</span></div>`);
           parts.push(list.map(modCard).join(''));
         }
       }
-      let last = '';
-      for (const x of available) {
-        const c = modCategory(x);
-        if (c !== last) {
-          parts.push(`<div class="mod-cat-head"><b>${esc(modCategoryTitle(c))}</b><span class="hint">${available.filter(y => modCategory(y) === c).length}</span></div>`);
-          last = c;
+      if (available.length) {
+        // Everything not installed, last, grouped by category so a new catalog entry lands under
+        // its own heading instead of disappearing into one flat list.
+        parts.push(`<div class="mod-cat-head"><b>${esc(tx('mod.group.available', 'Not installed'))}</b><span class="pill">${available.length}</span></div>`);
+        let last = '';
+        for (const x of available.sort((a, b) => (CATEGORY_RANK[modCategory(a)] ?? 99) - (CATEGORY_RANK[modCategory(b)] ?? 99) || modText(a, 'name').localeCompare(modText(b, 'name')))) {
+          const c = modCategory(x);
+          if (c !== last) {
+            parts.push(`<div class="mod-cat-head sub"><b>${esc(modCategoryTitle(c))}</b><span class="pill">${available.filter(y => modCategory(y) === c).length}</span></div>`);
+            last = c;
+          }
+          parts.push(modCard(x));
         }
-        parts.push(modCard(x));
       }
       html = parts.join('');
     } else {
@@ -3938,7 +4000,7 @@ const GUIDES = {
       <p>${tx('guide.opencode.step2.text', 'Press Open on the OpenCode card, or browse to port 4096 on the phone address. The username is opencode; the password was generated on the phone. Press Connection details on the card to read it.')}</p>
       <p class="hint">${tx('guide.opencode.step2.hint', 'Treat this password like an SSH key: anyone with it can edit your projects and run commands on the phone.')}</p>`},
     {get title() { return typeof tx === 'function' ? tx('guide.opencode.step3.title', 'Pick a project') : 'Pick a project'; }, html: () => `
-      <p>${tx('guide.opencode.step3.text', 'OpenCode starts in /mnt/homedroid/projects, the same workspace as SSH and MCP. Create a project in the dashboard, or point Settings → Developer workspace at a shared folder so the agent sees the files you already edit.')}</p>`},
+      <p>${tx('guide.opencode.step3.text', 'OpenCode starts in /mnt/phoneserver/projects, the same workspace as SSH and MCP. Create a project in the dashboard, or point Settings → Developer workspace at a shared folder so the agent sees the files you already edit.')}</p>`},
     {get title() { return typeof tx === 'function' ? tx('guide.opencode.step4.title', 'Connect a model') : 'Connect a model'; }, html: () => `
       <p>${tx('guide.opencode.step4.text', 'In OpenCode settings add a provider key (OpenAI, Anthropic, OpenRouter and others), or use the local llama.cpp server with base URL http://127.0.0.1:8090/v1 and no key. Pick a model that supports tool calls, or the agent cannot edit files or run commands.')}</p>`},
     {get title() { return typeof tx === 'function' ? tx('guide.opencode.step5.title', 'Keep it private and updated') : 'Keep it private and updated'; }, html: () => `
@@ -4069,7 +4131,7 @@ const GUIDES = {
     {title: 'Create the admin account', html: () => `<p>Click <b>Open</b> on the Gitea card. The first account you register becomes the administrator, so pick a strong password.</p>`},
     {title: 'Push your first repository', html: () => `<p>Create a repository in the web page, then from a computer on the same network:</p><pre class="mono">git remote add origin http://${esc(lanIp())}:13000/phone-server/REPO.git
 git push -u origin main</pre>`},
-    {title: 'Keep it updated', html: () => `<p>Gitea comes from Alpine, so it updates with Phone Server and from <b>Modules</b> like every other app. Its data stays in <span class="mono">/var/lib/homedroid-gitea</span>.</p>`}
+    {title: 'Keep it updated', html: () => `<p>Gitea comes from Alpine, so it updates with Phone Server and from <b>Modules</b> like every other app. Its data stays in <span class="mono">/var/lib/phoneserver-gitea</span>.</p>`}
   ]},
   adguard: {title: 'Block ads with AdGuard Home', steps: [
     {title: 'How it works', html: () => `
@@ -4971,7 +5033,7 @@ async function renderCluster() {
   // endpoint alone does not, so ask once here instead of blocking the polled /api/cluster.
   let ha = null;
   try { ha = await api('ha'); } catch (e) {}
-  const memberHealth = ha?.memberHealth || c.memberHealth || c.members.map(m => ({id: m.id, name: m.name, online: m.online !== false, lastSeen: m.online ? Date.now() : 0, rttMs: m.online ? 50 : 0}));
+  const memberHealth = ha?.memberHealth || c.memberHealth || c.members.map(m => ({id: m.id, name: m.name, online: m.online !== false, lastSeen: null, rttMs: null}));
   const healthById = new Map(memberHealth.map(h => [h.id, h]));
   setHTML($('#clusterHealth'), clusterHealthBanner(c, ha || {}));
   setHTML($('#clConsensus'), consensusPanel(c, ha));
@@ -5545,8 +5607,12 @@ function aiChainMove(i, by) {
 function renderAiCloud(s) {
   setHTML($('#aiProviders'), s.providers.map(p => {
     const hidden = p.hidden || [], visible = p.models.filter(m => !hidden.includes(m)).length;
-    return `<div class="item"><span class="ficon">${icon('sparkle')}</span>
-      <div class="grow"><div class="name">${esc(p.name)}</div><div class="hint ellipsis">${visible} / ${p.models.length} ${tx('ai.shown', 'shown')} · <span class="mono">${esc(p.baseUrl)}</span></div></div>
+    const isOmniRoute = p.id === 'omniroute' || p.id.includes('omniroute');
+    const cardClass = isOmniRoute ? 'item omniroute-card' : 'item';
+    const routerBadge = isOmniRoute ? '<span class="badge" style="background:var(--accent-soft);color:var(--accent);margin-right:8px">Router</span>' : '';
+    const borderStyle = isOmniRoute ? 'border-left:3px solid var(--accent);' : '';
+    return `<div class="${cardClass}" style="${borderStyle}"><span class="ficon">${icon('sparkle')}</span>
+      <div class="grow"><div class="name">${routerBadge}${esc(p.name)}</div><div class="hint ellipsis">${visible} / ${p.models.length} ${tx('ai.shown', 'shown')} · <span class="mono">${esc(p.baseUrl)}</span></div></div>
       <div class="acts"><button class="btn ghost sm" data-act="aiProviderModels" data-id="${esc(p.id)}">${icon('edit')}${tx('ai.models', 'Models')}</button>
       <button class="btn ghost sm" data-act="aiRefresh" data-id="${esc(p.id)}">${icon('sync')}${tx('common.refresh', 'Refresh')}</button>
       <button class="btn ghost sm" data-act="aiHealth" data-id="${esc(p.id)}">${icon('info')}${tx('ai.health', 'Check')}</button>
@@ -5570,6 +5636,7 @@ function renderAiCloud(s) {
     <pre>curl ${esc(base)}/chat/completions \\
   -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \\
   -d '{"model": "${esc(s.models[0]?.id || 'local/…')}", "messages": [{"role": "user", "content": "Hello"}]}'</pre>`);
+  initRoutingMode(s);
 }
 $('#aiRunForm').onchange = () => { $('#aiRunForm').dataset.dirty = '1'; };
 $('#aiRunForm').onsubmit = async e => {
@@ -5692,6 +5759,37 @@ $('#aiRuntimePick').onchange = async e => {
   refresh();
 };
 $('#aiFallback').onchange = e => run(api('ai/settings', {method: 'POST', body: {fallback: e.target.value}}), 'Saved');
+
+function toggleChainEditor(mode) {
+  const chainEditor = $('#aiChainList')?.closest('.pad');
+  const fallbackLabel = $('#aiFallback')?.closest('label');
+  const manualRouting = mode === 'MANUAL' || mode === 'OMNIROUTE_FIRST';
+  if (chainEditor) chainEditor.style.display = manualRouting ? '' : 'none';
+  if (fallbackLabel) fallbackLabel.style.display = manualRouting ? '' : 'none';
+}
+
+function saveRoutingMode(mode) {
+  return run(api('ai/settings', {method: 'POST', body: {routingMode: mode}}), 'Saved');
+}
+
+document.querySelectorAll('input[name="routingMode"]').forEach(radio => {
+  radio.onchange = async e => {
+    const mode = e.target.value;
+    toggleChainEditor(mode);
+    await saveRoutingMode(mode);
+    refresh();
+  };
+});
+
+// Initialize routing mode from server state
+function initRoutingMode(s) {
+  const mode = s.routingMode || 'MANUAL';
+  const ids = {MANUAL: 'rmManual', OMNIROUTE_ONLY: 'rmOmniOnly', OMNIROUTE_FIRST: 'rmOmniFirst'};
+  const radio = document.getElementById(ids[mode] || ids.MANUAL);
+  if (radio) radio.checked = true;
+  toggleChainEditor(mode);
+}
+
 $('[data-act="aiUsageReset"]').onclick = async () => {
   if (!confirm('Reset all AI usage counters? This cannot be undone.')) return;
   await run(api('ai/usage/reset', {method: 'POST'}), 'Counters reset');
@@ -6982,8 +7080,8 @@ async function paintWidgets() {
     try { await p.paint(el, w); } catch (e) { setHTML(el, `<div class="hint" style="color:var(--bad)">${esc(e.message)}</div>`); }
   }));
 }
-async function renderOverview() {
-  const d = await api('overview');
+async function renderOverview(prefetched) {
+  const d = prefetched !== undefined ? prefetched : await api('overview');
   ovData = d; noteJob(d.modules.job);
   const s = d.status, mt = s.metrics;
   $('#sideDevice').textContent = `${s.model} · Android ${s.android}`;
@@ -8447,6 +8545,7 @@ async function renderMcp() {
   const all = mcpUrls(); if (!all.includes(mcpx.url)) mcpx.url = all[0] || '';
   drawMcpSettings(); drawMcpEndpoints(); drawMcpProjectTokens(); drawMcpClients(); drawMcpTools(); drawMcpAudit(); drawMcpPending();
   loadDevFolder();
+  loadDevRoots();
   if (!mcpx.drawn) { drawMcpChat(); mcpx.drawn = true; } else drawMcpModels();
 }
 /** Fills the "Phone folder for the agent" field with the saved shared folder. */
@@ -8461,6 +8560,32 @@ async function loadDevFolder() {
         ? `${tx('dev.folder.ready', 'Ready')}: ${r.resolved} → ${r.guest}`
         : `${tx('dev.folder.missing', 'The folder does not exist yet')}${r.default ? ': ' + r.default : ''}`;
   } catch {}
+}
+/** Loads the explicitly exposed system folders for OpenCode and the MCP file browser. */
+async function loadDevRoots() {
+  try {
+    const r = await api('developer/roots');
+    const f = $('#devRoots'); if (f) f.value = (r.roots || []).map(x => x.path).join('\n');
+    const at = $('#devRootsStatus');
+    if (at) at.textContent = `${(r.roots || []).length}/${r.max} ${tx('dev.roots.count', 'folders exposed')}`;
+  } catch {}
+}
+let maintScanData = null;
+const MAINT_CAT_KEYS = {processes: 'maint.cat.processes', logs: 'maint.cat.logs', temp: 'maint.cat.temp', alpineTmp: 'maint.cat.alpineTmp'};
+/** Renders a cleanup scan into the maintenance card: grouped items with sizes, and a Clean button. */
+function drawMaint(scan) {
+  const out = $('#maintResult'); if (!out) return;
+  const btn = $('#maintClean');
+  const cats = scan?.categories || [];
+  const items = cats.flatMap(c => c.items);
+  if (btn) btn.disabled = !items.length;
+  if (!items.length) {
+    out.innerHTML = `<div class="hint" style="margin-top:8px">${esc(tx('maint.empty', 'Nothing to reclaim — no leftover processes, logs or temp files.'))}</div>`;
+    return;
+  }
+  const rows = cats.map(c => `<div class="maint-cat"><b>${esc(tx(MAINT_CAT_KEYS[c.id] || c.id, c.id))}</b> <span class="hint">${c.items.length} · ${bytes(c.reclaimable || 0)}</span>
+    <ul>${c.items.map(i => `<li class="mono">${esc(i.label)}${i.kind === 'daemon' ? ` (${esc(tx('maint.restart', 'restart'))})` : ''} <span class="hint">${i.size ? bytes(i.size) : ''}</span></li>`).join('')}</ul></div>`).join('');
+  out.innerHTML = `<div style="margin-top:8px">${rows}<div class="hint"><b>${bytes(scan.totalReclaimable || 0)}</b> ${esc(tx('maint.reclaimable', 'reclaimable'))}</div></div>`;
 }
 const mcpUrls = () => [...(mcpx.s?.urls || []), ...(mcpx.s?.tailscaleUrl ? [mcpx.s.tailscaleUrl] : [])];
 function drawMcpSettings() {
@@ -8707,6 +8832,34 @@ Object.assign(ACT, {
       if ($('#devFolderMsg')) $('#devFolderMsg').textContent = r.access
         ? tx('dev.folder.accessOn', 'File access granted.')
         : tx('dev.folder.accessHint', 'Allow all files in the screen that opened, then press it again.');
+    } catch (e) { toast(e.message, true); }
+  },
+  devRootsSave: async () => {
+    const roots = ($('#devRoots')?.value || '');
+    try {
+      const r = await api('developer/roots', {method: 'POST', body: {roots}});
+      if ($('#devRootsMsg')) $('#devRootsMsg').textContent = tx('dev.roots.saved', 'Saved. Restart the server to mount the folders.');
+      toast(tx('common.saved', 'Saved'));
+      loadDevRoots();
+    } catch (e) { toast(e.message, true); }
+  },
+  maintScan: async () => {
+    const out = $('#maintResult'); if (out) out.innerHTML = `<span class="spinner"></span> ${esc(tx('maint.scanning', 'Scanning…'))}`;
+    try {
+      maintScanData = await api('maintenance/cleanup');
+      drawMaint(maintScanData);
+    } catch (e) { toast(e.message, true); if (out) out.textContent = ''; }
+  },
+  maintClean: async () => {
+    const ids = (maintScanData?.categories || []).flatMap(c => c.items.map(i => i.id));
+    if (!ids.length) return;
+    const ok = await ask({title: tx('maint.confirmTitle', 'Clean up now?'), text: tx('maint.confirmText', '{n} leftover item(s), {size} to reclaim. Only the scanned Phone Server leftovers are removed; your files are untouched.').replace('{n}', String(ids.length)).replace('{size}', bytes(maintScanData.totalReclaimable || 0)), confirm: tx('maint.clean', 'Clean up'), danger: true});
+    if (!ok) return;
+    try {
+      const r = await api('maintenance/cleanup', {method: 'POST', body: {apply: ids}});
+      toast(tx('maint.reclaimed', 'Reclaimed {size} in {n} item(s)').replace('{size}', bytes(r.bytes || 0)).replace('{n}', String(r.count || 0)));
+      maintScanData = await api('maintenance/cleanup');
+      drawMaint(maintScanData);
     } catch (e) { toast(e.message, true); }
   },
   async mcpApprove(b) {

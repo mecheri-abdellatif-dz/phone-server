@@ -594,8 +594,8 @@ test('modules are grouped by category and filtered/sorted by the category bar', 
     {id: 'gonic', name: 'Gonic', kind: 'app'}, {id: 'memos', name: 'Memos', kind: 'app'},
     {id: 'ntfy', name: 'Ntfy', kind: 'app'}]});
   exports.draw();
-  assert.match(el('#modApps').html, /Installed[\s\S]*data-id="foo"[\s\S]*Media[\s\S]*data-id="gonic"/,
-    'installed apps lead the list, category groups follow');
+  assert.match(el('#modApps').html, /Stopped &amp; off|Stopped & off[\s\S]*data-id="foo"[\s\S]*Not installed[\s\S]*Media[\s\S]*data-id="gonic"/,
+    'installed apps lead the list in priority groups, not-installed follows with category groups');
   exports.setModules({job: {running: false}, core, apps});
   el('#modCategory').value = 'media';
   exports.draw();

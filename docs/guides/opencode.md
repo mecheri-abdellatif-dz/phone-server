@@ -41,7 +41,7 @@ the phone. Reach the UI over the LAN or Tailscale; do not publish port 4096 on t
 
 ### Projects
 
-OpenCode starts in `/mnt/homedroid/projects`, the same workspace used by SSH and MCP. Create a
+OpenCode starts in `/mnt/phoneserver/projects`, the same workspace used by SSH and MCP. Create a
 project in the dashboard, or point **Settings → Developer workspace** at a shared folder such as
 `/sdcard/Projects` so the agent sees the files you already edit on the phone.
 

@@ -17,6 +17,38 @@ the reports behind them and for anything that is not a feature.
 - Open entries stay visible here until they are fixed and verified, even if the roadmap item is
   already ticked.
 
+## 1.0.37 — 12 December 2026
+
+### «nothing is blocked» although AdGuard Home runs — the permanent fix lives in Phone Server
+- **Report:** «AdGuard يعمل لكنNothing is blocked» — queries from tailnet devices were not filtered even with protection on and blocklists loaded.
+- **Cause:** per-client entries in AdGuard's `clients` list were created with `use_global_settings:false` and `filtering_enabled:false`, so tailnet clients arriving through the patched port map as `127.a.b.c` matched `NotFilteredNotFound` while `127.0.0.1` was blocked.
+- **Fix:** `AdGuardClients` now adds clients with global settings and repairs existing ones through `/control/clients/update`; a new reconciler (`AdGuardWatchdog`, every 60 s, cooldown-guarded, `AdGuardWatchdogCore` + tests) re-enables protection, refreshes empty blocklists, restores per-client global settings, re-applies encrypted DNS and removes a restrictive `bind_hosts` — via AdGuard's HTTP API and config file (with `.ps-backup`), so an AdGuard update, reinstall or web-UI change is repaired automatically. Surface: `/api/adguard/watchdog`, MCP `adguard_watchdog`, AdGuard daemon TCP health check. The AdGuard default config no longer writes `bind_hosts`.
+- **Status:** Fixed — verified on the phone: protection on, 64 filters / 4,871,782 rules, 6/6 clients global, `dig -b 127.72.53.126 @127.0.0.1 -p 1053 doubleclick.net` → `0.0.0.0` with query-log reason `FilteredBlackList`, `example.com` resolves, DoH/DoT listening. Watchdog UI line on the AdGuard card still to add.
+
+### Modules page, system folders for OpenCode, smart cleanup, and the homedroid rename
+- **Report:** «أعد تصميم صفحة Modules من الصفر… OpenCode reaches system folders… cleanup of app memory… rename homedroid to phoneserver…» (12 December 2026).
+- **Cause:** features requested, not bugs.
+- **Fix:** Modules groups by priority (Needs attention → Running → Updates → Stopped & off → Not installed, `mod.group.*` i18n); explicit allow-listed system roots for OpenCode (`/api/developer/roots`, Alpine binds, `sys-*` file-browser/MCP locations, `AgentRootsCore` guards); smart cleanup scan/apply (`/api/maintenance/cleanup`, MCP `cleanup`, Files page card) that only ever touches Phone Server's own leftovers; homedroid→phoneserver rename of paths, aliases (legacy fallback), salt, headers, channel, with `Migrations` renaming persisted dirs at start and mosquitto/minio usernames deliberately kept.
+- **Status:** Fixed — needs device check: module data surviving the rename (start the server, confirm a module's data dir moved and the app runs), and the watchdog repair after an AdGuard update on a real phone.
+
+### Report: «هناك خلل حصل على الحساب و التنبيهات»
+- **Report:** «هناك خلل حصل ت sapplies على الحساب و التنبيهات» (12 December 2026) — a glitch on the Account and Notifications pages.
+- **Cause:** not reproduced yet: on the phone `GET /api/settings` and `GET /api/notify` both answer 200 with sane data and the Telegram channel delivers (history shows `sent`); no job is failing now.
+- **Fix:** none yet — needs the exact symptom (which page, what happened). Meanwhile the redesigned Modules page surfaces any failed module under «Needs attention» at the top.
+- **Status:** Open — reproduce with the reporter, then fix and verify on the phone.
+
+### OpenCode must move to V2 and keep receiving updates
+- **Report:** «إكمال المهمة الأساسية أولاً (OpenCode V2 → push → release)».
+- **Cause:** the module still installed and checked the legacy `opencode-ai` V1 package and started the server with the V1 password variable.
+- **Fix:** the catalogue now installs `@opencode/cli` and its architecture-specific musl packages, runs with `OPENCODE_PASSWORD`, preserves `/var/lib/opencode/password` and `/opt/opencode/version`, and checks `@opencode/cli` for future updates. `AppsTest` and `AppUpdatesCoreTest` guard the package and update path.
+- **Status:** Fixed — needs device check: install or update OpenCode on the phone, sign in with the existing Connection details password, and run a later npm update check.
+
+### OmniRoute needs an explicit routing mode
+- **Report:** «كلا الخيارين: Toggle في الإعدادات» — provide the routing-mode toggle in Settings.
+- **Cause:** OmniRoute was only another provider in the manual chain; there was no way to make it replace the chain or run before it.
+- **Fix:** added MANUAL, OMNIROUTE_ONLY and OMNIROUTE_FIRST to the AI backend and dashboard, including EN/AR/PT-BR copy. Only hides the manual controls and never silently falls back to them; First puts OmniRoute before the requested model and chain. Provider prefixes are preserved correctly, and the saved radio state is restored. `AiUsageCoreTest` and `tests/omniroute-routing.test.cjs` guard the behaviour.
+- **Status:** Fixed — needs device check: exercise all three modes on the phone with a connected OmniRoute provider.
+
 ## 1.0.36 — 11 December 2026
 
 ### Running services and modules were not at the top

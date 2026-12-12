@@ -123,10 +123,14 @@ object Storage {
         return dir.takeIf { it.isDirectory }
     }
 
-    /** The folder [app] would use on [volume]. */
-    fun folderOn(volume: Volume, app: AppDef) =
-        if (volume.appDirOnly) File(volume.appDir, app.storageFolder)
-        else File(volume.root, "Homedroid/${app.storageFolder}")
+    /** The folder [app] would use on [volume], migrating the old visible `Homedroid/` folder once. */
+    fun folderOn(volume: Volume, app: AppDef): File {
+        if (volume.appDirOnly) return File(volume.appDir, app.storageFolder)
+        val newRoot = File(volume.root, "PhoneServer")
+        val oldRoot = File(volume.root, "Homedroid")
+        if (!newRoot.exists() && oldRoot.isDirectory) runCatching { oldRoot.renameTo(newRoot) }
+        return File(newRoot, app.storageFolder)
+    }
 
     /** Whether using [volume] needs [requestAccess] first. */
     fun needsAccess(volume: Volume) = !volume.appDirOnly

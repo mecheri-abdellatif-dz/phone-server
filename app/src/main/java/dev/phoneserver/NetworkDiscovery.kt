@@ -142,7 +142,7 @@ class NetworkDiscovery(private val ctx: Context) {
         fun browse() {
             if (!active) return
             lock = runCatching {
-                ctx.applicationContext.getSystemService(WifiManager::class.java).createMulticastLock("homedroid:network")
+                ctx.applicationContext.getSystemService(WifiManager::class.java).createMulticastLock("phoneserver:network")
                     .apply { setReferenceCounted(false); acquire() }
             }.getOrNull()
             ready.countDown()

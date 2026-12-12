@@ -3,9 +3,6 @@
 import android.content.Context
 import java.io.File
 
-/** A daemon to supervise: its argv, extra environment and, if not the home folder, its working directory. */
-class Spec(val name: String, val command: List<String>, val env: Map<String, String> = emptyMap(), val workdir: File? = null)
-
 object Services {
     private const val WAIT_FOR_DIR =
         "[ -d \"\$1\" ] && [ -w \"\$1\" ] || " +
@@ -93,7 +90,10 @@ object Services {
                 val dir = app.storagePath?.let { c.storageDir(app) }
                 if (app.services.isEmpty()) {
                     val binds = if (dir != null) listOf(dir to app.storagePath!!) else emptyList()
-                    add(Spec(app.id, waitFor(dir, alpine.command(app.run, app.env, binds)), procEnv))
+                    // AdGuard's whole job is answering DNS on the loopback, so probe it: a wrong
+                    // bind or port shows as DEGRADED instead of silently blocking nothing.
+                    val health = if (app.id == "adguard") HealthCheck("tcp", "127.0.0.1:${Tailscale.DNS_PORT}") else null
+                    add(Spec(app.id, waitFor(dir, alpine.command(app.run, app.env, binds)), procEnv, health = health))
                 } else {
                     for (svc in app.services) add(serviceSpec(app, svc, apps, alpine, p, dir, procEnv))
                 }

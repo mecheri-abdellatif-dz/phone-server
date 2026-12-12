@@ -25,19 +25,22 @@ test('the overview services list is sorted by state', () => {
   assert.match(html, /\[\.\.\.services\]\s*\.sort\(\(a, b\) => \(STATE_RANK\[a\.state\] \?\? 3\) - \(STATE_RANK\[b\.state\] \?\? 3\)/);
 });
 
-test('the modules list offers the status sort and groups running first', () => {
+test('the modules list offers the status sort and groups needs-attention first', () => {
   assert.match(html, /id="modSort"/, 'the sort selector exists');
   assert.match(html, /<option value="state"[^>]*>/, 'status is an option');
   assert.match(html, /const modCompare =/, 'the comparator exists');
   assert.match(html, /stateRank\(a\) - stateRank\(b\)/, 'status is part of the modules order');
-  // Running leads the installed groups; needs-attention follows, then updates, then stopped.
-  const groups = html.match(/\[\[tx\('mod\.group\.running'[\s\S]{0,220}\]\]/);
-  assert.ok(groups, 'the installed groups start with Running');
-  assert.match(groups[0], /mod\.group\.running.*mod\.group\.attention.*mod\.group\.updates.*mod\.group\.stopped/);
+  // Needs-attention leads the installed groups (so a broken module cannot hide below healthy
+  // ones), then running, then updates, then stopped; not-installed is its own last group.
+  const anchor = html.indexOf("tx('mod.group.attention'");
+  assert.ok(anchor >= 0, 'the installed groups start with Needs attention');
+  const window = html.slice(anchor, anchor + 500);
+  assert.match(window, /mod\.group\.attention[\s\S]*mod\.group\.running[\s\S]*mod\.group\.updates[\s\S]*mod\.group\.stopped/);
+  assert.match(html, /mod\.group\.available/, 'not-installed has its own heading');
 });
 
 test('the new copy exists in every catalogue', () => {
-  for (const key of ['mod.group.attention', 'mod.sortLabel', 'mod.sortState', 'mod.sortName', 'mod.sortCategory']) {
+  for (const key of ['mod.group.attention', 'mod.group.available', 'mod.sortLabel', 'mod.sortState', 'mod.sortName', 'mod.sortCategory']) {
     const hits = (i18n.match(new RegExp(`'${key.replace('.', '\\.')}':`, 'g')) || []).length;
     assert.equal(hits, 3, `${key} must be in en, ar and pt-BR`);
   }

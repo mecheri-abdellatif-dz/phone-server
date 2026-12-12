@@ -73,7 +73,7 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
     return {self: {id: p.id, name: p.name, model: p.model, version: p.version, fingerprint: p.fingerprint.slice(0, 16), ips: p.ips},
       members: cluster.members.map(m => ({id: m.id, name: m.name, model: m.model, address: m.ips[0], port: 8801, online: m.online, status: m.online ? F.status(m) : null, error: m.online ? null : 'Phone is offline or unreachable'})),
       memberHealth: [p, ...cluster.members].map(m => ({id: m.id, name: m.name, online: m.online !== false,
-        lastSeen: m.lastSeen || (m === p ? now : 0), rttMs: m === p ? 0 : (m.online ? 50 : 0)})),
+        lastSeen: m === p ? now : (m.lastSeen || null), rttMs: m === p ? 0 : null})),
       pending: cluster.pending, outgoing: cluster.outgoing, discovering: cluster.discovering, discovered: cluster.discovered};
   }
   function saveSettings(p, b, req, res) {
@@ -497,6 +497,23 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800} =
     if (method === 'GET') {
       const views = {status: F.status, overview: p => ({status: F.status(p), modules: F.modules(p), deploys: F.deploys(p), services: F.services(p)}), settings: F.settings, modules: F.modules, job: F.job, services: F.services, deploys: F.deploys, update: F.updateJson, 'update/prefs': F.updatePrefsJson, tailscale: F.tailscaleJson};
       if (views[action]) { if (action === 'update' && url.searchParams.has('refresh')) p.update.checkedAt = Math.floor(Date.now() / 1000); return send(res, views[action](p)); }
+      if (action === 'adguard/watchdog') return send(res, cluster.watchdog || {ok: true, available: true, problems: [], actions: [], health: {running: true, protectionEnabled: true, filteringEnabled: true, enabledFilters: 64, rulesTotal: 4871782, nonGlobalClients: 0, dnsPort: 1053, dnsListening: true, tlsWant: true, tlsListening: true}, lastRun: Date.now(), lastRepair: 0});
+      if (action === 'maintenance/cleanup') return send(res, cluster.cleanupScan || (cluster.cleanupScan = {categories: [{id: 'logs', items: [{id: 'logs:aa11', category: 'logs', label: 'adguard.log.1', path: '/data/user/0/dev.phoneserver/files/logs/adguard.log.1', size: 524288, kind: 'file'}], reclaimable: 524288}, {id: 'temp', items: [{id: 'temp:bb22', category: 'temp', label: 'update.apk', path: '/data/user/0/dev.phoneserver/cache/update.apk', size: 98304, kind: 'file'}], reclaimable: 98304}], totalReclaimable: 622592, scannedAt: Date.now()}));
+    }
+    if (method === 'POST' && action === 'adguard/watchdog') {
+      if ((req.headers['x-phoneserver-request'] || req.headers['x-homedroid-request']) !== '1') fail(403, 'Missing X-PhoneServer-Request header');
+      cluster.watchdog = {ok: true, available: true, problems: [], actions: b && b.force ? ['forced pass'] : [], health: {running: true, protectionEnabled: true, filteringEnabled: true, enabledFilters: 64, rulesTotal: 4871782, nonGlobalClients: 0, dnsPort: 1053, dnsListening: true, tlsWant: true, tlsListening: true}, lastRun: Date.now(), lastRepair: Date.now()};
+      return send(res, cluster.watchdog);
+    }
+    if (method === 'POST' && action === 'maintenance/cleanup') {
+      if ((req.headers['x-phoneserver-request'] || req.headers['x-homedroid-request']) !== '1') fail(403, 'Missing X-PhoneServer-Request header');
+      const ids = Array.isArray(b && b.apply) ? b.apply : [];
+      if (!ids.length) fail(400, 'no items selected');
+      const scan = cluster.cleanupScan || (cluster.cleanupScan = {categories: [{id: 'logs', items: [{id: 'logs:aa11', category: 'logs', label: 'adguard.log.1', path: '/x/adguard.log.1', size: 524288, kind: 'file'}], reclaimable: 524288}], totalReclaimable: 524288});
+      const known = new Set(scan.categories.flatMap(c => c.items.map(i => i.id)));
+      const deleted = ids.filter(id => known.has(id));
+      const bytes = scan.categories.flatMap(c => c.items).filter(i => deleted.includes(i.id)).reduce((s, i) => s + (i.size || 0), 0);
+      return send(res, {deleted, restarted: [], bytes, count: deleted.length});
     }
     if (method === 'POST' && action === 'settings') return saveSettings(p, b, req, res);
     if (method === 'POST' && action === 'modules/check-updates') {

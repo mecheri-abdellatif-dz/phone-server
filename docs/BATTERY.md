@@ -46,6 +46,7 @@ changes are caching, conditionality, or a longer interval where the data changes
 | `Metrics.sample` | scanned every `/proc/<pid>/stat` on every request | cached for 2 s | the Overview, dock and several dashboards can ask within the same second |
 | `Device.localIps` | enumerated network interfaces every 2 s on the home screen | cached for 15 s | netlink traffic on every refresh, for an address that changes rarely |
 | `AdGuardClients.sync` | every 60 s, spawning `tailscale status` and two HTTP calls | every 15 min, only while AdGuard Home is running | names and rewrites change rarely; the old loop kept the radio busy |
+| `AdGuardWatchdog` | (new) every 60 s | every 60 s, but only while AdGuard Home is RUNNING and the watchdog is enabled; each pass is a few local HTTP calls to `127.0.0.1:3000` plus one config read, and repairs are cooldown-guarded so a healthy phone does one status check per minute with no writes | the permanent AdGuard guarantee must poll, but must not keep the radio busy or rewrite config when nothing is broken |
 | `DesktopLink` acknowledgement sweep | every 250 ms forever once the desktop page is used | every 1 s | acknowledgements have a 10 s deadline; four wake-ups a second bought nothing |
 | Status widgets | every 60 s | unchanged, but returns before any work when no widget is placed | placing a widget is an explicit request for fresh data |
 | HA watch | every 30 s | unchanged, returns immediately without HA apps | failover needs the short interval when HA is configured |
