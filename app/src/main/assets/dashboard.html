@@ -75,7 +75,9 @@ svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none;
 
 /* One navigation sidebar: persistent on desktop, a modal drawer on phones. */
 .shell { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
-.side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 4px; padding: 16px 12px; border-right: 1px solid var(--line); background: var(--surface); }
+.side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 4px; padding: 16px 12px; border-right: 1px solid var(--line); background: var(--surface); }
+/* The sidebar stretches to fill the grid row (default align-items: stretch), so on desktop it
+   covers the full scrolled page height instead of stopping at one viewport (height: 100vh). */
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: calc(16px * var(--fs)); padding: 4px 8px 16px; letter-spacing: -.01em; }
 .brand img { width: 28px; height: 28px; }
 .nav { display: flex; flex-direction: column; gap: 2px; }
@@ -3136,6 +3138,10 @@ async function refresh() {
     else if (tab === 'cameras') await renderWall();
     else if (tab === 'ai') { await renderAi(); await renderNotify(); }
     else {
+      // settings (nav toggles) and overview (page content) are independent —
+      // fire the overview request early so it travels in parallel with settings,
+      // cutting the overview paint to a single round trip instead of two.
+      const overviewFetch = tab === 'overview' ? api('overview') : null;
       const settings = await api('settings');
       if (my !== seq || !authed) return;
       if (!syncCameraNavigation(settings)) return;
@@ -3144,7 +3150,7 @@ async function refresh() {
       else if (tab === 'wol') await renderWol();
       else if (tab === 'settings') await renderSettings();
       else if (tab === 'updates') await renderUpdate();
-      else if (tab === 'overview') await renderOverview();
+      else if (tab === 'overview') await renderOverview(await overviewFetch);
       else if (tab === 'modules') await renderModules();
       else if (tab === 'deploys') await renderDeploys();
       else if (tab === 'files') await renderFiles();
@@ -7043,8 +7049,8 @@ async function paintWidgets() {
     try { await p.paint(el, w); } catch (e) { setHTML(el, `<div class="hint" style="color:var(--bad)">${esc(e.message)}</div>`); }
   }));
 }
-async function renderOverview() {
-  const d = await api('overview');
+async function renderOverview(prefetched) {
+  const d = prefetched !== undefined ? prefetched : await api('overview');
   ovData = d; noteJob(d.modules.job);
   const s = d.status, mt = s.metrics;
   $('#sideDevice').textContent = `${s.model} · Android ${s.android}`;
