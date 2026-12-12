@@ -162,6 +162,7 @@ no earlier request is silently dropped.
 - [~] Arabic for every in-dashboard guide and the public guide pages, with RTL/phone-fit; the Android app is translated, 1.0.21 adds the Arabic website index and FAQ (RTL), and the guide bodies remain English (requested 6 December 2026).
 
 ## Update experience
+- [ ] Post-update watchdog: after an app update, flag the first N launches; on repeated crash/ANR right after an update, roll back automatically by re-shipping the previous build as a higher version (downgrade is blocked without root, `INSTALL_FAILED_VERSION_DOWNGRADE`) and notify via dashboard/MCP/updates; keep a last-known-good marker. Device check: install a build, force a crash, confirm the rollback notice and the restored version.
 - [x] Update center: notifications, auto-download, download-then-install, triggers, MCP `list_updates`.
 - [x] v1.0.8 release assets verified (APK, llama runtimes, desktop bundles, SHA256SUMS); the phone updater resolves 1.0.8 and downloads the signed APK (1.0.8).
 - [x] Update card/notes always show a human summary of what the new build carries (including prose release bodies, 1.0.6).
@@ -170,6 +171,7 @@ no earlier request is silently dropped.
 - [x] Choose-where-to-save for backups and per-app exports (File System Access API with a download fallback, 1.0.6).
 
 ## Hard Android limits (design around, never hide)
+- [ ] Device capability probe at first run and on demand: write a machine-readable report (kernel config flags such as `CONFIG_SYSVIPC`, presence of `/dev/net/tun`, Shizuku status/grant, Device Admin vs Device Owner, all-files storage access, proot/Alpine health) into the data folder and expose it to the dashboard (`diagnostics`) and to MCP; modules and MCP tools read it to decide installability **before** an install that will fail (e.g. PostgreSQL without SysV IPC), and it drives the four module-availability categories. Device check: wipe/reinstall and confirm the report regenerates and the PostgreSQL card shows "Not supported on this device" with the reason.
 - Downgrade without root/ADB is blocked (`INSTALL_FAILED_VERSION_DOWNGRADE`); “rollback” = re-ship old code as a higher version.
 - Device Owner requires a factory-reset phone; Device Admin works without it for lock/wipe/password only.
 

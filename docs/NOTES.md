@@ -19,6 +19,12 @@ the reports behind them and for anything that is not a feature.
 
 ## 1.0.36 — 11 December 2026
 
+### Capability probe and post-update watchdog requested
+- **Report:** «أضف capability probe عند أول تشغيل so that modules know what the device supports, وwatchdog بعد التحديث للـ rollback التلقائي عند فشل التطبيق بعد update».
+- **Cause:** device limits (no `CONFIG_SYSVIPC`, no `/dev/net/tun`, no root) are documented only in prose, so modules fail after install; and downgrade is blocked without root, so a bad update has no automatic recovery.
+- **Fix:** Planned: a machine-readable capability report read by modules and MCP tools, and a watchdog that re-ships the previous build as a higher version on repeated post-update crashes. Tracked in `docs/ROADMAP.md`.
+- **Status:** Open.
+
 ### MCP workspace: git cannot write objects, write_project_file lost a change, run_command caps the command length
 - **Report:** «ماذا تقترح للتطبيق phone server أتصل بmcp» — while updating the roadmap over MCP: `git add` failed with `unable to write file .git/objects/…: No such file or directory`, `write_project_file` answered success with a byte count but the file was unchanged, and `run_command` refused a ~6 KB command with `command is too long`.
 - **Cause:** the `/mnt/homedroid` storage bridge does not support the temp-file+rename/link writes git uses for objects (leftover `.l2s.tmp_obj_*` files), `write_project_file` does not verify the write, and `run_command` has a small inline command limit that the error does not state. Reads (`git cat-file`) and plain shell writes work, so the repo and the app are not the cause.
