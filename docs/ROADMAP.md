@@ -6,6 +6,16 @@ same change** that ships a feature: move the item to *Done* (with the version) o
 
 Status: `[x]` done, `[~]` partial, `[ ]` to do.
 
+## First priority — rename the `homedroid` folder everywhere (requested 12 December 2026)
+
+`homedroid` is still a real folder in three places, not only a label: the Alpine bind mount
+`/mnt/homedroid` (the whole developer workspace lives at `/mnt/homedroid/projects`), the media-stack
+tools at `/usr/local/lib/homedroid`, and the module data folders `/var/lib/homedroid-*`. Because
+OpenCode sessions, shell profiles, Caddy snippets, aliases and installed module data already point at
+the old paths, this is a migration with a one-release compatibility shim, not a search-and-replace.
+
+- [ ] Rename the folder to `phoneserver` in one release and keep every existing install working: bind `${paths.home.path}` at `/mnt/phoneserver` and the linked folder at `/mnt/phoneserver/projects/${AgentFolderCore.GUEST_NAME}` in `Alpine.kt`, and also bind the same host folder once at the legacy `/mnt/homedroid` (or create `/mnt/homedroid -> /mnt/phoneserver` in the rootfs) so sessions, aliases and scripts that hard-code the old path keep running; update the `Projects.kt` workdir to `/mnt/phoneserver/projects/$id`, `DatabaseDump.kt` to `/mnt/phoneserver/dbdump`, and the OpenCode module `run` script to `cd /mnt/phoneserver/projects`. Move `/usr/local/lib/homedroid` (the ffmpeg shim and `media-stack`) to `/usr/local/lib/phoneserver` with a `mv` + symlink on upgrade and update `Alpine.kt` `FFMPEG_SHIM`/`MEDIA_STACK`, `apps.json`, `assets/media-stack.sh`, `tools/bench.py` and `tests/media-stack.test.cjs`. Migrate `/var/lib/homedroid-*` (gitea, forgejo, mosquitto, minio, navidrome, grafana, prometheus, ntfy, memos, radicale, gonic) to `/var/lib/phoneserver-*` with a one-time `mv` + symlink in each install script and a read-fallback in `apps.json`. Update the user-visible copy: the OpenCode guide in `dashboard.html`/`dashboard-i18n.js` (EN/AR/PT-BR) and the `Homedroid Gitea`/`Homedroid Forgejo` `APP_NAME` and the `homedroid` Mosquitto/MinIO users, which become `phoneserver`. Drop the legacy binds/symlinks the following release. Accept when a fresh install shows no `homedroid` inside Alpine, an upgraded install keeps its OpenCode workspace, module data and media stack, `grep -rI homedroid` (excluding the documented fallback) returns nothing user-visible, and `node --test tests/*.test.cjs` plus `AppsTest`/`media-stack.test.cjs` pass.
+
 ## 1.1 → 1.2 — control, real HA, navigation (requested 8 December 2026)
 
 Plan and current-code gap table: [`PLAN-1.1.md`](PLAN-1.1.md). 1.1 ships the interface and control
