@@ -34,10 +34,11 @@ class AdGuardWatchdogCoreTest {
             dnsListening = false,
             dnsAddresses = listOf("100.109.146.1:1053"),
         ))
-        assertEquals(7, p.size)
+        assertEquals(8, p.size)
         assertTrue(p.any { it.contains("not running") })
         assertTrue(p.any { it.contains("protection is disabled") })
         assertTrue(p.any { it.contains("filtering is disabled") })
+        assertTrue(p.any { it.contains("no blocklist is enabled") })
         assertTrue(p.any { it.contains("zero rules") })
         assertTrue(p.any { it.contains("bypass the global settings") })
         assertTrue(p.any { it.contains("not listening") })

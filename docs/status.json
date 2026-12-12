@@ -1,7 +1,7 @@
 {
   "version": "1.0.38",
   "branch": "my-main",
-  "generatedAt": "2026-12-12T19:58:01.870Z",
+  "generatedAt": "2026-12-12T20:11:58.055Z",
   "resume": "Read docs/HANDOFF.md for the narrative, then this file for the index. Re-run `node tools/handoff.mjs` after changing the ledgers.",
   "counts": {
     "roadmapOpen": 65,
